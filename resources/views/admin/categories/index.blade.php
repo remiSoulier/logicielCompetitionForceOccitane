@@ -1,12 +1,12 @@
 <x-admin-layout>
     <x-slot name="title">Catégories</x-slot>
 
-    <h1 class="font-display text-2xl font-bold mb-6">Catégories — {{ $competition->nom }}</h1>
+    <h1 class="font-display text-4xl sm:text-5xl mb-8">Catégories — {{ $competition->nom }}</h1>
 
     <div class="grid lg:grid-cols-2 gap-6 mb-6">
         {{-- Catégories de poids --}}
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="font-display font-bold text-lg mb-4">Catégories de poids</h2>
+        <div class="bg-white shadow-sm p-6">
+            <h2 class="font-display text-2xl mb-4">Catégories de poids</h2>
 
             <table class="w-full text-sm mb-4">
                 <thead class="text-left text-xs uppercase text-gray-500">
@@ -47,7 +47,7 @@
                                 <form action="{{ route('admin.categories.weight.destroy', $category) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Supprimer cette catégorie ?');">
                                     @csrf @method('DELETE')
-                                    <button class="text-gray-400 hover:text-red-600">✕</button>
+                                    <button class="text-gray-400 hover:text-force-red">✕</button>
                                 </form>
                             </td>
                         </tr>
@@ -78,13 +78,13 @@
                     <label class="block text-xs text-gray-500">Max</label>
                     <input name="poids_max" type="number" step="0.01" class="w-20 rounded border-gray-300 text-sm">
                 </div>
-                <button class="bg-force-red text-white text-sm font-display uppercase px-3 py-2 rounded">Ajouter</button>
+                <button class="font-bold bg-force-red text-white text-sm uppercase px-3 py-2 rounded">Ajouter</button>
             </form>
         </div>
 
         {{-- Catégories d'âge --}}
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="font-display font-bold text-lg mb-4">Catégories d'âge</h2>
+        <div class="bg-white shadow-sm p-6">
+            <h2 class="font-display text-2xl mb-4">Catégories d'âge</h2>
 
             <table class="w-full text-sm mb-4">
                 <thead class="text-left text-xs uppercase text-gray-500">
@@ -118,7 +118,7 @@
                                 <form action="{{ route('admin.categories.age.destroy', $category) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Supprimer cette catégorie ?');">
                                     @csrf @method('DELETE')
-                                    <button class="text-gray-400 hover:text-red-600">✕</button>
+                                    <button class="text-gray-400 hover:text-force-red">✕</button>
                                 </form>
                             </td>
                         </tr>
@@ -142,14 +142,14 @@
                     <label class="block text-xs text-gray-500">Max</label>
                     <input name="age_max" type="number" class="w-16 rounded border-gray-300 text-sm">
                 </div>
-                <button class="bg-force-red text-white text-sm font-display uppercase px-3 py-2 rounded">Ajouter</button>
+                <button class="font-bold bg-force-red text-white text-sm uppercase px-3 py-2 rounded">Ajouter</button>
             </form>
         </div>
     </div>
 
     {{-- Catégories de compétition --}}
-    <div class="bg-white rounded-lg shadow p-6">
-        <h2 class="font-display font-bold text-lg mb-4">Catégories de compétition</h2>
+    <div class="bg-white shadow-sm p-6">
+        <h2 class="font-display text-2xl mb-4">Catégories de compétition</h2>
 
         <table class="w-full text-sm mb-4">
             <thead class="text-left text-xs uppercase text-gray-500">
@@ -189,7 +189,7 @@
                             <form action="{{ route('admin.categories.competition.destroy', $category) }}" method="POST" class="inline"
                                   onsubmit="return confirm('Supprimer cette catégorie ?');">
                                 @csrf @method('DELETE')
-                                <button class="text-gray-400 hover:text-red-600">✕</button>
+                                <button class="text-gray-400 hover:text-force-red">✕</button>
                             </form>
                         </td>
                     </tr>
@@ -223,7 +223,7 @@
                 <label class="block text-xs text-gray-500">Charge (kg)</label>
                 <input name="charge" type="number" step="0.5" required class="w-24 rounded border-gray-300 text-sm">
             </div>
-            <button class="bg-force-red text-white text-sm font-display uppercase px-3 py-2 rounded">Créer la catégorie</button>
+            <button class="font-bold bg-force-red text-white text-sm uppercase px-3 py-2 rounded">Créer la catégorie</button>
         </form>
     </div>
 </x-admin-layout>

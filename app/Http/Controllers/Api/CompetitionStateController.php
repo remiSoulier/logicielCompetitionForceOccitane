@@ -53,6 +53,12 @@ class CompetitionStateController extends Controller
                     'competition_category' => [
                         'id' => $group['competition_category']?->id,
                         'label' => $group['competition_category']?->label(),
+                        // Libellé sans la charge, affichée à part dans un bandeau.
+                        'titre' => $group['competition_category']?->nom
+                            ?: collect([
+                                $group['competition_category']?->ageCategory?->nom,
+                                $group['competition_category']?->weightCategory?->displayName(),
+                            ])->filter()->implode(' — '),
                         'charge' => $group['competition_category']?->charge !== null
                             ? (float) $group['competition_category']->charge
                             : null,
@@ -63,6 +69,8 @@ class CompetitionStateController extends Controller
                         return [
                             'id' => $athlete->id,
                             'rank' => $entry['rank'],
+                            'prenom' => $athlete->prenom,
+                            'nom' => $athlete->nom,
                             'nom_complet' => $athlete->nomComplet(),
                             'club' => $athlete->club,
                             'statut' => $athlete->statut,

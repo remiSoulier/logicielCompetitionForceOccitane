@@ -38,10 +38,10 @@
     </div>
 
     <div class="sm:col-span-2 rounded-lg border border-dashed border-gray-300 p-4">
-        <div class="text-xs font-display uppercase tracking-wide text-gray-500 mb-2">Catégorie détectée</div>
-        <p x-show="detected.label" class="font-display text-lg font-bold text-force-black" x-text="detected.label"></p>
+        <div class="font-bold text-xs uppercase tracking-wide text-gray-500 mb-2">Catégorie détectée</div>
+        <p x-show="detected.label" class="text-lg font-bold text-force-black" x-text="detected.label"></p>
         <p x-show="detected.charge" class="text-sm text-gray-600" x-text="'Charge : ' + detected.charge + ' kg'"></p>
-        <p x-show="detected.message" class="text-sm text-red-600" x-text="detected.message"></p>
+        <p x-show="detected.message" class="text-sm text-force-red" x-text="detected.message"></p>
         <p x-show="!detected.label && !detected.message" class="text-sm text-gray-400">Renseignez le poids et la date de naissance.</p>
     </div>
 

@@ -4,9 +4,9 @@
     <h1 class="font-display text-2xl font-bold mb-2">Ordre de passage — {{ $competition->nom }}</h1>
     <p class="text-sm text-gray-500 mb-6">Glissez-déposez pour réordonner, ou utilisez les flèches. Les forfaits sont exclus.</p>
 
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="bg-white shadow-sm overflow-hidden">
         <table class="w-full text-sm">
-            <thead class="bg-force-charcoal text-white font-display uppercase text-xs">
+            <thead class="font-bold bg-force-charcoal text-white uppercase text-xs">
                 <tr>
                     <th class="px-3 py-3 text-left w-12">#</th>
                     <th class="px-3 py-3 text-left">Athlète</th>
@@ -20,7 +20,7 @@
             <tbody id="ordre-passage-body" class="divide-y divide-gray-100">
                 @foreach ($athletes as $index => $athlete)
                     <tr draggable="true" data-id="{{ $athlete->id }}" class="cursor-move bg-white">
-                        <td class="px-3 py-3 font-display font-bold">{{ $index + 1 }}</td>
+                        <td class="px-3 py-3 font-bold">{{ $index + 1 }}</td>
                         <td class="px-3 py-3 font-medium">{{ $athlete->nomComplet() }}</td>
                         <td class="px-3 py-3">{{ $athlete->poids }} kg</td>
                         <td class="px-3 py-3">{{ $athlete->competitionCategory?->weightCategory?->displayName() ?? '—' }}</td>

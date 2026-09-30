@@ -2,16 +2,16 @@
     <x-slot name="title">Compétitions</x-slot>
 
     <div class="flex items-center justify-between mb-6">
-        <h1 class="font-display text-2xl font-bold">Compétitions</h1>
+        <h1 class="font-display text-4xl sm:text-5xl">Compétitions</h1>
         <a href="{{ route('admin.competitions.create') }}"
-           class="bg-force-red text-white font-display font-semibold uppercase text-sm px-4 py-2 rounded hover:bg-red-700">
+           class="bg-force-red text-white font-bold uppercase text-sm px-4 py-2 rounded hover:bg-force-red-dark">
             + Nouvelle compétition
         </a>
     </div>
 
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <div class="bg-white shadow-sm overflow-hidden">
         <table class="w-full text-sm">
-            <thead class="bg-force-charcoal text-white font-display uppercase text-xs">
+            <thead class="font-bold bg-force-charcoal text-white uppercase text-xs">
                 <tr>
                     <th class="px-4 py-3 text-left">Nom</th>
                     <th class="px-4 py-3 text-left">Date</th>
@@ -22,21 +22,21 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse ($competitions as $competition)
-                    <tr class="{{ $current?->id === $competition->id ? 'bg-red-50' : '' }}">
+                    <tr class="{{ $current?->id === $competition->id ? 'bg-force-gray' : '' }}">
                         <td class="px-4 py-3 font-medium">
                             {{ $competition->nom }}
                             @if ($current?->id === $competition->id)
-                                <span class="ml-2 text-xs text-force-red font-display uppercase">Active</span>
+                                <span class="font-bold ml-2 text-xs text-force-red uppercase">Active</span>
                             @endif
                         </td>
                         <td class="px-4 py-3">{{ $competition->date?->translatedFormat('d/m/Y') }}</td>
                         <td class="px-4 py-3">{{ $competition->lieu ?? '—' }}</td>
                         <td class="px-4 py-3">
                             <span @class([
-                                'px-2 py-0.5 rounded-full text-xs font-display font-semibold uppercase',
-                                'bg-gray-200 text-gray-700' => $competition->statut === 'preparation',
-                                'bg-green-100 text-green-700' => $competition->statut === 'en_cours',
-                                'bg-red-100 text-red-700' => $competition->statut === 'terminee',
+                                'px-2 py-0.5 text-[11px] font-bold uppercase tracking-[.12em]',
+                                'bg-force-gray text-gray-700' => $competition->statut === 'preparation',
+                                'bg-force-red text-white' => $competition->statut === 'en_cours',
+                                'bg-force-black text-white' => $competition->statut === 'terminee',
                             ])>
                                 {{ ['preparation' => 'Préparation', 'en_cours' => 'En cours', 'terminee' => 'Terminée'][$competition->statut] }}
                             </span>
@@ -53,7 +53,7 @@
                                 <form action="{{ route('admin.competitions.start', $competition) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Démarrer cette compétition ?');">
                                     @csrf
-                                    <button class="text-green-700 hover:underline">Démarrer</button>
+                                    <button class="font-semibold text-force-black hover:text-force-red hover:underline">Démarrer</button>
                                 </form>
                             @endif
 
@@ -61,7 +61,7 @@
                                 <form action="{{ route('admin.competitions.close', $competition) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Clôturer cette compétition ?');">
                                     @csrf
-                                    <button class="text-orange-700 hover:underline">Clôturer</button>
+                                    <button class="text-gray-600 hover:text-force-red hover:underline">Clôturer</button>
                                 </form>
                             @endif
 
@@ -73,7 +73,7 @@
                                   onsubmit="return confirm('Supprimer définitivement cette compétition ?');">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-red-600 hover:underline">Supprimer</button>
+                                <button class="text-force-red-dark hover:underline">Supprimer</button>
                             </form>
                         </td>
                     </tr>
