@@ -239,4 +239,47 @@ class AdminManagementTest extends TestCase
             ->assertSee('Qzfemmetest')
             ->assertDontSee('Qzhommetest');
     }
+
+    public function test_the_athlete_list_colours_age_categories_and_sexes(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $competition->ageCategories()->create(['nom' => 'Master', 'age_min' => 40, 'ordre' => 2]);
+        $junior = $competition->ageCategories()->where('nom', 'Junior')->first();
+        $master = $competition->ageCategories()->where('nom', 'Master')->first();
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'F', 'age_category_id' => $junior->id]);
+
+        $this->assertNotSame($junior->badgeClasses(), $master->badgeClasses());
+
+        $this->actingAs($user)->get('/admin/athletes')
+            ->assertOk()
+            ->assertSee('Légende')
+            ->assertSee($junior->badgeClasses())
+            ->assertSee('bg-pink-500');
+    }
+
+    public function test_the_athlete_list_can_be_sorted_by_every_column(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $junior = $competition->ageCategories()->where('nom', 'Junior')->first();
+        $master = $competition->ageCategories()->create(['nom' => 'Master', 'age_min' => 40, 'ordre' => 2]);
+        $light = $competition->bars()->create(['sexe' => 'M', 'charge' => 60]);
+        $heavy = $competition->bars()->create(['sexe' => 'M', 'charge' => 150]);
+
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'nom' => 'Zzmaster', 'age_category_id' => $master->id, 'bar_id' => $light->id]);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'nom' => 'Aajunior', 'age_category_id' => $junior->id, 'bar_id' => $heavy->id]);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'nom' => 'Mmsanscat', 'age_category_id' => null, 'bar_id' => $light->id]);
+
+        $this->actingAs($user)->get('/admin/athletes?sort=nom&dir=asc')->assertSeeInOrder(['Aajunior', 'Mmsanscat', 'Zzmaster']);
+        $this->actingAs($user)->get('/admin/athletes?sort=nom&dir=desc')->assertSeeInOrder(['Zzmaster', 'Mmsanscat', 'Aajunior']);
+        // Missing category always last, whatever the direction.
+        $this->actingAs($user)->get('/admin/athletes?sort=age&dir=asc')->assertSeeInOrder(['Aajunior', 'Zzmaster', 'Mmsanscat']);
+        $this->actingAs($user)->get('/admin/athletes?sort=age&dir=desc')->assertSeeInOrder(['Zzmaster', 'Aajunior', 'Mmsanscat']);
+        $this->actingAs($user)->get('/admin/athletes?sort=barre&dir=desc')->assertSeeInOrder(['Aajunior', 'Zzmaster']);
+
+        foreach (['position', 'sexe', 'poids', 'groupe', 'statut', 'reps', 'inconnu'] as $column) {
+            $this->actingAs($user)->get("/admin/athletes?sort={$column}")->assertOk();
+        }
+    }
 }

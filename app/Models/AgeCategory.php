@@ -37,4 +37,25 @@ class AgeCategory extends Model
     {
         return $this->hasMany(Athlete::class);
     }
+
+    /**
+     * Badge colours, one per age category in their display order
+     * (FFForce: Subjunior, Junior, Senior, Master 1 to 4), cycling when
+     * there are more categories.
+     */
+    private const BADGE_CLASSES = [
+        'bg-cyan-100 text-cyan-800 ring-cyan-300',
+        'bg-sky-100 text-sky-800 ring-sky-300',
+        'bg-emerald-100 text-emerald-800 ring-emerald-300',
+        'bg-violet-100 text-violet-800 ring-violet-300',
+        'bg-amber-100 text-amber-800 ring-amber-300',
+        'bg-orange-100 text-orange-800 ring-orange-300',
+        'bg-stone-200 text-stone-800 ring-stone-400',
+        'bg-fuchsia-100 text-fuchsia-800 ring-fuchsia-300',
+    ];
+
+    public function badgeClasses(): string
+    {
+        return self::BADGE_CLASSES[$this->ordre % count(self::BADGE_CLASSES)];
+    }
 }

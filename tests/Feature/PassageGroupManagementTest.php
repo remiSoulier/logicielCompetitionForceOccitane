@@ -123,4 +123,29 @@ class PassageGroupManagementTest extends TestCase
             ->assertSee('Garcia')
             ->assertSee('Individuel');
     }
+
+    public function test_categories_without_a_group_are_listed_and_sortable(): void
+    {
+        $this->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
+        $heavyBar = $this->competition->bars()->create(['sexe' => 'F', 'charge' => 70]);
+        $this->athlete();
+        $this->athlete();
+        $this->athlete(['bar_id' => $heavyBar->id]);
+
+        $this->actingAs($this->user)->get('/admin/ordre-passage')
+            ->assertOk()
+            ->assertSee('2 catégorie(s) sans groupe')
+            ->assertSeeInOrder(['50 kg', '70 kg']);
+
+        $this->actingAs($this->user)->get('/admin/ordre-passage?cat_sort=barre&cat_dir=desc')
+            ->assertSeeInOrder(['70 kg', '50 kg']);
+
+        // Most populated category first by default when sorting by athletes.
+        $this->actingAs($this->user)->get('/admin/ordre-passage?cat_sort=athletes')
+            ->assertSeeInOrder(['50 kg', '70 kg']);
+
+        foreach (['age', 'sexe', 'poids', 'inconnu'] as $column) {
+            $this->actingAs($this->user)->get("/admin/ordre-passage?cat_sort={$column}")->assertOk();
+        }
+    }
 }

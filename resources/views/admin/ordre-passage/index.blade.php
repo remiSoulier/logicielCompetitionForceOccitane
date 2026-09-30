@@ -21,30 +21,80 @@
 
     {{-- Catégories de classement pas encore rangées dans un groupe --}}
     @if ($unassignedCategories->isNotEmpty() && $groups->isNotEmpty())
-        <div class="bg-white shadow-sm border-l-4 border-force-red p-4 mb-6">
-            <div class="fo-kicker !text-force-red mb-3">{{ $unassignedCategories->count() }} catégorie(s) sans groupe</div>
-            <div class="grid md:grid-cols-2 gap-2">
-                @foreach ($unassignedCategories as $category)
-                    <form method="POST" class="flex items-center gap-2 text-sm"
-                          x-data="{ group: '' }"
-                          :action="group ? '{{ url('admin/ordre-passage/groupes') }}/' + group + '/categories' : ''">
-                        @csrf
-                        <input type="hidden" name="bar_id" value="{{ $category['bar_id'] }}">
-                        <input type="hidden" name="weight_category_id" value="{{ $category['weight_category_id'] }}">
-                        <input type="hidden" name="age_category_id" value="{{ $category['age_category_id'] }}">
-                        <span class="flex-1 min-w-0 truncate">
-                            <span class="font-semibold">{{ $category['label'] }}</span>
-                            <span class="text-gray-500">({{ $category['count'] }})</span>
-                        </span>
-                        <select x-model="group" class="border-gray-300 text-sm py-1" aria-label="Groupe pour {{ $category['label'] }}">
-                            <option value="">Affecter à…</option>
-                            @foreach ($groups as $group)
-                                <option value="{{ $group->id }}">{{ $group->nom }}</option>
+        <div id="sans-groupe" class="bg-white shadow-sm border-l-4 border-force-red mb-6 scroll-mt-6">
+            <div class="px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+                <div class="fo-kicker !text-force-red">{{ $unassignedCategories->count() }} catégorie(s) sans groupe</div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600" aria-label="Légende des couleurs">
+                    @foreach ($unassignedCategories->pluck('age_category')->unique('id')->sortBy('ordre') as $ac)
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] ring-1 ring-inset {{ $ac->badgeClasses() }}">{{ $ac->nom }}</span>
+                    @endforeach
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>Femmes</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Hommes</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm min-w-[44rem]">
+                    <thead class="text-left text-[11px] font-bold uppercase tracking-[.12em] text-gray-400 border-b border-gray-100">
+                        <tr>
+                            @foreach ([
+                                'age' => ['Âge', 'text-left'],
+                                'sexe' => ['Sexe', 'text-left'],
+                                'poids' => ['Poids', 'text-left'],
+                                'barre' => ['Barre', 'text-right'],
+                                'athletes' => ['Athlètes', 'text-right'],
+                            ] as $column => [$label, $align])
+                                @php
+                                    $active = $categorySort === $column;
+                                    $next = $active ? ($categoryDirection === 'asc' ? 'desc' : 'asc') : $categorySorts[$column];
+                                @endphp
+                                <th class="px-4 py-2 {{ $align }}" @if ($active) aria-sort="{{ $categoryDirection === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                    <a href="{{ request()->fullUrlWithQuery(['cat_sort' => $column, 'cat_dir' => $next]) }}#sans-groupe"
+                                       class="inline-flex items-center gap-1 hover:text-force-red {{ $active ? 'text-force-black' : '' }}">
+                                        {{ $label }}
+                                        <span class="{{ $active ? 'text-force-red' : 'text-gray-300' }}" aria-hidden="true">{{ $active ? ($categoryDirection === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                                    </a>
+                                </th>
                             @endforeach
-                        </select>
-                        <button :disabled="! group" class="text-force-red font-semibold hover:underline disabled:opacity-30 disabled:no-underline">OK</button>
-                    </form>
-                @endforeach
+                            <th class="px-4 py-2 text-right">Affecter à</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($unassignedCategories as $category)
+                            <tr>
+                                <td class="px-4 py-2">
+                                    <span class="inline-block w-16 text-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] ring-1 ring-inset {{ $category['age_category']->badgeClasses() }}">{{ $category['age_category']->nom }}</span>
+                                </td>
+                                <td class="px-4 py-2 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full {{ $category['sexe'] === 'F' ? 'bg-pink-500' : 'bg-blue-600' }}"></span>
+                                        {{ $category['sexe'] === 'F' ? 'Femme' : 'Homme' }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ $category['weight_category']->nom }}</td>
+                                <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $category['bar']->chargeFormatted() }} kg</td>
+                                <td class="px-4 py-2 text-right tabular-nums">{{ $category['count'] }}</td>
+                                <td class="px-4 py-2">
+                                    <form method="POST" class="flex items-center justify-end gap-2"
+                                          x-data="{ group: '' }"
+                                          :action="group ? '{{ url('admin/ordre-passage/groupes') }}/' + group + '/categories' : ''">
+                                        @csrf
+                                        <input type="hidden" name="bar_id" value="{{ $category['bar']->id }}">
+                                        <input type="hidden" name="weight_category_id" value="{{ $category['weight_category']->id }}">
+                                        <input type="hidden" name="age_category_id" value="{{ $category['age_category']->id }}">
+                                        <select x-model="group" class="border-gray-300 text-sm py-1" aria-label="Groupe pour {{ $category['label'] }}">
+                                            <option value="">Choisir…</option>
+                                            @foreach ($groups as $group)
+                                                <option value="{{ $group->id }}">{{ $group->nom }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button :disabled="! group" class="text-force-red font-semibold hover:underline disabled:opacity-30 disabled:no-underline">OK</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
     @endif

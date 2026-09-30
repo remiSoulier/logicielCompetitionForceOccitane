@@ -19,6 +19,9 @@
     </div>
 
     <form method="GET" class="bg-white shadow-sm p-4 mb-6 flex flex-wrap gap-3 items-end">
+        {{-- Conserve le tri choisi quand on filtre --}}
+        <input type="hidden" name="sort" value="{{ $sort }}">
+        <input type="hidden" name="dir" value="{{ $direction }}">
         <div>
             <label for="f-q" class="block text-xs text-gray-500">Recherche</label>
             <input id="f-q" type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Nom, prénom" class="border-gray-300 text-sm">
@@ -80,19 +83,45 @@
         <a href="{{ route('admin.athletes.index') }}" class="text-sm text-gray-500 px-2 py-2">Réinitialiser</a>
     </form>
 
+    {{-- Légende du code couleur : catégories d'âge et sexe --}}
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3 text-xs text-gray-600" aria-label="Légende des couleurs">
+        <span class="fo-kicker !text-[10px]">Légende</span>
+        @foreach ($ageCategories as $ac)
+            <span class="px-2 py-0.5 font-bold uppercase tracking-[.1em] ring-1 ring-inset {{ $ac->badgeClasses() }}">{{ $ac->nom }}</span>
+        @endforeach
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>Femmes</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Hommes</span>
+    </div>
+
     <div class="bg-white shadow-sm overflow-x-auto">
-        <table class="w-full text-sm min-w-[56rem]">
+        <table class="w-full text-sm min-w-[60rem]">
             <thead class="font-bold bg-force-charcoal text-white uppercase text-xs">
                 <tr>
-                    <th class="px-3 py-3 text-left w-10">#</th>
-                    <th class="px-3 py-3 text-left">Athlète</th>
-                    <th class="px-3 py-3 text-left">Catégorie</th>
-                    <th class="px-3 py-3 text-right">Poids · âge</th>
-                    <th class="px-3 py-3 text-right">Barre</th>
-                    <th class="px-3 py-3 text-left">Groupe</th>
-                    <th class="px-3 py-3 text-left">Statut</th>
-                    <th class="px-3 py-3 text-right">Reps</th>
-                    <th class="px-3 py-3 text-right">Actions</th>
+                    @foreach ([
+                        'position' => ['#', 'text-left w-12'],
+                        'nom' => ['Athlète', 'text-left'],
+                        'age' => ['Âge', 'text-left'],
+                        'sexe' => ['Sexe', 'text-left'],
+                        'poids' => ['Poids', 'text-left'],
+                        'barre' => ['Barre', 'text-right'],
+                        'groupe' => ['Groupe', 'text-left'],
+                        'statut' => ['Statut', 'text-left'],
+                        'reps' => ['Reps', 'text-right'],
+                    ] as $column => [$label, $align])
+                        @php
+                            $active = $sort === $column;
+                            // Premier clic : sens par défaut de la colonne ; clic suivant : sens inverse.
+                            $nextDirection = $active ? ($direction === 'asc' ? 'desc' : 'asc') : $sorts[$column];
+                        @endphp
+                        <th class="px-3 py-3 {{ $align }}" @if ($active) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => $column, 'dir' => $nextDirection]) }}"
+                               class="inline-flex items-center gap-1 hover:text-force-red whitespace-nowrap {{ $active ? 'text-white' : 'text-gray-300' }}">
+                                {{ $label }}
+                                <span class="{{ $active ? 'text-force-red' : 'text-gray-500' }}" aria-hidden="true">{{ $active ? ($direction === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                            </a>
+                        </th>
+                    @endforeach
+                    <th class="px-3 py-3 text-right text-gray-300">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -103,17 +132,27 @@
                             <div class="font-semibold whitespace-nowrap">{{ $athlete->nomComplet() }}</div>
                             <div class="text-xs text-gray-500 whitespace-nowrap">{{ $athlete->club ?? 'Sans club' }}</div>
                         </td>
-                        <td class="px-3 py-2.5 whitespace-nowrap">
-                            @if ($athlete->ageCategory && $athlete->weightCategory)
-                                <span class="text-gray-500">{{ $athlete->ageCategory->nom }} —</span> {{ $athlete->weightCategory->displayName() }}
+                        <td class="px-3 py-2.5">
+                            @if ($athlete->ageCategory)
+                                <span class="inline-block w-16 text-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] ring-1 ring-inset {{ $athlete->ageCategory->badgeClasses() }}">{{ $athlete->ageCategory->nom }}</span>
                             @else
-                                <span class="text-gray-500">{{ $sexeLabels[$athlete->sexe] }}</span>
-                                <span class="block text-force-red text-xs">{{ $athlete->weightCategory ? 'Âge' : 'Poids' }} non détecté</span>
+                                <span class="text-force-red text-xs whitespace-nowrap">Non détectée</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-                            <div>{{ number_format((float) $athlete->poids, 2, ',', ' ') }} kg</div>
-                            <div class="text-xs text-gray-500">{{ $athlete->ageAt($competition->date) }} ans</div>
+                        <td class="px-3 py-2.5 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $athlete->sexeDotClass() }}"></span>
+                                {{ $athlete->sexe === 'F' ? 'Femme' : 'Homme' }}
+                            </span>
+                        </td>
+                        {{-- Le poids réel et l'âge restent consultables au survol. --}}
+                        <td class="px-3 py-2.5 whitespace-nowrap"
+                            title="{{ number_format((float) $athlete->poids, 2, ',', ' ') }} kg · {{ $athlete->ageAt($competition->date) }} ans">
+                            @if ($athlete->weightCategory)
+                                <span class="font-semibold">{{ $athlete->weightCategory->nom }}</span>
+                            @else
+                                <span class="text-force-red text-xs">Non détectée</span>
+                            @endif
                         </td>
                         <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
                             @if ($athlete->bar)
@@ -152,7 +191,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="px-3 py-8 text-center text-gray-500">Aucun athlète.</td></tr>
+                    <tr><td colspan="10" class="px-3 py-8 text-center text-gray-500">Aucun athlète.</td></tr>
                 @endforelse
             </tbody>
         </table>

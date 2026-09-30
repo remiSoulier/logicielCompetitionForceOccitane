@@ -3,11 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\Athlete;
+use App\Models\Bar;
 use App\Models\Competition;
 use App\Models\User;
 use App\Services\CategoryService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 
 class CompetitionSeeder extends Seeder
@@ -60,15 +62,20 @@ class CompetitionSeeder extends Seeder
             ]);
         }
 
+        // Catégories d'âge FFForce / IPF (âge atteint dans l'année civile).
         $ageDefinitions = [
-            ['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23],
+            ['nom' => 'Subjunior', 'age_min' => 14, 'age_max' => 18],
+            ['nom' => 'Junior', 'age_min' => 19, 'age_max' => 23],
             ['nom' => 'Senior', 'age_min' => 24, 'age_max' => 39],
-            ['nom' => 'Master', 'age_min' => 40, 'age_max' => null],
+            ['nom' => 'Master 1', 'age_min' => 40, 'age_max' => 49],
+            ['nom' => 'Master 2', 'age_min' => 50, 'age_max' => 59],
+            ['nom' => 'Master 3', 'age_min' => 60, 'age_max' => 69],
+            ['nom' => 'Master 4', 'age_min' => 70, 'age_max' => null],
         ];
 
-        $ageCategories = collect($ageDefinitions)->map(
-            fn (array $def, int $i) => $competition->ageCategories()->create($def + ['ordre' => $i])
-        )->values();
+        foreach ($ageDefinitions as $i => $definition) {
+            $competition->ageCategories()->create($definition + ['ordre' => $i]);
+        }
 
         // Bars offered per sex: each athlete picks one at registration,
         // independently of their weight and age categories.
@@ -85,69 +92,152 @@ class CompetitionSeeder extends Seeder
     }
 
     /**
-     * One passage group per sex, holding every ranking category (bar ×
-     * weight × age) of its athletes.
+     * 90 athletes of the 2026 French bench press championships (FFForce,
+     * Le Crès, 26/02/2026), exported from OpenPowerlifting and reduced to
+     * the columns needed here. They were picked evenly across the weight
+     * classes of each sex, in the proportion of the original results
+     * (33 women, 57 men).
      */
-    private function seedPassageGroups(Competition $competition): void
-    {
-        foreach (['F' => 'Groupe 1 — Femmes', 'M' => 'Groupe 2 — Hommes'] as $sexe => $nom) {
-            $group = $competition->passageGroups()->create(['nom' => $nom, 'ordre' => $sexe === 'F' ? 1 : 2]);
+    private const ATHLETES_CSV = __DIR__.'/data/ffforce_2616_dc.csv';
 
-            $competition->athletes()
-                ->where('sexe', $sexe)
-                ->whereNotNull('bar_id')->whereNotNull('weight_category_id')->whereNotNull('age_category_id')
-                ->get(['bar_id', 'weight_category_id', 'age_category_id'])
-                ->unique(fn ($athlete) => $athlete->categoryKey())
-                ->each(fn ($athlete) => $group->categories()->create([
-                    'bar_id' => $athlete->bar_id,
-                    'weight_category_id' => $athlete->weight_category_id,
-                    'age_category_id' => $athlete->age_category_id,
-                ]));
-        }
-    }
+    /**
+     * OpenPowerlifting division → age category of the competition.
+     */
+    private const DIVISION_CATEGORIES = [
+        'Sub-Juniors' => 'Subjunior',
+        'Juniors' => 'Junior',
+        'Open' => 'Senior',
+        'Masters 1' => 'Master 1',
+        'Masters 2' => 'Master 2',
+        'Masters 3' => 'Master 3',
+        'Masters 4' => 'Master 4',
+    ];
+
+    /**
+     * OpenPowerlifting division → age reached in the calendar year.
+     */
+    private const DIVISION_AGES = [
+        'Sub-Juniors' => [14, 18],
+        'Juniors' => [19, 23],
+        'Open' => [24, 39],
+        'Masters 1' => [40, 49],
+        'Masters 2' => [50, 59],
+        'Masters 3' => [60, 69],
+        'Masters 4' => [70, 150],
+    ];
+
+    /**
+     * Target size of a passage group.
+     */
+    private const GROUP_SIZE = 20;
 
     private function seedAthletes(Competition $competition): void
     {
         $categoryService = app(CategoryService::class);
+        $competitionYear = Carbon::parse($competition->date)->year;
+        $bars = $competition->bars()->orderBy('charge')->get()->groupBy('sexe');
+        $ageCategories = $competition->ageCategories()->get()->keyBy('nom');
 
-        $clubs = [
-            'Toulouse Force Club',
-            'Occitanie Strength',
-            'Barre Pyrénées',
-            'Force du Sud',
-            'Iron Occitanie',
-        ];
+        $rows = array_map('str_getcsv', file(self::ATHLETES_CSV, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+        $header = array_shift($rows);
 
-        for ($i = 1; $i <= 20; $i++) {
-            $sexe = fake()->randomElement(['M', 'F']);
+        foreach ($rows as $index => $row) {
+            $data = array_combine($header, $row);
+            [$prenom, $nom] = array_pad(explode(' ', trim($data['nom_complet']), 2), 2, '');
+            $sexe = $data['sexe'];
 
-            $birthDate = Carbon::parse($competition->date)
-                ->subYears(fake()->numberBetween(18, 55))
-                ->subDays(fake()->numberBetween(0, 364));
+            // Born on 1 January, so that the age at the competition equals the
+            // age reached in the year, which is what the division is based on.
+            $birthDate = Carbon::create($competitionYear - $this->yearAge($data), 1, 1);
+            $detected = $categoryService->tryDetectCategory((float) $data['poids'], $sexe, $birthDate, $competition);
 
-            $athlete = new Athlete([
+            Athlete::create([
                 'competition_id' => $competition->id,
-                'nom' => fake()->lastName(),
-                'prenom' => $sexe === 'F' ? fake()->firstNameFemale() : fake()->firstNameMale(),
+                'prenom' => $prenom,
+                'nom' => $nom,
                 'sexe' => $sexe,
                 'date_naissance' => $birthDate->toDateString(),
-                'poids' => $sexe === 'F' ? fake()->randomFloat(2, 45, 95) : fake()->randomFloat(2, 55, 135),
-                'club' => fake()->randomElement($clubs),
-                'ordre_passage' => $i,
+                'poids' => $data['poids'],
+                'club' => null,
+                'weight_category_id' => $detected['weight_category']?->id,
+                // The real division wins: a Master may compete in the Open.
+                'age_category_id' => $ageCategories->get(self::DIVISION_CATEGORIES[$data['division']] ?? '')?->id
+                    ?? $detected['age_category']?->id,
+                'bar_id' => $this->chosenBar($bars->get($sexe, collect()), (float) $data['best_dc'])?->id,
+                'ordre_passage' => $index + 1,
                 'statut' => 'a_venir',
             ]);
+        }
+    }
 
-            $detected = $categoryService->tryDetectCategory(
-                (float) $athlete->poids,
-                $sexe,
-                $birthDate,
-                $competition
-            );
-            $athlete->weight_category_id = $detected['weight_category']?->id;
-            $athlete->age_category_id = $detected['age_category']?->id;
-            $athlete->bar_id = $competition->bars()->where('sexe', $sexe)->inRandomOrder()->value('id');
+    /**
+     * Age reached in the calendar year. OpenPowerlifting writes "38.5" when
+     * only the birth year is known (39 in the year); for an exact age, the
+     * division tells whether the birthday had already passed.
+     */
+    private function yearAge(array $data): int
+    {
+        $age = (float) $data['age'];
 
-            $athlete->save();
+        if (fmod($age, 1.0) !== 0.0) {
+            return (int) ceil($age);
+        }
+
+        [$min, $max] = self::DIVISION_AGES[$data['division']] ?? [0, 150];
+
+        return ($age >= $min && $age <= $max) ? (int) $age : (int) $age + 1;
+    }
+
+    /**
+     * Bar for a repetition challenge: the heaviest bar of their sex that does
+     * not exceed 70 % of their best bench press, or else the lightest one.
+     */
+    private function chosenBar(Collection $bars, float $bestBench): ?Bar
+    {
+        return $bars->filter(fn (Bar $bar) => (float) $bar->charge <= 0.7 * $bestBench)->last() ?? $bars->first();
+    }
+
+    /**
+     * Groups of about twenty athletes, women first: ranking categories
+     * (bar × weight × age) are added in passage order and never split.
+     */
+    private function seedPassageGroups(Competition $competition): void
+    {
+        $number = 0;
+
+        foreach (['F' => 'Femmes', 'M' => 'Hommes'] as $sexe => $label) {
+            $categories = $competition->athletes()
+                ->with(['bar', 'weightCategory', 'ageCategory'])
+                ->where('sexe', $sexe)
+                ->whereNotNull('bar_id')->whereNotNull('weight_category_id')->whereNotNull('age_category_id')
+                ->get()
+                ->groupBy(fn (Athlete $athlete) => $athlete->categoryKey())
+                ->sortBy(fn (Collection $athletes) => [
+                    (float) $athletes->first()->bar->charge,
+                    ...$athletes->first()->weightCategory->sortKey(),
+                    $athletes->first()->ageCategory->ordre,
+                ]);
+
+            $total = $categories->sum(fn (Collection $athletes) => $athletes->count());
+            $target = (int) ceil($total / max(1, (int) round($total / self::GROUP_SIZE)));
+            $group = null;
+            $size = 0;
+
+            foreach ($categories as $athletes) {
+                if (! $group || $size >= $target) {
+                    $number++;
+                    $group = $competition->passageGroups()->create(['nom' => "Groupe {$number} — {$label}", 'ordre' => $number]);
+                    $size = 0;
+                }
+
+                $first = $athletes->first();
+                $group->categories()->create([
+                    'bar_id' => $first->bar_id,
+                    'weight_category_id' => $first->weight_category_id,
+                    'age_category_id' => $first->age_category_id,
+                ]);
+                $size += $athletes->count();
+            }
         }
     }
 }
