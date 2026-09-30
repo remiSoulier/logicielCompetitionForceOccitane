@@ -148,9 +148,10 @@ php artisan migrate --seed
 npm run build
 ```
 
-`--seed` crée une compétition de démonstration complète (catégories de poids,
-catégories d'âge, 4 barres hommes et 4 barres femmes, 20 athlètes fictifs) ainsi
-que le compte administrateur ci-dessous.
+`--seed` crée une compétition de démonstration complète (catégories de poids
+IPF par sexe, catégories d'âge, barres 40 / 50 kg pour les femmes et
+80 / 100 / 150 / 200 kg pour les hommes, 20 athlètes fictifs) ainsi que le
+compte administrateur ci-dessous.
 
 ## Comptes de démonstration
 

@@ -30,21 +30,34 @@ class CompetitionSeeder extends Seeder
             'statut' => 'preparation',
         ]);
 
-        $weightDefinitions = [
-            ['nom' => '-70 kg', 'poids_min' => null, 'poids_max' => 70],
-            ['nom' => '-80 kg', 'poids_min' => 70.01, 'poids_max' => 80],
-            ['nom' => '-90 kg', 'poids_min' => 80.01, 'poids_max' => 90],
-            ['nom' => '-100 kg', 'poids_min' => 90.01, 'poids_max' => 100],
-            ['nom' => '+100 kg', 'poids_min' => 100.01, 'poids_max' => null],
+        // Catégories de poids officielles (IPF), propres à chaque sexe :
+        // "-63 kg" = jusqu'à 63 kg inclus, "+84 kg" = au-delà de 84 kg.
+        $weightLimits = [
+            'F' => [47, 52, 57, 63, 69, 76, 84],
+            'M' => [59, 66, 74, 83, 93, 105, 120],
         ];
 
-        // Men and women each have their own weight category table (same
-        // bodyweight thresholds here; charges below can be tuned per sex).
-        $weightCategoriesBySexe = [];
-        foreach (['M', 'F'] as $sexe) {
-            $weightCategoriesBySexe[$sexe] = collect($weightDefinitions)->map(
-                fn (array $def, int $i) => $competition->weightCategories()->create($def + ['sexe' => $sexe, 'ordre' => $i])
-            )->values();
+        foreach ($weightLimits as $sexe => $limits) {
+            $previous = null;
+
+            foreach ($limits as $i => $limit) {
+                $competition->weightCategories()->create([
+                    'sexe' => $sexe,
+                    'nom' => "-{$limit} kg",
+                    'poids_min' => $previous !== null ? $previous + 0.01 : null,
+                    'poids_max' => $limit,
+                    'ordre' => $i,
+                ]);
+                $previous = $limit;
+            }
+
+            $competition->weightCategories()->create([
+                'sexe' => $sexe,
+                'nom' => "+{$previous} kg",
+                'poids_min' => $previous + 0.01,
+                'poids_max' => null,
+                'ordre' => count($limits),
+            ]);
         }
 
         $ageDefinitions = [
@@ -59,7 +72,7 @@ class CompetitionSeeder extends Seeder
 
         // Bars offered per sex: each athlete picks one at registration,
         // independently of their weight and age categories.
-        $charges = ['M' => [60, 80, 100, 120], 'F' => [40, 50, 60, 70]];
+        $charges = ['F' => [40, 50], 'M' => [80, 100, 150, 200]];
 
         foreach ($charges as $sexe => $values) {
             foreach ($values as $i => $charge) {
@@ -95,7 +108,7 @@ class CompetitionSeeder extends Seeder
                 'prenom' => $sexe === 'F' ? fake()->firstNameFemale() : fake()->firstNameMale(),
                 'sexe' => $sexe,
                 'date_naissance' => $birthDate->toDateString(),
-                'poids' => fake()->randomFloat(2, 55, 145),
+                'poids' => $sexe === 'F' ? fake()->randomFloat(2, 45, 95) : fake()->randomFloat(2, 55, 135),
                 'club' => fake()->randomElement($clubs),
                 'ordre_passage' => $i,
                 'statut' => 'a_venir',
