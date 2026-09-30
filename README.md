@@ -148,10 +148,16 @@ php artisan migrate --seed
 npm run build
 ```
 
-`--seed` crée une compétition de démonstration complète (catégories de poids
-IPF par sexe, catégories d'âge, barres 40 / 50 kg pour les femmes et
-80 / 100 / 150 / 200 kg pour les hommes, 20 athlètes fictifs) ainsi que le
-compte administrateur ci-dessous.
+`--seed` crée une compétition de démonstration complète : catégories de poids
+IPF par sexe, catégories d'âge FFForce (Subjunior à Master 4), barres 40 / 50 kg
+pour les femmes et 80 / 100 / 150 / 200 kg pour les hommes, **90 athlètes réels**
+répartis en 5 groupes de passage, ainsi que le compte administrateur ci-dessous.
+
+Les athlètes proviennent des résultats des Championnats de France de
+développé couché FFForce (Le Crès, 26/02/2026) publiés par OpenPowerlifting
+(`database/seeders/data/ffforce_2616_dc.csv`, colonnes réduites au strict
+nécessaire). La barre de chaque athlète est la plus lourde de son sexe ne
+dépassant pas 70 % de son record au développé couché.
 
 ## Comptes de démonstration
 

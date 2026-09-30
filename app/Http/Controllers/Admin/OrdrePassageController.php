@@ -30,16 +30,34 @@ class OrdrePassageController extends Controller
     ) {
     }
 
-    public function index(): View
+    /**
+     * Sortable columns of the "categories without a group" table, with
+     * their default direction.
+     */
+    private const CATEGORY_SORTS = [
+        'age' => 'asc',
+        'sexe' => 'asc',
+        'poids' => 'asc',
+        'barre' => 'asc',
+        'athletes' => 'desc',
+    ];
+
+    public function index(Request $request): View
     {
         $competition = $this->currentCompetitionService->getOrFail();
         $plan = $this->passageOrderService->plan($competition);
+
+        $sort = array_key_exists($request->input('cat_sort'), self::CATEGORY_SORTS) ? $request->input('cat_sort') : 'barre';
+        $direction = in_array($request->input('cat_dir'), ['asc', 'desc'], true) ? $request->input('cat_dir') : self::CATEGORY_SORTS[$sort];
 
         return view('admin.ordre-passage.index', [
             'competition' => $competition,
             'plan' => $plan,
             'groups' => $plan->pluck('group')->filter()->values(),
-            'unassignedCategories' => $this->unassignedCategories($competition),
+            'unassignedCategories' => $this->unassignedCategories($competition, $sort, $direction),
+            'categorySort' => $sort,
+            'categoryDirection' => $direction,
+            'categorySorts' => self::CATEGORY_SORTS,
         ]);
     }
 
@@ -215,7 +233,7 @@ class OrdrePassageController extends Controller
      * Ranking categories that have athletes but no group yet, with their
      * athlete count, for the "assign to a group" list.
      */
-    private function unassignedCategories(Competition $competition): Collection
+    private function unassignedCategories(Competition $competition, string $sort, string $direction): Collection
     {
         $assigned = PassageGroupCategory::whereHas('group', fn ($q) => $q->where('competition_id', $competition->id))
             ->get()
@@ -231,15 +249,31 @@ class OrdrePassageController extends Controller
                 $first = $athletes->first();
 
                 return [
-                    'bar_id' => $first->bar_id,
-                    'weight_category_id' => $first->weight_category_id,
-                    'age_category_id' => $first->age_category_id,
+                    'bar' => $first->bar,
+                    'weight_category' => $first->weightCategory,
+                    'age_category' => $first->ageCategory,
+                    'sexe' => $first->bar->sexe,
                     'label' => "{$first->categoryLabel()} · {$first->bar->chargeFormatted()} kg",
                     'count' => $athletes->count(),
+                    // Default order: sex, bar, weight, age.
                     'sort' => [$first->bar->sexe === 'F' ? 0 : 1, (float) $first->bar->charge, ...$first->weightCategory->sortKey(), $first->ageCategory->ordre],
                 ];
             })
-            ->sortBy('sort')
+            ->pipe(function (Collection $categories) use ($sort, $direction) {
+                $key = match ($sort) {
+                    'age' => fn (array $c) => $c['age_category']->ordre,
+                    'sexe' => fn (array $c) => $c['sexe'] === 'F' ? 0 : 1,
+                    'poids' => fn (array $c) => $c['weight_category']->sortKey(),
+                    'athletes' => fn (array $c) => $c['count'],
+                    default => fn (array $c) => [$c['sexe'] === 'F' ? 0 : 1, (float) $c['bar']->charge],
+                };
+                $sign = $direction === 'desc' ? -1 : 1;
+
+                return $categories->sortBy([
+                    fn (array $a, array $b) => $sign * ($key($a) <=> $key($b)),
+                    fn (array $a, array $b) => $a['sort'] <=> $b['sort'],
+                ]);
+            })
             ->values();
     }
 

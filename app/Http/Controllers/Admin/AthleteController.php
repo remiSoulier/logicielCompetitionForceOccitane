@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class AthleteController extends Controller
@@ -47,21 +48,83 @@ class AthleteController extends Controller
 
         // Position and group in the effective passage order (forfaits have none).
         $order = [];
-        foreach ($this->passageOrderService->plan($competition) as $entry) {
+        foreach ($this->passageOrderService->plan($competition) as $groupIndex => $entry) {
             foreach ($entry['athletes'] as $athlete) {
-                $order[$athlete->id] = ['position' => count($order) + 1, 'groupe' => $entry['group']?->nom];
+                $order[$athlete->id] = [
+                    'position' => count($order) + 1,
+                    'groupe' => $entry['group']?->nom,
+                    'groupe_index' => $entry['group'] ? $groupIndex : PHP_INT_MAX,
+                ];
             }
         }
 
+        $sort = array_key_exists($request->input('sort'), self::SORTS) ? $request->input('sort') : 'position';
+        $direction = in_array($request->input('dir'), ['asc', 'desc'], true) ? $request->input('dir') : self::SORTS[$sort];
+
         return view('admin.athletes.index', [
             'competition' => $competition,
-            'athletes' => $athletes->sortBy(fn (Athlete $athlete) => $order[$athlete->id]['position'] ?? PHP_INT_MAX)->values(),
+            'athletes' => $this->sortAthletes($athletes, $order, $sort, $direction),
             'order' => $order,
+            'sort' => $sort,
+            'direction' => $direction,
+            'sorts' => self::SORTS,
             'weightCategories' => $competition->weightCategories()->ordered()->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
             'bars' => $competition->bars()->ordered()->get(),
             'filters' => $request->only(['q', 'sexe', 'weight_category_id', 'age_category_id', 'bar_id', 'statut']),
         ]);
+    }
+
+    /**
+     * Sortable columns of the athlete list, with their default direction.
+     */
+    private const SORTS = [
+        'position' => 'asc',
+        'nom' => 'asc',
+        'age' => 'asc',
+        'sexe' => 'asc',
+        'poids' => 'asc',
+        'barre' => 'asc',
+        'groupe' => 'asc',
+        'statut' => 'asc',
+        'reps' => 'desc',
+    ];
+
+    /**
+     * Sort by the chosen column; ties keep the passage order.
+     */
+    private function sortAthletes(Collection $athletes, array $order, string $sort, string $direction): Collection
+    {
+        $position = fn (Athlete $athlete) => $order[$athlete->id]['position'] ?? PHP_INT_MAX;
+
+        // null = value missing (no category, no bar, no group): always last.
+        $key = match ($sort) {
+            'nom' => fn (Athlete $a) => [mb_strtolower($a->nom), mb_strtolower($a->prenom)],
+            'age' => fn (Athlete $a) => $a->ageCategory?->ordre,
+            'sexe' => fn (Athlete $a) => $a->sexe === 'F' ? 0 : 1,
+            'poids' => fn (Athlete $a) => $a->weightCategory?->sortKey(),
+            'barre' => fn (Athlete $a) => $a->bar ? [$a->bar->sexe === 'F' ? 0 : 1, (float) $a->bar->charge] : null,
+            'groupe' => fn (Athlete $a) => isset($order[$a->id]['groupe']) ? $order[$a->id]['groupe_index'] : null,
+            'statut' => fn (Athlete $a) => ['en_cours' => 0, 'a_venir' => 1, 'termine' => 2, 'forfait' => 3][$a->statut],
+            'reps' => fn (Athlete $a) => $a->passages->sortByDesc('id')->first()?->repetitions,
+            default => $position,
+        };
+        $sign = $direction === 'desc' ? -1 : 1;
+
+        return $athletes
+            ->sortBy([
+                function (Athlete $a, Athlete $b) use ($key, $sign) {
+                    [$ka, $kb] = [$key($a), $key($b)];
+
+                    if ($ka === null || $kb === null) {
+                        return ($ka === null) <=> ($kb === null);
+                    }
+
+                    return $sign * ($ka <=> $kb);
+                },
+                fn (Athlete $a, Athlete $b) => $position($a) <=> $position($b),
+            ])
+            ->values();
     }
 
     public function create(): View

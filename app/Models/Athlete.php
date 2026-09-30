@@ -102,6 +102,14 @@ class Athlete extends Model
         return $this->passages()->latest('id')->first();
     }
 
+    /**
+     * Colour of the sex dot: pink for women, blue for men.
+     */
+    public function sexeDotClass(): string
+    {
+        return $this->sexe === 'F' ? 'bg-pink-500' : 'bg-blue-600';
+    }
+
     public function nomComplet(): string
     {
         return "{$this->prenom} {$this->nom}";
