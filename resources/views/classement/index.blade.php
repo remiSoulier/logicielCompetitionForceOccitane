@@ -55,9 +55,12 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block fo-kicker !text-[10px] mb-1">Charge</label>
-                    <select id="filter-charge" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
+                    <label class="block fo-kicker !text-[10px] mb-1">Barre</label>
+                    <select id="filter-bar" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
+                        @foreach ($bars as $bar)
+                            <option value="{{ $bar->id }}">{{ $bar->label() }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>

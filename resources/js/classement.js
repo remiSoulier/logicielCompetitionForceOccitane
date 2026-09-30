@@ -5,9 +5,9 @@ const groupsEl = document.getElementById('classement-groups');
 const emptyEl = document.getElementById('classement-empty');
 const filterWeight = document.getElementById('filter-weight');
 const filterAge = document.getElementById('filter-age');
-const filterCharge = document.getElementById('filter-charge');
+const filterBar = document.getElementById('filter-bar');
 
-if (root && groupsEl && filterWeight && filterAge && filterCharge) {
+if (root && groupsEl && filterWeight && filterAge && filterBar) {
     const competitionId = root.dataset.competitionId;
     const rankingUrl = root.dataset.rankingUrl;
 
@@ -17,15 +17,8 @@ if (root && groupsEl && filterWeight && filterAge && filterCharge) {
         const params = new URLSearchParams();
         if (filterWeight.value) params.set('weight_category_id', filterWeight.value);
         if (filterAge.value) params.set('age_category_id', filterAge.value);
-        if (filterCharge.value) params.set('charge', filterCharge.value);
+        if (filterBar.value) params.set('bar_id', filterBar.value);
         return params;
-    };
-
-    const populateChargeOptions = (groups) => {
-        const charges = [...new Set(groups.map((g) => g.competition_category.charge).filter((c) => c !== null))].sort((a, b) => a - b);
-        const current = filterCharge.value;
-        filterCharge.innerHTML = '<option value="">Toutes</option>' + charges.map((c) => `<option value="${c}">${c} kg</option>`).join('');
-        filterCharge.value = current;
     };
 
     const escapeHtml = (value) => String(value ?? '')
@@ -59,10 +52,8 @@ if (root && groupsEl && filterWeight && filterAge && filterCharge) {
         return `
             <section class="bg-white shadow-sm overflow-hidden">
                 <div class="bg-force-charcoal text-white pl-4 flex items-stretch justify-between gap-4">
-                    <h2 class="font-display text-xl py-3">${escapeHtml(group.competition_category.titre ?? group.competition_category.label)}</h2>
-                    ${group.competition_category.charge !== null
-                        ? `<div class="fo-band self-center mr-3 text-sm"><span class="font-bold tracking-[.15em]">${group.competition_category.charge} KG</span></div>`
-                        : ''}
+                    <h2 class="font-display text-xl py-3">${escapeHtml(group.groupe.titre)}</h2>
+                    <div class="fo-band self-center mr-3 text-sm"><span class="font-bold uppercase tracking-[.15em]">Barre ${group.groupe.charge} KG</span></div>
                 </div>
                 <table class="w-full text-sm table-fixed">
                     <colgroup>
@@ -87,8 +78,6 @@ if (root && groupsEl && filterWeight && filterAge && filterCharge) {
         const response = await fetch(`${rankingUrl}?${currentFilters()}`, { headers: { Accept: 'application/json' } });
         const data = await response.json();
 
-        populateChargeOptions(data.groups);
-
         if (data.groups.length === 0) {
             groupsEl.innerHTML = '';
             emptyEl.classList.remove('hidden');
@@ -99,7 +88,7 @@ if (root && groupsEl && filterWeight && filterAge && filterCharge) {
         groupsEl.innerHTML = data.groups.map(renderGroup).join('');
     };
 
-    [filterWeight, filterAge, filterCharge].forEach((select) => select.addEventListener('change', refresh));
+    [filterWeight, filterAge, filterBar].forEach((select) => select.addEventListener('change', refresh));
 
     if (window.Echo && competitionId) {
         window.Echo.channel(`competition.${competitionId}`)

@@ -19,6 +19,7 @@ class ClassementController extends Controller
             'competition' => $competition,
             'weightCategories' => $competition?->weightCategories()->orderBy('ordre')->get() ?? collect(),
             'ageCategories' => $competition?->ageCategories()->orderBy('ordre')->get() ?? collect(),
+            'bars' => $competition?->bars()->ordered()->get() ?? collect(),
         ]);
     }
 }

@@ -2,8 +2,11 @@
 
 namespace Tests\Unit;
 
+use App\Models\AgeCategory;
 use App\Models\Athlete;
+use App\Models\Bar;
 use App\Models\Competition;
+use App\Models\WeightCategory;
 use App\Services\RankingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -12,26 +15,56 @@ class RankingServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_ranks_athletes_by_repetitions_descending_within_a_category(): void
+    private Competition $competition;
+
+    private WeightCategory $weight;
+
+    private AgeCategory $junior;
+
+    private Bar $bar100;
+
+    protected function setUp(): void
     {
-        $competition = Competition::factory()->create();
-        $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 0]);
-        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
-        $category = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'charge' => 100, 'ordre' => 0,
-        ]);
+        parent::setUp();
 
-        $a = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $a->passages()->create(['repetitions' => 27, 'statut' => 'termine']);
+        $this->competition = Competition::factory()->create();
+        $this->weight = $this->competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 0]);
+        $this->junior = $this->competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
+        $this->bar100 = $this->competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+    }
 
-        $b = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $b->passages()->create(['repetitions' => 30, 'statut' => 'termine']);
+    private function athlete(array $attributes = [], ?int $repetitions = null, string $passageStatut = 'termine'): Athlete
+    {
+        $athlete = Athlete::factory()->create(array_merge([
+            'competition_id' => $this->competition->id,
+            'sexe' => 'M',
+            'weight_category_id' => $this->weight->id,
+            'age_category_id' => $this->junior->id,
+            'bar_id' => $this->bar100->id,
+            'statut' => 'termine',
+        ], $attributes));
 
-        $groups = (new RankingService())->rankingForCompetition($competition->fresh());
+        if ($repetitions !== null) {
+            $athlete->passages()->create(['repetitions' => $repetitions, 'statut' => $passageStatut]);
+        }
+
+        return $athlete;
+    }
+
+    private function ranking(array $filters = [])
+    {
+        return (new RankingService())->rankingForCompetition($this->competition->fresh(), $filters);
+    }
+
+    public function test_it_ranks_athletes_by_repetitions_descending_within_a_group(): void
+    {
+        $a = $this->athlete([], 27);
+        $b = $this->athlete([], 30);
+
+        $groups = $this->ranking();
 
         $this->assertCount(1, $groups);
         $ranked = $groups->first()['athletes'];
-
         $this->assertSame($b->id, $ranked[0]['athlete']->id);
         $this->assertSame(1, $ranked[0]['rank']);
         $this->assertSame($a->id, $ranked[1]['athlete']->id);
@@ -40,23 +73,11 @@ class RankingServiceTest extends TestCase
 
     public function test_tied_athletes_share_the_same_rank(): void
     {
-        $competition = Competition::factory()->create();
-        $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 0]);
-        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
-        $category = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'charge' => 100, 'ordre' => 0,
-        ]);
+        $this->athlete([], 25);
+        $this->athlete([], 25);
+        $this->athlete([], 20);
 
-        $a = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $a->passages()->create(['repetitions' => 25, 'statut' => 'termine']);
-
-        $b = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $b->passages()->create(['repetitions' => 25, 'statut' => 'termine']);
-
-        $c = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $c->passages()->create(['repetitions' => 20, 'statut' => 'termine']);
-
-        $ranked = (new RankingService())->rankingForCompetition($competition->fresh())->first()['athletes'];
+        $ranked = $this->ranking()->first()['athletes'];
 
         $this->assertSame(1, $ranked[0]['rank']);
         $this->assertSame(1, $ranked[1]['rank']);
@@ -64,72 +85,49 @@ class RankingServiceTest extends TestCase
         $this->assertSame(3, $ranked[2]['rank']);
     }
 
-    public function test_athletes_are_grouped_by_full_competition_category(): void
+    public function test_athletes_are_grouped_by_bar_and_by_category(): void
     {
-        $competition = Competition::factory()->create();
-        $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 0]);
-        $juniorAge = $competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
-        $seniorAge = $competition->ageCategories()->create(['nom' => 'Senior', 'ordre' => 1]);
+        $bar80 = $this->competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $senior = $this->competition->ageCategories()->create(['nom' => 'Senior', 'ordre' => 1]);
 
-        $juniorCategory = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id, 'age_category_id' => $juniorAge->id, 'charge' => 100, 'ordre' => 0,
-        ]);
-        $seniorCategory = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id, 'age_category_id' => $seniorAge->id, 'charge' => 110, 'ordre' => 1,
-        ]);
+        $this->athlete([], 20);                                    // 100 kg, Junior
+        $this->athlete([], 25);                                    // 100 kg, Junior (same group)
+        $this->athlete(['bar_id' => $bar80->id], 40);              // 80 kg, Junior
+        $this->athlete(['age_category_id' => $senior->id], 30);    // 100 kg, Senior
 
-        Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $juniorCategory->id]);
-        Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $seniorCategory->id]);
+        $groups = $this->ranking();
 
-        $groups = (new RankingService())->rankingForCompetition($competition->fresh());
-
-        $this->assertCount(2, $groups);
+        $this->assertCount(3, $groups);
+        // Sorted by bar charge, then weight category, then age category.
+        $this->assertSame($bar80->id, $groups[0]['bar']->id);
+        $this->assertSame([$this->bar100->id, $this->junior->id], [$groups[1]['bar']->id, $groups[1]['age_category']->id]);
+        $this->assertSame([$this->bar100->id, $senior->id], [$groups[2]['bar']->id, $groups[2]['age_category']->id]);
+        $this->assertCount(2, $groups[1]['athletes']);
+        // Each group has its own podium.
+        $this->assertSame(1, $groups[0]['athletes'][0]['rank']);
+        $this->assertSame(1, $groups[2]['athletes'][0]['rank']);
     }
 
-    public function test_ranking_can_be_filtered_by_charge(): void
+    public function test_ranking_can_be_filtered_by_bar(): void
     {
-        $competition = Competition::factory()->create();
-        $weight100 = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '-100 kg', 'ordre' => 0]);
-        $weight110 = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 1]);
-        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
+        $bar110 = $this->competition->bars()->create(['sexe' => 'M', 'charge' => 110]);
+        $this->athlete([], 10);
+        $this->athlete(['bar_id' => $bar110->id], 10);
 
-        $category100 = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight100->id, 'age_category_id' => $age->id, 'charge' => 100, 'ordre' => 0,
-        ]);
-        $category110 = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight110->id, 'age_category_id' => $age->id, 'charge' => 110, 'ordre' => 1,
-        ]);
-
-        Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category100->id]);
-        Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category110->id]);
-
-        $groups = (new RankingService())->rankingForCompetition($competition->fresh(), ['charge' => 110]);
+        $groups = $this->ranking(['bar_id' => $bar110->id]);
 
         $this->assertCount(1, $groups);
-        $this->assertSame($category110->id, $groups->first()['competition_category']->id);
+        $this->assertSame($bar110->id, $groups->first()['bar']->id);
     }
 
     public function test_athletes_without_a_result_do_not_shift_the_ranks(): void
     {
-        $competition = Competition::factory()->create();
-        $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 0]);
-        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
-        $category = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'charge' => 100, 'ordre' => 0,
-        ]);
+        $this->athlete(['statut' => 'en_cours'], 40, 'en_cours');
+        $this->athlete(['statut' => 'a_venir']);
+        $done = $this->athlete([], 20);
+        $zero = $this->athlete([], 0);
 
-        $live = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'en_cours']);
-        $live->passages()->create(['repetitions' => 40, 'statut' => 'en_cours']);
-
-        Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'a_venir']);
-
-        $done = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $done->passages()->create(['repetitions' => 20, 'statut' => 'termine']);
-
-        $zero = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
-        $zero->passages()->create(['repetitions' => 0, 'statut' => 'termine']);
-
-        $ranked = (new RankingService())->rankingForCompetition($competition->fresh())->first()['athletes'];
+        $ranked = $this->ranking()->first()['athletes'];
 
         $this->assertSame($done->id, $ranked[0]['athlete']->id);
         $this->assertSame(1, $ranked[0]['rank']);
@@ -137,5 +135,16 @@ class RankingServiceTest extends TestCase
         $this->assertSame(2, $ranked[1]['rank']);
         $this->assertNull($ranked[2]['rank']);
         $this->assertNull($ranked[3]['rank']);
+    }
+
+    public function test_athletes_missing_a_category_are_left_out(): void
+    {
+        $this->athlete([], 20);
+        $this->athlete(['weight_category_id' => null], 35);
+
+        $groups = $this->ranking();
+
+        $this->assertCount(1, $groups);
+        $this->assertCount(1, $groups->first()['athletes']);
     }
 }

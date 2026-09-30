@@ -179,4 +179,15 @@ class PassageWorkflowTest extends TestCase
         $this->expectException(DomainActionException::class);
         app(PassageService::class)->increment($passage);
     }
+
+    public function test_a_passage_cannot_start_without_a_bar(): void
+    {
+        Event::fake();
+
+        $competition = Competition::factory()->create(['statut' => 'en_cours']);
+        $athlete = $this->makeAthlete($competition, ['bar_id' => null]);
+
+        $this->expectException(DomainActionException::class);
+        app(PassageService::class)->start($athlete);
+    }
 }

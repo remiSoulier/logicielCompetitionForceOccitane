@@ -34,6 +34,15 @@
             </select>
         </div>
         <div>
+            <label class="block text-xs text-gray-500">Barre</label>
+            <select name="bar_id" class="rounded border-gray-300 text-sm">
+                <option value="">Toutes</option>
+                @foreach ($bars as $bar)
+                    <option value="{{ $bar->id }}" @selected(($filters['bar_id'] ?? null) == $bar->id)>{{ $bar->label() }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
             <label class="block text-xs text-gray-500">Statut</label>
             <select name="statut" class="rounded border-gray-300 text-sm">
                 <option value="">Tous</option>
@@ -56,7 +65,7 @@
                     <th class="px-3 py-3 text-left">Âge</th>
                     <th class="px-3 py-3 text-left">Poids</th>
                     <th class="px-3 py-3 text-left">Catégorie</th>
-                    <th class="px-3 py-3 text-left">Charge</th>
+                    <th class="px-3 py-3 text-left">Barre</th>
                     <th class="px-3 py-3 text-left">Club</th>
                     <th class="px-3 py-3 text-left">Statut</th>
                     <th class="px-3 py-3 text-left">Résultat</th>
@@ -72,13 +81,18 @@
                         <td class="px-3 py-2">{{ $athlete->ageAt($competition->date) }} ans</td>
                         <td class="px-3 py-2">{{ $athlete->poids }} kg</td>
                         <td class="px-3 py-2">
-                            @if ($athlete->competitionCategory)
-                                {{ $athlete->competitionCategory->ageCategory?->nom }} — {{ $athlete->competitionCategory->weightCategory?->nom }}
-                            @else
-                                <span class="text-force-red text-xs">Non détectée</span>
+                            {{ $athlete->ageCategory?->nom ?? '' }}@if ($athlete->ageCategory && $athlete->weightCategory) — @endif{{ $athlete->weightCategory?->nom ?? '' }}
+                            @if (! $athlete->ageCategory || ! $athlete->weightCategory)
+                                <span class="block text-force-red text-xs">{{ $athlete->weightCategory ? 'Âge' : 'Poids' }} non détecté</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2">{{ $athlete->competitionCategory ? $athlete->competitionCategory->chargeFormatted().' kg' : '—' }}</td>
+                        <td class="px-3 py-2 font-semibold whitespace-nowrap">
+                            @if ($athlete->bar)
+                                {{ $athlete->bar->chargeFormatted() }} kg
+                            @else
+                                <span class="text-force-red text-xs font-normal">À choisir</span>
+                            @endif
+                        </td>
                         <td class="px-3 py-2">{{ $athlete->club ?? '—' }}</td>
                         <td class="px-3 py-2">
                             @php

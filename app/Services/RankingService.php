@@ -9,49 +9,44 @@ use Illuminate\Support\Collection;
 class RankingService
 {
     /**
-     * Build the ranking for a competition, grouped by full competition
-     * category (weight + age + charge). Optional filters narrow which
-     * categories are included. Ties share the same rank (competition ranking
-     * / "1224" style): no tie-break rule is invented.
+     * Build the ranking for a competition. Athletes are compared only with
+     * those who pushed the same bar in the same weight and age categories:
+     * one group per (bar, weight category, age category). Optional filters
+     * narrow which groups are included. Ties share the same rank
+     * (competition ranking / "1224" style): no tie-break rule is invented.
+     *
+     * Athletes missing a bar or a category cannot be placed in a group and
+     * are left out until the admin fixes their registration.
      */
     public function rankingForCompetition(Competition $competition, array $filters = []): Collection
     {
-        $query = $competition->athletes()
-            ->with(['competitionCategory.weightCategory', 'competitionCategory.ageCategory', 'passages'])
-            ->whereNotNull('competition_category_id');
-
-        if (! empty($filters['weight_category_id'])) {
-            $query->whereHas(
-                'competitionCategory',
-                fn ($q) => $q->where('weight_category_id', $filters['weight_category_id'])
-            );
-        }
-
-        if (! empty($filters['age_category_id'])) {
-            $query->whereHas(
-                'competitionCategory',
-                fn ($q) => $q->where('age_category_id', $filters['age_category_id'])
-            );
-        }
-
-        if (! empty($filters['charge'])) {
-            $query->whereHas(
-                'competitionCategory',
-                fn ($q) => $q->where('charge', $filters['charge'])
-            );
-        }
-
-        return $query->get()
-            ->groupBy('competition_category_id')
-            ->map(function (Collection $athletes) {
-                $category = $athletes->first()->competitionCategory;
+        return $competition->athletes()
+            ->with(['weightCategory', 'ageCategory', 'bar', 'passages'])
+            ->whereNotNull('bar_id')
+            ->whereNotNull('weight_category_id')
+            ->whereNotNull('age_category_id')
+            ->when(! empty($filters['weight_category_id']), fn ($q) => $q->where('weight_category_id', $filters['weight_category_id']))
+            ->when(! empty($filters['age_category_id']), fn ($q) => $q->where('age_category_id', $filters['age_category_id']))
+            ->when(! empty($filters['bar_id']), fn ($q) => $q->where('bar_id', $filters['bar_id']))
+            ->get()
+            ->groupBy(fn (Athlete $athlete) => "{$athlete->bar_id}-{$athlete->weight_category_id}-{$athlete->age_category_id}")
+            ->map(function (Collection $athletes, string $key) {
+                $first = $athletes->first();
 
                 return [
-                    'competition_category' => $category,
+                    'key' => $key,
+                    'bar' => $first->bar,
+                    'weight_category' => $first->weightCategory,
+                    'age_category' => $first->ageCategory,
                     'athletes' => $this->rankAthletes($athletes),
                 ];
             })
-            ->sortBy(fn ($group) => $group['competition_category']?->ordre ?? 0)
+            ->sortBy([
+                fn ($a, $b) => $b['bar']->sexe <=> $a['bar']->sexe, // Hommes (M) avant Femmes (F)
+                fn ($a, $b) => (float) $a['bar']->charge <=> (float) $b['bar']->charge,
+                fn ($a, $b) => $a['weight_category']->ordre <=> $b['weight_category']->ordre,
+                fn ($a, $b) => $a['age_category']->ordre <=> $b['age_category']->ordre,
+            ])
             ->values();
     }
 

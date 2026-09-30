@@ -13,7 +13,7 @@
                     <th class="px-3 py-3 text-left">Poids</th>
                     <th class="px-3 py-3 text-left">Catégorie</th>
                     <th class="px-3 py-3 text-left">Âge</th>
-                    <th class="px-3 py-3 text-left">Charge</th>
+                    <th class="px-3 py-3 text-left">Barre</th>
                     <th class="px-3 py-3 text-right">Actions</th>
                 </tr>
             </thead>
@@ -23,9 +23,9 @@
                         <td class="px-3 py-3 font-bold">{{ $index + 1 }}</td>
                         <td class="px-3 py-3 font-medium">{{ $athlete->nomComplet() }}</td>
                         <td class="px-3 py-3">{{ $athlete->poids }} kg</td>
-                        <td class="px-3 py-3">{{ $athlete->competitionCategory?->weightCategory?->displayName() ?? '—' }}</td>
-                        <td class="px-3 py-3">{{ $athlete->competitionCategory?->ageCategory?->nom ?? '—' }}</td>
-                        <td class="px-3 py-3">{{ $athlete->competitionCategory ? $athlete->competitionCategory->chargeFormatted().' kg' : '—' }}</td>
+                        <td class="px-3 py-3">{{ $athlete->weightCategory?->displayName() ?? '—' }}</td>
+                        <td class="px-3 py-3">{{ $athlete->ageCategory?->nom ?? '—' }}</td>
+                        <td class="px-3 py-3">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
                         <td class="px-3 py-3 text-right space-x-2">
                             <form action="{{ route('admin.ordre-passage.up', $athlete) }}" method="POST" class="inline">
                                 @csrf

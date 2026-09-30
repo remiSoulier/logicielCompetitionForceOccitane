@@ -4,9 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\DomainActionException;
 use App\Models\AgeCategory;
-use App\Models\Athlete;
 use App\Models\Competition;
-use App\Models\CompetitionCategory;
 use App\Models\WeightCategory;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -88,71 +86,27 @@ class CategoryService
     }
 
     /**
-     * Resolve the full competition category (weight + age) for an athlete's data.
-     */
-    public function getCompetitionCategory(Athlete $athlete): CompetitionCategory
-    {
-        $competition = $athlete->competition;
-
-        $weightCategory = $this->getWeightCategory((float) $athlete->poids, $athlete->sexe, $competition);
-        $ageCategory = $this->getAgeCategory(Carbon::parse($athlete->date_naissance), $competition);
-
-        $category = CompetitionCategory::query()
-            ->where('competition_id', $competition->id)
-            ->where('weight_category_id', $weightCategory->id)
-            ->where('age_category_id', $ageCategory->id)
-            ->first();
-
-        if (! $category) {
-            throw new DomainActionException(
-                "Aucune catégorie ne correspond à cet athlète ({$ageCategory->nom} — {$weightCategory->displayName()})."
-            );
-        }
-
-        return $category;
-    }
-
-    /**
-     * Attempt to resolve a category, returning null instead of throwing when
-     * detection fails (used for UI previews before an athlete is saved).
+     * Detect the weight and age categories independently: a missing weight
+     * category does not prevent the age category from being found. Returns
+     * null for a dimension that could not be resolved, with the reason in
+     * "messages". Used both for UI previews and when saving an athlete.
      */
     public function tryDetectCategory(float $weight, string $sexe, Carbon $birthDate, Competition $competition): array
     {
+        $result = ['weight_category' => null, 'age_category' => null, 'messages' => []];
+
         try {
-            $weightCategory = $this->getWeightCategory($weight, $sexe, $competition);
-            $ageCategory = $this->getAgeCategory($birthDate, $competition);
+            $result['weight_category'] = $this->getWeightCategory($weight, $sexe, $competition);
         } catch (DomainActionException $exception) {
-            return [
-                'success' => false,
-                'message' => $exception->getMessage(),
-                'competition_category' => null,
-                'weight_category' => null,
-                'age_category' => null,
-            ];
+            $result['messages'][] = $exception->getMessage();
         }
 
-        $category = CompetitionCategory::query()
-            ->where('competition_id', $competition->id)
-            ->where('weight_category_id', $weightCategory->id)
-            ->where('age_category_id', $ageCategory->id)
-            ->first();
-
-        if (! $category) {
-            return [
-                'success' => false,
-                'message' => "Aucune catégorie ne correspond à cet athlète ({$ageCategory->nom} — {$weightCategory->displayName()}).",
-                'competition_category' => null,
-                'weight_category' => $weightCategory,
-                'age_category' => $ageCategory,
-            ];
+        try {
+            $result['age_category'] = $this->getAgeCategory($birthDate, $competition);
+        } catch (DomainActionException $exception) {
+            $result['messages'][] = $exception->getMessage();
         }
 
-        return [
-            'success' => true,
-            'message' => null,
-            'competition_category' => $category,
-            'weight_category' => $weightCategory,
-            'age_category' => $ageCategory,
-        ];
+        return $result;
     }
 }

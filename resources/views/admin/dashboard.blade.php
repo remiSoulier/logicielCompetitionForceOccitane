@@ -57,9 +57,7 @@
                 @if ($currentAthlete)
                     <div class="font-display text-xl font-bold">{{ $currentAthlete->nomComplet() }}</div>
                     <div class="text-sm text-gray-300 mt-1">
-                        {{ $currentAthlete->competitionCategory?->ageCategory?->nom }} •
-                        {{ $currentAthlete->competitionCategory?->weightCategory?->nom }} •
-                        {{ $currentAthlete->competitionCategory?->chargeFormatted() }} kg
+                        {{ collect([$currentAthlete->ageCategory?->nom, $currentAthlete->weightCategory?->nom, $currentAthlete->bar ? $currentAthlete->bar->chargeFormatted().' kg' : null])->filter()->implode(' • ') }}
                     </div>
                 @else
                     <div class="text-gray-400">Aucun passage en cours</div>
@@ -70,9 +68,7 @@
                 @if ($nextAthlete)
                     <div class="font-display text-xl font-bold">{{ $nextAthlete->nomComplet() }}</div>
                     <div class="text-sm text-gray-600 mt-1">
-                        {{ $nextAthlete->competitionCategory?->ageCategory?->nom }} •
-                        {{ $nextAthlete->competitionCategory?->weightCategory?->nom }} •
-                        {{ $nextAthlete->competitionCategory?->chargeFormatted() }} kg
+                        {{ collect([$nextAthlete->ageCategory?->nom, $nextAthlete->weightCategory?->nom, $nextAthlete->bar ? $nextAthlete->bar->chargeFormatted().' kg' : null])->filter()->implode(' • ') }}
                     </div>
                 @else
                     <div class="text-gray-400">Aucun athlète en attente</div>

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Exceptions\DomainActionException;
 use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\User;
@@ -58,24 +57,13 @@ class CompetitionSeeder extends Seeder
             fn (array $def, int $i) => $competition->ageCategories()->create($def + ['ordre' => $i])
         )->values();
 
-        // Charges (kg) indexed the same order as the weight definitions, per age category.
-        $chargesByAge = [
-            'Junior' => [60, 70, 80, 90, 100],
-            'Senior' => [70, 80, 90, 100, 110],
-            'Master' => [50, 60, 70, 80, 90],
-        ];
+        // Bars offered per sex: each athlete picks one at registration,
+        // independently of their weight and age categories.
+        $charges = ['M' => [60, 80, 100, 120], 'F' => [40, 50, 60, 70]];
 
-        $ordre = 0;
-        foreach (['M', 'F'] as $sexe) {
-            foreach ($ageCategories as $ageCategory) {
-                foreach ($weightCategoriesBySexe[$sexe] as $index => $weightCategory) {
-                    $competition->competitionCategories()->create([
-                        'weight_category_id' => $weightCategory->id,
-                        'age_category_id' => $ageCategory->id,
-                        'charge' => $chargesByAge[$ageCategory->nom][$index],
-                        'ordre' => $ordre++,
-                    ]);
-                }
+        foreach ($charges as $sexe => $values) {
+            foreach ($values as $i => $charge) {
+                $competition->bars()->create(['sexe' => $sexe, 'charge' => $charge, 'ordre' => $i]);
             }
         }
 
@@ -112,13 +100,16 @@ class CompetitionSeeder extends Seeder
                 'ordre_passage' => $i,
                 'statut' => 'a_venir',
             ]);
-            $athlete->setRelation('competition', $competition);
 
-            try {
-                $athlete->competition_category_id = $categoryService->getCompetitionCategory($athlete)->id;
-            } catch (DomainActionException) {
-                $athlete->competition_category_id = null;
-            }
+            $detected = $categoryService->tryDetectCategory(
+                (float) $athlete->poids,
+                $sexe,
+                $birthDate,
+                $competition
+            );
+            $athlete->weight_category_id = $detected['weight_category']?->id;
+            $athlete->age_category_id = $detected['age_category']?->id;
+            $athlete->bar_id = $competition->bars()->where('sexe', $sexe)->inRandomOrder()->value('id');
 
             $athlete->save();
         }

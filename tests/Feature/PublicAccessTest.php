@@ -48,4 +48,23 @@ class PublicAccessTest extends TestCase
     {
         $this->get('/register')->assertNotFound();
     }
+
+    public function test_the_ranking_api_groups_by_bar_and_category(): void
+    {
+        $competition = \App\Models\Competition::factory()->create(['statut' => 'en_cours']);
+        $weight = $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '-70 kg', 'ordre' => 0]);
+        $age = $competition->ageCategories()->create(['nom' => 'Senior', 'ordre' => 0]);
+        $bar = $competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
+        \App\Models\Athlete::factory()->create([
+            'competition_id' => $competition->id, 'sexe' => 'F', 'prenom' => 'Léa', 'nom' => 'Garcia',
+            'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'bar_id' => $bar->id,
+        ]);
+
+        $this->getJson('/api/competition/ranking')
+            ->assertOk()
+            ->assertJsonPath('groups.0.groupe.charge', 50)
+            ->assertJsonPath('groups.0.groupe.sexe', 'F')
+            ->assertJsonPath('groups.0.groupe.titre', 'Senior — -70 kg (F)')
+            ->assertJsonPath('groups.0.athletes.0.nom', 'Garcia');
+    }
 }

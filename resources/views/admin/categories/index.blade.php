@@ -147,83 +147,66 @@
         </div>
     </div>
 
-    {{-- Catégories de compétition --}}
+    {{-- Barres proposées : indépendantes des catégories, choisies par l'athlète à l'inscription --}}
     <div class="bg-white shadow-sm p-6">
-        <h2 class="font-display text-2xl mb-4">Catégories de compétition</h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+            <h2 class="font-display text-2xl">Barres proposées</h2>
+            <p class="text-xs text-gray-500">Chaque athlète choisit une barre de son sexe, quelle que soit sa catégorie.</p>
+        </div>
 
-        <table class="w-full text-sm mb-4">
-            <thead class="text-left text-xs uppercase text-gray-500">
-                <tr>
-                    <th class="py-2">Poids</th>
-                    <th class="py-2">Âge</th>
-                    <th class="py-2">Charge (kg)</th>
-                    <th class="py-2 text-right">Actions</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse ($competitionCategories as $category)
-                    <tr>
-                        <form action="{{ route('admin.categories.competition.update', $category) }}" method="POST" id="cc-form-{{ $category->id }}">
-                            @csrf @method('PUT')
-                        </form>
-                        <td class="py-2">
-                            <select form="cc-form-{{ $category->id }}" name="weight_category_id" class="rounded border-gray-300 text-sm">
-                                @foreach ($weightCategories as $wc)
-                                    <option value="{{ $wc->id }}" @selected($wc->id === $category->weight_category_id)>{{ $wc->displayName() }}</option>
-                                @endforeach
-                            </select>
-                        </td>
-                        <td class="py-2">
-                            <select form="cc-form-{{ $category->id }}" name="age_category_id" class="rounded border-gray-300 text-sm">
-                                @foreach ($ageCategories as $ac)
-                                    <option value="{{ $ac->id }}" @selected($ac->id === $category->age_category_id)>{{ $ac->nom }}</option>
-                                @endforeach
-                            </select>
-                        </td>
-                        <td class="py-2">
-                            <input form="cc-form-{{ $category->id }}" name="charge" type="number" step="0.5"
-                                   value="{{ $category->charge }}" class="w-24 rounded border-gray-300 text-sm">
-                        </td>
-                        <td class="py-2 text-right space-x-2 whitespace-nowrap">
-                            <button form="cc-form-{{ $category->id }}" class="text-force-red hover:underline">Enregistrer</button>
-                            <form action="{{ route('admin.categories.competition.destroy', $category) }}" method="POST" class="inline"
-                                  onsubmit="return confirm('Supprimer cette catégorie ?');">
-                                @csrf @method('DELETE')
-                                <button class="text-gray-400 hover:text-force-red">✕</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4" class="py-4 text-center text-gray-400">Aucune catégorie de compétition.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="grid md:grid-cols-2 gap-8 mt-4">
+            @foreach (['M' => 'Hommes', 'F' => 'Femmes'] as $sexe => $sexeLabel)
+                <div>
+                    <div class="fo-kicker !text-force-black mb-3">{{ $sexeLabel }}</div>
 
-        <form action="{{ route('admin.categories.competition.store') }}" method="POST" class="flex gap-2 items-end border-t pt-4">
-            @csrf
-            <div>
-                <label class="block text-xs text-gray-500">Catégorie poids</label>
-                <select name="weight_category_id" required class="rounded border-gray-300 text-sm">
-                    <option value="">—</option>
-                    @foreach ($weightCategories as $wc)
-                        <option value="{{ $wc->id }}">{{ $wc->displayName() }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500">Catégorie âge</label>
-                <select name="age_category_id" required class="rounded border-gray-300 text-sm">
-                    <option value="">—</option>
-                    @foreach ($ageCategories as $ac)
-                        <option value="{{ $ac->id }}">{{ $ac->nom }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500">Charge (kg)</label>
-                <input name="charge" type="number" step="0.5" required class="w-24 rounded border-gray-300 text-sm">
-            </div>
-            <button class="font-bold bg-force-red text-white text-sm uppercase px-3 py-2 rounded">Créer la catégorie</button>
-        </form>
+                    <table class="w-full text-sm mb-4">
+                        <thead class="text-left text-xs uppercase text-gray-500">
+                            <tr>
+                                <th class="py-2">Charge (kg)</th>
+                                <th class="py-2">Athlètes</th>
+                                <th class="py-2 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @forelse ($barsBySexe->get($sexe, collect()) as $bar)
+                                <tr>
+                                    <form action="{{ route('admin.categories.bars.update', $bar) }}" method="POST" id="bar-form-{{ $bar->id }}">
+                                        @csrf @method('PUT')
+                                        <input type="hidden" name="sexe" value="{{ $bar->sexe }}">
+                                    </form>
+                                    <td class="py-2">
+                                        <input form="bar-form-{{ $bar->id }}" name="charge" type="number" step="0.5" min="0"
+                                               value="{{ $bar->chargeFormatted() }}" class="w-24 border-gray-300 text-sm">
+                                    </td>
+                                    <td class="py-2 text-gray-600">{{ $bar->athletes_count }}</td>
+                                    <td class="py-2 text-right space-x-2 whitespace-nowrap">
+                                        <button form="bar-form-{{ $bar->id }}" class="text-force-red hover:underline">Enregistrer</button>
+                                        @if ($bar->athletes_count === 0)
+                                            <form action="{{ route('admin.categories.bars.destroy', $bar) }}" method="POST" class="inline"
+                                                  onsubmit="return confirm('Supprimer cette barre ?');">
+                                                @csrf @method('DELETE')
+                                                <button class="text-gray-400 hover:text-force-red" aria-label="Supprimer">✕</button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3" class="py-4 text-center text-gray-400">Aucune barre pour les {{ strtolower($sexeLabel) }}.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+
+                    <form action="{{ route('admin.categories.bars.store') }}" method="POST" class="flex gap-2 items-end border-t pt-4">
+                        @csrf
+                        <input type="hidden" name="sexe" value="{{ $sexe }}">
+                        <div>
+                            <label class="block text-xs text-gray-500">Charge (kg)</label>
+                            <input name="charge" type="number" step="0.5" min="0" required class="w-24 border-gray-300 text-sm">
+                        </div>
+                        <button class="font-bold bg-force-red text-white text-sm uppercase px-3 py-2 hover:bg-force-red-dark">Ajouter</button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
     </div>
 </x-admin-layout>

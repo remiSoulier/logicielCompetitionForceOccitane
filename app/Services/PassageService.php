@@ -42,6 +42,10 @@ class PassageService
                 throw new DomainActionException('Cet athlète a déjà terminé son passage.');
             }
 
+            if ($athlete->bar_id === null) {
+                throw new DomainActionException("Aucune barre n'est choisie pour cet athlète.");
+            }
+
             $passage = Passage::create([
                 'athlete_id' => $athlete->id,
                 'repetitions' => 0,
