@@ -35,18 +35,30 @@
         @if (! $competition)
             <p class="text-center text-gray-500 py-20">Aucune compétition n'est configurée.</p>
         @else
-            <div class="bg-white shadow-sm p-4 mb-6 flex flex-wrap gap-4 items-end">
+            <div class="bg-white shadow-sm p-4 mb-8 flex flex-wrap gap-4 items-end">
                 <div>
-                    <label class="block fo-kicker !text-[10px] mb-1">Catégorie poids</label>
+                    <label for="filter-sexe" class="block fo-kicker !text-[10px] mb-1">Sexe</label>
+                    <select id="filter-sexe" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
+                        <option value="">Tous</option>
+                        <option value="F">Femmes</option>
+                        <option value="M">Hommes</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-weight" class="block fo-kicker !text-[10px] mb-1">Catégorie poids</label>
                     <select id="filter-weight" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
-                        @foreach ($weightCategories as $wc)
-                            <option value="{{ $wc->id }}">{{ $wc->displayName() }}</option>
+                        @foreach ($weightCategories->groupBy('sexe') as $sexe => $categories)
+                            <optgroup label="{{ $sexe === 'F' ? 'Femmes' : 'Hommes' }}" data-sexe="{{ $sexe }}">
+                                @foreach ($categories as $wc)
+                                    <option value="{{ $wc->id }}">{{ $wc->nom }}</option>
+                                @endforeach
+                            </optgroup>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block fo-kicker !text-[10px] mb-1">Catégorie âge</label>
+                    <label for="filter-age" class="block fo-kicker !text-[10px] mb-1">Catégorie âge</label>
                     <select id="filter-age" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
                         @foreach ($ageCategories as $ac)
@@ -55,11 +67,15 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block fo-kicker !text-[10px] mb-1">Barre</label>
+                    <label for="filter-bar" class="block fo-kicker !text-[10px] mb-1">Barre</label>
                     <select id="filter-bar" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
-                        @foreach ($bars as $bar)
-                            <option value="{{ $bar->id }}">{{ $bar->label() }}</option>
+                        @foreach ($bars->groupBy('sexe') as $sexe => $sexeBars)
+                            <optgroup label="{{ $sexe === 'F' ? 'Femmes' : 'Hommes' }}" data-sexe="{{ $sexe }}">
+                                @foreach ($sexeBars as $bar)
+                                    <option value="{{ $bar->id }}">{{ $bar->chargeFormatted() }} kg</option>
+                                @endforeach
+                            </optgroup>
                         @endforeach
                     </select>
                 </div>

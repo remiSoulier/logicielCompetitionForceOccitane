@@ -28,6 +28,7 @@ class RankingService
             ->when(! empty($filters['weight_category_id']), fn ($q) => $q->where('weight_category_id', $filters['weight_category_id']))
             ->when(! empty($filters['age_category_id']), fn ($q) => $q->where('age_category_id', $filters['age_category_id']))
             ->when(! empty($filters['bar_id']), fn ($q) => $q->where('bar_id', $filters['bar_id']))
+            ->when(in_array($filters['sexe'] ?? null, ['M', 'F'], true), fn ($q) => $q->where('sexe', $filters['sexe']))
             ->get()
             ->groupBy(fn (Athlete $athlete) => "{$athlete->bar_id}-{$athlete->weight_category_id}-{$athlete->age_category_id}")
             ->map(function (Collection $athletes, string $key) {
@@ -42,9 +43,9 @@ class RankingService
                 ];
             })
             ->sortBy([
-                fn ($a, $b) => $b['bar']->sexe <=> $a['bar']->sexe, // Hommes (M) avant Femmes (F)
+                fn ($a, $b) => $a['bar']->sexe <=> $b['bar']->sexe, // Femmes (F) avant Hommes (M)
                 fn ($a, $b) => (float) $a['bar']->charge <=> (float) $b['bar']->charge,
-                fn ($a, $b) => $a['weight_category']->ordre <=> $b['weight_category']->ordre,
+                fn ($a, $b) => $a['weight_category']->sortKey() <=> $b['weight_category']->sortKey(),
                 fn ($a, $b) => $a['age_category']->ordre <=> $b['age_category']->ordre,
             ])
             ->values();

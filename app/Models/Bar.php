@@ -32,12 +32,13 @@ class Bar extends Model
     }
 
     /**
-     * Men first, then by charge. Written explicitly because MySQL sorts an
-     * enum column by declaration order while SQLite sorts it as text.
+     * Women first (as on the competition poster), then by charge. Written
+     * explicitly because MySQL sorts an enum column by declaration order
+     * while SQLite sorts it as text.
      */
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderByRaw("CASE WHEN sexe = 'M' THEN 0 ELSE 1 END")->orderBy('charge');
+        return $query->orderByRaw("CASE WHEN sexe = 'F' THEN 0 ELSE 1 END")->orderBy('charge');
     }
 
     public function competition(): BelongsTo

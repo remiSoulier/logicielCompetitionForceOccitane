@@ -18,7 +18,7 @@ class CategoryController extends Controller
 
         return view('admin.categories.index', [
             'competition' => $competition,
-            'weightCategories' => $competition->weightCategories()->orderBy('ordre')->get(),
+            'weightCategories' => $competition->weightCategories()->ordered()->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
             'barsBySexe' => $competition->bars()
                 ->withCount('athletes')

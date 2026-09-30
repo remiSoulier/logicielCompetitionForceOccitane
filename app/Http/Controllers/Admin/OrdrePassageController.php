@@ -4,42 +4,157 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Athlete;
+use App\Models\Competition;
+use App\Models\PassageGroup;
+use App\Models\PassageGroupCategory;
 use App\Services\CurrentCompetitionService;
+use App\Services\PassageOrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Passage order, organised in groups (flights). A ranking category
+ * (bar × weight × age) is assigned to a group; an athlete can also be
+ * assigned individually, which wins over their category's group.
+ */
 class OrdrePassageController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
+    public function __construct(
+        private CurrentCompetitionService $currentCompetitionService,
+        private PassageOrderService $passageOrderService,
+    ) {
     }
 
     public function index(): View
     {
         $competition = $this->currentCompetitionService->getOrFail();
+        $plan = $this->passageOrderService->plan($competition);
 
         return view('admin.ordre-passage.index', [
             'competition' => $competition,
-            'athletes' => $competition->athletes()
-                ->where('statut', '!=', 'forfait')
-                ->with(['weightCategory', 'ageCategory', 'bar'])
-                ->orderBy('ordre_passage')
-                ->get(),
+            'plan' => $plan,
+            'groups' => $plan->pluck('group')->filter()->values(),
+            'unassignedCategories' => $this->unassignedCategories($competition),
         ]);
     }
 
+    public function storeGroup(Request $request): RedirectResponse
+    {
+        $competition = $this->currentCompetitionService->getOrFail();
+        $data = $request->validate(['nom' => ['required', 'string', 'max:255']]);
+
+        $competition->passageGroups()->create($data + [
+            'ordre' => $competition->passageGroups()->max('ordre') + 1,
+        ]);
+
+        return back()->with('success', "Groupe « {$data['nom']} » créé.");
+    }
+
+    public function updateGroup(Request $request, PassageGroup $group): RedirectResponse
+    {
+        $this->ensureCurrent($group->competition_id);
+        $group->update($request->validate(['nom' => ['required', 'string', 'max:255']]));
+
+        return back()->with('success', 'Groupe renommé.');
+    }
+
+    public function destroyGroup(PassageGroup $group): RedirectResponse
+    {
+        $this->ensureCurrent($group->competition_id);
+        $group->delete();
+
+        return back()->with('success', "Groupe « {$group->nom} » supprimé : ses athlètes sont de nouveau sans groupe.");
+    }
+
+    public function moveGroup(PassageGroup $group, string $direction): RedirectResponse
+    {
+        $this->ensureCurrent($group->competition_id);
+
+        DB::transaction(function () use ($group, $direction) {
+            $groups = PassageGroup::where('competition_id', $group->competition_id)
+                ->orderBy('ordre')->orderBy('id')->lockForUpdate()->get()->values();
+            $index = $groups->search(fn ($g) => $g->id === $group->id);
+            $swap = $direction === 'up' ? $index - 1 : $index + 1;
+
+            if ($swap < 0 || $swap >= $groups->count()) {
+                return;
+            }
+
+            [$groups[$index], $groups[$swap]] = [$groups[$swap], $groups[$index]];
+            $groups->each(fn (PassageGroup $g, int $i) => $g->update(['ordre' => $i + 1]));
+        });
+
+        return back();
+    }
+
     /**
-     * Persist a full reorder coming from drag & drop: an ordered list of
-     * athlete ids.
+     * Assign a ranking category to a group, moving it out of the group it
+     * was in. Athletes assigned individually keep their own group.
+     */
+    public function assignCategory(Request $request, PassageGroup $group): RedirectResponse
+    {
+        $this->ensureCurrent($group->competition_id);
+        $data = $request->validate([
+            'bar_id' => ['required', 'integer', Rule::exists('bars', 'id')->where('competition_id', $group->competition_id)],
+            'weight_category_id' => ['required', 'integer', Rule::exists('weight_categories', 'id')->where('competition_id', $group->competition_id)],
+            'age_category_id' => ['required', 'integer', Rule::exists('age_categories', 'id')->where('competition_id', $group->competition_id)],
+        ]);
+
+        PassageGroupCategory::updateOrCreate($data, ['passage_group_id' => $group->id]);
+
+        return back()->with('success', "Catégorie affectée au groupe « {$group->nom} ».");
+    }
+
+    public function unassignCategory(PassageGroupCategory $groupCategory): RedirectResponse
+    {
+        $this->ensureCurrent($groupCategory->group->competition_id);
+        $groupCategory->delete();
+
+        return back()->with('success', 'Catégorie retirée du groupe.');
+    }
+
+    /**
+     * Assign an athlete individually ("prime time"), or put them back in
+     * their category's group (empty value).
+     */
+    public function assignAthlete(Request $request, Athlete $athlete): RedirectResponse
+    {
+        $this->ensureCurrent($athlete->competition_id);
+        $data = $request->validate([
+            'passage_group_id' => [
+                'nullable', 'integer',
+                Rule::exists('passage_groups', 'id')->where('competition_id', $athlete->competition_id),
+            ],
+        ]);
+
+        $groupId = $data['passage_group_id'] ?? null;
+
+        // Choosing the group their category already goes to is not an
+        // individual assignment: keep following the category.
+        if ($groupId !== null && (int) $groupId === $this->categoryGroupId($athlete)) {
+            $groupId = null;
+        }
+
+        $athlete->update(['passage_group_id' => $groupId]);
+
+        return back()->with('success', "{$athlete->nomComplet()} : groupe mis à jour.");
+    }
+
+    /**
+     * Manual order inside a group, from drag & drop. The bar still comes
+     * first: this order only decides between athletes on the same bar.
      */
     public function reorder(Request $request): JsonResponse
     {
+        $competition = $this->currentCompetitionService->getOrFail();
         $request->validate([
             'athlete_ids' => ['required', 'array'],
-            'athlete_ids.*' => ['integer', 'exists:athletes,id'],
+            'athlete_ids.*' => ['integer', Rule::exists('athletes', 'id')->where('competition_id', $competition->id)],
         ]);
 
         DB::transaction(function () use ($request) {
@@ -53,35 +168,99 @@ class OrdrePassageController extends Controller
 
     public function up(Athlete $athlete): RedirectResponse
     {
-        $this->swapWithNeighbor($athlete, 'up');
-
-        return back();
+        return $this->swapWithNeighbor($athlete, -1);
     }
 
     public function down(Athlete $athlete): RedirectResponse
     {
-        $this->swapWithNeighbor($athlete, 'down');
+        return $this->swapWithNeighbor($athlete, +1);
+    }
+
+    /**
+     * Swap with the previous / next athlete of the same group on the same
+     * bar. The group is renumbered first so that swapping always works.
+     */
+    private function swapWithNeighbor(Athlete $athlete, int $step): RedirectResponse
+    {
+        $this->ensureCurrent($athlete->competition_id);
+
+        $entry = $this->passageOrderService->plan($athlete->competition)
+            ->first(fn (array $entry) => $entry['athletes']->contains('id', $athlete->id));
+
+        if (! $entry) {
+            return back();
+        }
+
+        $athletes = $entry['athletes'];
+        $index = $athletes->search(fn (Athlete $a) => $a->id === $athlete->id);
+        $neighbor = $athletes->get($index + $step);
+
+        if (! $neighbor || $neighbor->bar_id !== $athlete->bar_id) {
+            return back()->with('error', "L'ordre suit la barre : seul un athlète sur la même barre peut être échangé.");
+        }
+
+        DB::transaction(function () use ($athletes, $index, $step) {
+            $ordered = $athletes->values()->all();
+            [$ordered[$index], $ordered[$index + $step]] = [$ordered[$index + $step], $ordered[$index]];
+
+            foreach ($ordered as $position => $a) {
+                Athlete::whereKey($a->id)->update(['ordre_passage' => $position + 1]);
+            }
+        });
 
         return back();
     }
 
-    private function swapWithNeighbor(Athlete $athlete, string $direction): void
+    /**
+     * Ranking categories that have athletes but no group yet, with their
+     * athlete count, for the "assign to a group" list.
+     */
+    private function unassignedCategories(Competition $competition): Collection
     {
-        DB::transaction(function () use ($athlete, $direction) {
-            $query = Athlete::where('competition_id', $athlete->competition_id)
-                ->where('statut', '!=', 'forfait');
+        $assigned = PassageGroupCategory::whereHas('group', fn ($q) => $q->where('competition_id', $competition->id))
+            ->get()
+            ->map->key();
 
-            $neighbor = $direction === 'up'
-                ? (clone $query)->where('ordre_passage', '<', $athlete->ordre_passage)->orderByDesc('ordre_passage')->first()
-                : (clone $query)->where('ordre_passage', '>', $athlete->ordre_passage)->orderBy('ordre_passage')->first();
+        return $competition->athletes()
+            ->with(['weightCategory', 'ageCategory', 'bar'])
+            ->where('statut', '!=', 'forfait')
+            ->get()
+            ->filter(fn (Athlete $athlete) => $athlete->categoryKey() !== null && ! $assigned->contains($athlete->categoryKey()))
+            ->groupBy(fn (Athlete $athlete) => $athlete->categoryKey())
+            ->map(function (Collection $athletes) {
+                $first = $athletes->first();
 
-            if (! $neighbor) {
-                return;
-            }
+                return [
+                    'bar_id' => $first->bar_id,
+                    'weight_category_id' => $first->weight_category_id,
+                    'age_category_id' => $first->age_category_id,
+                    'label' => "{$first->categoryLabel()} · {$first->bar->chargeFormatted()} kg",
+                    'count' => $athletes->count(),
+                    'sort' => [$first->bar->sexe === 'F' ? 0 : 1, (float) $first->bar->charge, ...$first->weightCategory->sortKey(), $first->ageCategory->ordre],
+                ];
+            })
+            ->sortBy('sort')
+            ->values();
+    }
 
-            $athleteOrdre = $athlete->ordre_passage;
-            $athlete->update(['ordre_passage' => $neighbor->ordre_passage]);
-            $neighbor->update(['ordre_passage' => $athleteOrdre]);
-        });
+    private function categoryGroupId(Athlete $athlete): ?int
+    {
+        if (! $athlete->categoryKey()) {
+            return null;
+        }
+
+        return PassageGroupCategory::where([
+            'bar_id' => $athlete->bar_id,
+            'weight_category_id' => $athlete->weight_category_id,
+            'age_category_id' => $athlete->age_category_id,
+        ])->value('passage_group_id');
+    }
+
+    /**
+     * Groups and athletes are edited through the current competition only.
+     */
+    private function ensureCurrent(int $competitionId): void
+    {
+        abort_unless($competitionId === $this->currentCompetitionService->getOrFail()->id, 404);
     }
 }

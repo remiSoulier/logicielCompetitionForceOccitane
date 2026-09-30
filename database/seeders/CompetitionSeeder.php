@@ -81,6 +81,29 @@ class CompetitionSeeder extends Seeder
         }
 
         $this->seedAthletes($competition);
+        $this->seedPassageGroups($competition);
+    }
+
+    /**
+     * One passage group per sex, holding every ranking category (bar ×
+     * weight × age) of its athletes.
+     */
+    private function seedPassageGroups(Competition $competition): void
+    {
+        foreach (['F' => 'Groupe 1 — Femmes', 'M' => 'Groupe 2 — Hommes'] as $sexe => $nom) {
+            $group = $competition->passageGroups()->create(['nom' => $nom, 'ordre' => $sexe === 'F' ? 1 : 2]);
+
+            $competition->athletes()
+                ->where('sexe', $sexe)
+                ->whereNotNull('bar_id')->whereNotNull('weight_category_id')->whereNotNull('age_category_id')
+                ->get(['bar_id', 'weight_category_id', 'age_category_id'])
+                ->unique(fn ($athlete) => $athlete->categoryKey())
+                ->each(fn ($athlete) => $group->categories()->create([
+                    'bar_id' => $athlete->bar_id,
+                    'weight_category_id' => $athlete->weight_category_id,
+                    'age_category_id' => $athlete->age_category_id,
+                ]));
+        }
     }
 
     private function seedAthletes(Competition $competition): void

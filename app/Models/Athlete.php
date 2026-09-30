@@ -18,6 +18,7 @@ class Athlete extends Model
         'weight_category_id',
         'age_category_id',
         'bar_id',
+        'passage_group_id',
         'nom',
         'prenom',
         'sexe',
@@ -57,7 +58,30 @@ class Athlete extends Model
     }
 
     /**
-     * "Senior — -90 kg (M)", or null when a category is missing.
+     * Group the athlete was assigned to individually. Their effective group
+     * comes from PassageOrderService, which falls back to the group of their
+     * ranking category.
+     */
+    public function passageGroup(): BelongsTo
+    {
+        return $this->belongsTo(PassageGroup::class);
+    }
+
+    /**
+     * Key of the ranking category (bar × weight × age), or null when the
+     * athlete is not fully categorised.
+     */
+    public function categoryKey(): ?string
+    {
+        if (! $this->bar_id || ! $this->weight_category_id || ! $this->age_category_id) {
+            return null;
+        }
+
+        return "{$this->bar_id}-{$this->weight_category_id}-{$this->age_category_id}";
+    }
+
+    /**
+     * "Senior — Hommes -93 kg", or null when a category is missing.
      */
     public function categoryLabel(): ?string
     {

@@ -44,7 +44,7 @@ class CompetitionStateController extends Controller
         }
 
         $groups = $this->rankingService->rankingForCompetition($competition, $request->only([
-            'weight_category_id', 'age_category_id', 'bar_id',
+            'weight_category_id', 'age_category_id', 'bar_id', 'sexe',
         ]));
 
         return response()->json([
@@ -57,6 +57,8 @@ class CompetitionStateController extends Controller
                         'charge' => (float) $group['bar']->charge,
                         // Catégorie seule : la charge est affichée à part dans un bandeau.
                         'titre' => "{$group['age_category']->nom} — {$group['weight_category']->displayName()}",
+                        // Sans le sexe, pour un affichage déjà regroupé par sexe.
+                        'categorie' => "{$group['age_category']->nom} — {$group['weight_category']->nom}",
                     ],
                     'athletes' => collect($group['athletes'])->map(function ($entry) {
                         $athlete = $entry['athlete'];

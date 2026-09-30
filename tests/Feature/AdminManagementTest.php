@@ -226,4 +226,17 @@ class AdminManagementTest extends TestCase
 
         $this->assertSame('termine', $athlete->fresh()->statut);
     }
+
+    public function test_the_athlete_list_can_be_filtered_by_sex(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'F', 'nom' => 'Qzfemmetest']);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'nom' => 'Qzhommetest']);
+
+        $this->actingAs($user)->get('/admin/athletes?sexe=F')
+            ->assertOk()
+            ->assertSee('Qzfemmetest')
+            ->assertDontSee('Qzhommetest');
+    }
 }

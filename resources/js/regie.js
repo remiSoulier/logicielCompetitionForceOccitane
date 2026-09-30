@@ -104,12 +104,10 @@ if (root) {
             }
         }
 
-        el.previous.textContent = state.previousAthlete
-            ? `${state.previousAthlete.nom_complet} — ${categoryLine(state.previousAthlete)}`
-            : '—';
-        el.next.textContent = state.currentAthlete && state.nextAthlete
-            ? `${state.nextAthlete.nom_complet} — ${formatCharge(state.nextAthlete.charge)}`
-            : '—';
+        // Même format pour « Précédent » et « Prochain » : nom — catégorie · barre.
+        const summary = (athlete) => `${athlete.nom_complet} — ${categoryLine(athlete)} · ${formatCharge(athlete.charge)}`;
+        el.previous.textContent = state.previousAthlete ? summary(state.previousAthlete) : '—';
+        el.next.textContent = state.currentAthlete && state.nextAthlete ? summary(state.nextAthlete) : '—';
     }
 
     async function refresh() {

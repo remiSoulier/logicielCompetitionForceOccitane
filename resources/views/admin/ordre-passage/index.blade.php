@@ -1,61 +1,212 @@
 <x-admin-layout>
     <x-slot name="title">Ordre de passage</x-slot>
 
-    <h1 class="font-display text-2xl font-bold mb-2">Ordre de passage — {{ $competition->nom }}</h1>
-    <p class="text-sm text-gray-500 mb-6">Glissez-déposez pour réordonner, ou utilisez les flèches. Les forfaits sont exclus.</p>
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+            <h1 class="font-display text-4xl sm:text-5xl">Ordre de passage</h1>
+            <p class="text-sm text-gray-500 mt-2 max-w-2xl">
+                Les groupes passent dans l'ordre ci-dessous. Dans un groupe, les athlètes passent par barre croissante ;
+                à barre égale, glissez-déposez ou utilisez les flèches. Les forfaits sont exclus.
+            </p>
+        </div>
+        <form action="{{ route('admin.ordre-passage.groups.store') }}" method="POST" class="flex items-end gap-2">
+            @csrf
+            <label class="block">
+                <span class="block text-xs text-gray-500 mb-1">Nouveau groupe</span>
+                <input name="nom" required placeholder="Groupe {{ $groups->count() + 1 }}" class="w-44 border-gray-300 text-sm">
+            </label>
+            <button class="font-bold bg-force-red text-white text-sm uppercase px-4 py-2 hover:bg-force-red-dark">Créer</button>
+        </form>
+    </div>
 
-    <div class="bg-white shadow-sm overflow-hidden">
-        <table class="w-full text-sm">
-            <thead class="font-bold bg-force-charcoal text-white uppercase text-xs">
-                <tr>
-                    <th class="px-3 py-3 text-left w-12">#</th>
-                    <th class="px-3 py-3 text-left">Athlète</th>
-                    <th class="px-3 py-3 text-left">Poids</th>
-                    <th class="px-3 py-3 text-left">Catégorie</th>
-                    <th class="px-3 py-3 text-left">Âge</th>
-                    <th class="px-3 py-3 text-left">Barre</th>
-                    <th class="px-3 py-3 text-right">Actions</th>
-                </tr>
-            </thead>
-            <tbody id="ordre-passage-body" class="divide-y divide-gray-100">
-                @foreach ($athletes as $index => $athlete)
-                    <tr draggable="true" data-id="{{ $athlete->id }}" class="cursor-move bg-white">
-                        <td class="px-3 py-3 font-bold">{{ $index + 1 }}</td>
-                        <td class="px-3 py-3 font-medium">{{ $athlete->nomComplet() }}</td>
-                        <td class="px-3 py-3">{{ $athlete->poids }} kg</td>
-                        <td class="px-3 py-3">{{ $athlete->weightCategory?->displayName() ?? '—' }}</td>
-                        <td class="px-3 py-3">{{ $athlete->ageCategory?->nom ?? '—' }}</td>
-                        <td class="px-3 py-3">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
-                        <td class="px-3 py-3 text-right space-x-2">
-                            <form action="{{ route('admin.ordre-passage.up', $athlete) }}" method="POST" class="inline">
-                                @csrf
-                                <button class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200">↑</button>
-                            </form>
-                            <form action="{{ route('admin.ordre-passage.down', $athlete) }}" method="POST" class="inline">
-                                @csrf
-                                <button class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200">↓</button>
-                            </form>
-                        </td>
-                    </tr>
+    {{-- Catégories de classement pas encore rangées dans un groupe --}}
+    @if ($unassignedCategories->isNotEmpty() && $groups->isNotEmpty())
+        <div class="bg-white shadow-sm border-l-4 border-force-red p-4 mb-6">
+            <div class="fo-kicker !text-force-red mb-3">{{ $unassignedCategories->count() }} catégorie(s) sans groupe</div>
+            <div class="grid md:grid-cols-2 gap-2">
+                @foreach ($unassignedCategories as $category)
+                    <form method="POST" class="flex items-center gap-2 text-sm"
+                          x-data="{ group: '' }"
+                          :action="group ? '{{ url('admin/ordre-passage/groupes') }}/' + group + '/categories' : ''">
+                        @csrf
+                        <input type="hidden" name="bar_id" value="{{ $category['bar_id'] }}">
+                        <input type="hidden" name="weight_category_id" value="{{ $category['weight_category_id'] }}">
+                        <input type="hidden" name="age_category_id" value="{{ $category['age_category_id'] }}">
+                        <span class="flex-1 min-w-0 truncate">
+                            <span class="font-semibold">{{ $category['label'] }}</span>
+                            <span class="text-gray-500">({{ $category['count'] }})</span>
+                        </span>
+                        <select x-model="group" class="border-gray-300 text-sm py-1" aria-label="Groupe pour {{ $category['label'] }}">
+                            <option value="">Affecter à…</option>
+                            @foreach ($groups as $group)
+                                <option value="{{ $group->id }}">{{ $group->nom }}</option>
+                            @endforeach
+                        </select>
+                        <button :disabled="! group" class="text-force-red font-semibold hover:underline disabled:opacity-30 disabled:no-underline">OK</button>
+                    </form>
                 @endforeach
-            </tbody>
-        </table>
+            </div>
+        </div>
+    @endif
+
+    @if ($groups->isEmpty())
+        <div class="bg-white shadow-sm p-8 text-center text-gray-500 mb-6">
+            Aucun groupe pour l'instant : créez-en un, puis affectez-lui des catégories ou des athlètes.
+        </div>
+    @endif
+
+    @php $position = 0; @endphp
+
+    <div class="space-y-6">
+        @foreach ($plan as $entry)
+            @php $group = $entry['group']; @endphp
+            @continue(! $group && $entry['athletes']->isEmpty())
+
+            <section class="bg-white shadow-sm">
+                {{-- En-tête du groupe --}}
+                <div class="{{ $group ? 'bg-force-charcoal' : 'bg-gray-500' }} text-white px-4 py-3 flex flex-wrap items-center gap-3">
+                    @if ($group)
+                        <span class="fo-rank fo-rank-podium text-base">{{ $loop->iteration }}</span>
+                        <form action="{{ route('admin.ordre-passage.groups.update', $group) }}" method="POST" class="flex items-center gap-2">
+                            @csrf @method('PUT')
+                            <input name="nom" value="{{ $group->nom }}" aria-label="Nom du groupe"
+                                   class="font-display text-2xl bg-transparent border-0 border-b border-transparent hover:border-white/40 focus:border-white focus:ring-0 text-white p-0 w-56">
+                        </form>
+                    @else
+                        <h2 class="font-display text-2xl">Sans groupe</h2>
+                    @endif
+
+                    <span class="fo-kicker !text-gray-300">{{ $entry['athletes']->count() }} athlète(s)</span>
+
+                    @if ($group)
+                        <div class="ml-auto flex items-center gap-1">
+                            @foreach (['up' => '↑', 'down' => '↓'] as $direction => $arrow)
+                                <form action="{{ route('admin.ordre-passage.groups.move', [$group, $direction]) }}" method="POST">
+                                    @csrf
+                                    <button class="px-2 py-1 bg-white/10 hover:bg-white/20" aria-label="{{ $direction === 'up' ? 'Monter' : 'Descendre' }} le groupe">{{ $arrow }}</button>
+                                </form>
+                            @endforeach
+                            <form action="{{ route('admin.ordre-passage.groups.destroy', $group) }}" method="POST"
+                                  onsubmit="return confirm('Supprimer le groupe « {{ $group->nom }} » ? Ses athlètes seront sans groupe.');">
+                                @csrf @method('DELETE')
+                                <button class="px-2 py-1 bg-white/10 hover:bg-force-red" aria-label="Supprimer le groupe">✕</button>
+                            </form>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Catégories affectées au groupe --}}
+                @if ($group)
+                    <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center gap-2">
+                        <span class="fo-kicker !text-[10px] mr-1">Catégories</span>
+                        @forelse ($group->categories as $category)
+                            <form action="{{ route('admin.ordre-passage.categories.destroy', $category) }}" method="POST"
+                                  class="inline-flex items-center gap-1 bg-force-gray px-2 py-1 text-xs">
+                                @csrf @method('DELETE')
+                                <span class="font-semibold">{{ $category->label() }}</span>
+                                <button class="text-gray-400 hover:text-force-red ml-1" aria-label="Retirer {{ $category->label() }} du groupe">✕</button>
+                            </form>
+                        @empty
+                            <span class="text-xs text-gray-400">Aucune — seulement des athlètes affectés individuellement.</span>
+                        @endforelse
+                    </div>
+                @endif
+
+                {{-- Athlètes du groupe, dans l'ordre de passage --}}
+                @if ($entry['athletes']->isEmpty())
+                    <p class="px-4 py-6 text-sm text-center text-gray-400">Aucun athlète dans ce groupe.</p>
+                @else
+                    <div class="overflow-x-auto">
+                    <table class="w-full text-sm min-w-[52rem] table-fixed">
+                        <colgroup>
+                            <col class="w-12"><col class="w-[26%]"><col><col class="w-24"><col class="w-64"><col class="w-24">
+                        </colgroup>
+                        <thead class="text-left text-[11px] font-bold uppercase tracking-[.12em] text-gray-400">
+                            <tr>
+                                <th class="px-3 py-2 w-12">#</th>
+                                <th class="px-3 py-2">Athlète</th>
+                                <th class="px-3 py-2">Catégorie</th>
+                                <th class="px-3 py-2">Barre</th>
+                                <th class="px-3 py-2">Groupe</th>
+                                <th class="px-3 py-2 text-right">Ordre</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100" data-sortable>
+                            @php $previousBar = false; @endphp
+                            @foreach ($entry['athletes'] as $athlete)
+                                {{-- Séparateur à chaque changement de barre : repère pour le chargement des disques. --}}
+                                @if ($athlete->bar_id !== $previousBar)
+                                    <tr class="bg-force-gray/70">
+                                        <td colspan="6" class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.15em] text-force-black">
+                                            {{ $athlete->bar ? 'Barre '.$athlete->bar->chargeFormatted().' kg' : 'Sans barre' }}
+                                        </td>
+                                    </tr>
+                                    @php $previousBar = $athlete->bar_id; @endphp
+                                @endif
+                                @php
+                                    $position++;
+                                    $assignment = $entry['assignments'][$athlete->id] ?? null;
+                                @endphp
+                                <tr draggable="true" data-id="{{ $athlete->id }}" data-bar="{{ $athlete->bar_id }}"
+                                    class="cursor-move bg-white {{ $athlete->statut === 'termine' ? 'text-gray-400' : '' }}">
+                                    <td class="px-3 py-2 font-bold">{{ $position }}</td>
+                                    <td class="px-3 py-2">
+                                        <span class="font-medium">{{ $athlete->nomComplet() }}</span>
+                                        @if ($athlete->statut !== 'a_venir')
+                                            <span class="ml-1 text-[10px] font-bold uppercase tracking-[.1em] {{ $athlete->statut === 'en_cours' ? 'text-force-red' : 'text-gray-400' }}">
+                                                {{ $athlete->statut === 'en_cours' ? 'En cours' : 'Passé' }}
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2 text-gray-600 truncate">{{ $athlete->categoryLabel() ?? '—' }}</td>
+                                    <td class="px-3 py-2 font-semibold whitespace-nowrap">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
+                                    <td class="px-3 py-2">
+                                        <form action="{{ route('admin.ordre-passage.athletes.group', $athlete) }}" method="POST" class="flex items-center gap-2">
+                                            @csrf
+                                            <select name="passage_group_id" onchange="this.form.submit()" aria-label="Groupe de {{ $athlete->nomComplet() }}"
+                                                    class="border-gray-300 text-xs py-1 {{ $assignment === 'individuel' ? 'border-force-red' : '' }}">
+                                                <option value="" @selected($assignment !== 'individuel')>Selon sa catégorie</option>
+                                                @foreach ($groups as $option)
+                                                    <option value="{{ $option->id }}" @selected($assignment === 'individuel' && $athlete->passage_group_id === $option->id)>{{ $option->nom }}</option>
+                                                @endforeach
+                                            </select>
+                                            @if ($assignment === 'individuel')
+                                                <span class="text-[10px] font-bold uppercase tracking-[.1em] text-force-red">Individuel</span>
+                                            @endif
+                                        </form>
+                                    </td>
+                                    <td class="px-3 py-2 text-right whitespace-nowrap">
+                                        @foreach (['up' => '↑', 'down' => '↓'] as $direction => $arrow)
+                                            <form action="{{ route('admin.ordre-passage.'.$direction, $athlete) }}" method="POST" class="inline">
+                                                @csrf
+                                                <button class="px-2 py-1 bg-gray-100 hover:bg-gray-200" aria-label="{{ $direction === 'up' ? 'Avancer' : 'Reculer' }} {{ $athlete->nomComplet() }}">{{ $arrow }}</button>
+                                            </form>
+                                        @endforeach
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    </div>
+                @endif
+            </section>
+        @endforeach
     </div>
 
     <script>
-        (function () {
-            const body = document.getElementById('ordre-passage-body');
+        // Glisser-déposer à l'intérieur d'un groupe, entre athlètes de la même barre.
+        document.querySelectorAll('[data-sortable]').forEach((body) => {
             let dragged = null;
 
             body.addEventListener('dragstart', (e) => {
-                dragged = e.target.closest('tr');
+                dragged = e.target.closest('tr[data-id]');
                 e.dataTransfer.effectAllowed = 'move';
             });
 
             body.addEventListener('dragover', (e) => {
                 e.preventDefault();
-                const target = e.target.closest('tr');
-                if (!target || target === dragged) return;
+                const target = e.target.closest('tr[data-id]');
+                if (!dragged || !target || target === dragged || target.dataset.bar !== dragged.dataset.bar) return;
                 const rect = target.getBoundingClientRect();
                 const before = (e.clientY - rect.top) / rect.height < 0.5;
                 body.insertBefore(dragged, before ? target : target.nextSibling);
@@ -63,11 +214,8 @@
 
             body.addEventListener('drop', (e) => {
                 e.preventDefault();
-                persist();
-            });
-
-            function persist() {
-                const ids = Array.from(body.querySelectorAll('tr')).map((tr) => tr.dataset.id);
+                if (!dragged) return;
+                dragged = null;
 
                 fetch('{{ route('admin.ordre-passage.reorder') }}', {
                     method: 'POST',
@@ -75,9 +223,9 @@
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                     },
-                    body: JSON.stringify({athlete_ids: ids}),
+                    body: JSON.stringify({athlete_ids: Array.from(body.querySelectorAll('tr[data-id]')).map((tr) => tr.dataset.id)}),
                 }).then(() => window.location.reload());
-            }
-        })();
+            });
+        });
     </script>
 </x-admin-layout>

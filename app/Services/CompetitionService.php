@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class CompetitionService
 {
+    public function __construct(private PassageOrderService $passageOrderService)
+    {
+    }
+
     public function start(Competition $competition): Competition
     {
         if (! $competition->isEnPreparation()) {
@@ -54,15 +58,14 @@ class CompetitionService
     }
 
     /**
-     * Determine the next athlete to compete: lowest ordre_passage among
-     * athletes still "a_venir", excluding forfaits and the current athlete.
+     * Determine the next athlete to compete: the first athlete still
+     * "a_venir" in the passage order (groups, then bar, then manual order),
+     * excluding forfaits and the current athlete.
      */
     public function getNextAthlete(Competition $competition): ?Athlete
     {
-        return $competition->athletes()
-            ->where('statut', 'a_venir')
-            ->orderBy('ordre_passage')
-            ->first();
+        return $this->passageOrderService->orderedAthletes($competition)
+            ->first(fn (Athlete $athlete) => $athlete->statut === 'a_venir');
     }
 
     public function getPreviousAthlete(Competition $competition): ?Athlete

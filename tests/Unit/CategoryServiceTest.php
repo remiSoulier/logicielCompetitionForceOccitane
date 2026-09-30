@@ -115,4 +115,20 @@ class CategoryServiceTest extends TestCase
         $this->assertTrue($result['age_category']->is($age));
         $this->assertCount(1, $result['messages']);
     }
+
+    public function test_weight_categories_are_listed_women_first_from_lightest_to_heaviest(): void
+    {
+        $competition = $this->makeCompetition();
+        // Created in a messy order on purpose.
+        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+120 kg', 'poids_min' => 120.01, 'poids_max' => null, 'ordre' => 0]);
+        $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '-63 kg', 'poids_min' => 57.01, 'poids_max' => 63, 'ordre' => 5]);
+        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '-59 kg', 'poids_min' => null, 'poids_max' => 59, 'ordre' => 9]);
+        $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '+84 kg', 'poids_min' => 84.01, 'poids_max' => null, 'ordre' => 1]);
+        $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '-47 kg', 'poids_min' => null, 'poids_max' => 47, 'ordre' => 7]);
+
+        $this->assertSame(
+            ['Femmes -47 kg', 'Femmes -63 kg', 'Femmes +84 kg', 'Hommes -59 kg', 'Hommes +120 kg'],
+            $competition->weightCategories()->ordered()->get()->map->displayName()->all()
+        );
+    }
 }

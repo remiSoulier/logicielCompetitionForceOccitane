@@ -66,6 +66,14 @@ Route::middleware('auth')->group(function () {
 
         Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
         Route::post('ordre-passage/reorder', [OrdrePassageController::class, 'reorder'])->name('ordre-passage.reorder');
+        Route::post('ordre-passage/groupes', [OrdrePassageController::class, 'storeGroup'])->name('ordre-passage.groups.store');
+        Route::put('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'updateGroup'])->name('ordre-passage.groups.update');
+        Route::delete('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'destroyGroup'])->name('ordre-passage.groups.destroy');
+        Route::post('ordre-passage/groupes/{group}/{direction}', [OrdrePassageController::class, 'moveGroup'])
+            ->whereIn('direction', ['up', 'down'])->name('ordre-passage.groups.move');
+        Route::post('ordre-passage/groupes/{group}/categories', [OrdrePassageController::class, 'assignCategory'])->name('ordre-passage.groups.categories.store');
+        Route::delete('ordre-passage/categories/{groupCategory}', [OrdrePassageController::class, 'unassignCategory'])->name('ordre-passage.categories.destroy');
+        Route::post('ordre-passage/{athlete}/groupe', [OrdrePassageController::class, 'assignAthlete'])->name('ordre-passage.athletes.group');
         Route::post('ordre-passage/{athlete}/up', [OrdrePassageController::class, 'up'])->name('ordre-passage.up');
         Route::post('ordre-passage/{athlete}/down', [OrdrePassageController::class, 'down'])->name('ordre-passage.down');
     });

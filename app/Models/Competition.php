@@ -42,6 +42,11 @@ class Competition extends Model
         return $this->hasMany(Bar::class);
     }
 
+    public function passageGroups(): HasMany
+    {
+        return $this->hasMany(PassageGroup::class);
+    }
+
     public function athletes(): HasMany
     {
         return $this->hasMany(Athlete::class);

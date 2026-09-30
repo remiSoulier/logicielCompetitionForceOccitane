@@ -9,6 +9,7 @@ use App\Models\Athlete;
 use App\Models\Competition;
 use App\Services\CategoryService;
 use App\Services\CurrentCompetitionService;
+use App\Services\PassageOrderService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class AthleteController extends Controller
     public function __construct(
         private CurrentCompetitionService $currentCompetitionService,
         private CategoryService $categoryService,
+        private PassageOrderService $passageOrderService,
     ) {
     }
 
@@ -40,16 +42,25 @@ class AthleteController extends Controller
             ->when($request->filled('age_category_id'), fn ($query) => $query->where('age_category_id', $request->input('age_category_id')))
             ->when($request->filled('bar_id'), fn ($query) => $query->where('bar_id', $request->input('bar_id')))
             ->when($request->filled('statut'), fn ($query) => $query->where('statut', $request->input('statut')))
-            ->orderBy('ordre_passage')
+            ->when(in_array($request->input('sexe'), ['M', 'F'], true), fn ($query) => $query->where('sexe', $request->input('sexe')))
             ->get();
+
+        // Position and group in the effective passage order (forfaits have none).
+        $order = [];
+        foreach ($this->passageOrderService->plan($competition) as $entry) {
+            foreach ($entry['athletes'] as $athlete) {
+                $order[$athlete->id] = ['position' => count($order) + 1, 'groupe' => $entry['group']?->nom];
+            }
+        }
 
         return view('admin.athletes.index', [
             'competition' => $competition,
-            'athletes' => $athletes,
-            'weightCategories' => $competition->weightCategories()->orderBy('ordre')->get(),
+            'athletes' => $athletes->sortBy(fn (Athlete $athlete) => $order[$athlete->id]['position'] ?? PHP_INT_MAX)->values(),
+            'order' => $order,
+            'weightCategories' => $competition->weightCategories()->ordered()->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
             'bars' => $competition->bars()->ordered()->get(),
-            'filters' => $request->only(['q', 'weight_category_id', 'age_category_id', 'bar_id', 'statut']),
+            'filters' => $request->only(['q', 'sexe', 'weight_category_id', 'age_category_id', 'bar_id', 'statut']),
         ]);
     }
 
@@ -96,7 +107,7 @@ class AthleteController extends Controller
     private function formOptions(Competition $competition): array
     {
         return [
-            'weightCategories' => $competition->weightCategories()->orderBy('sexe')->orderBy('ordre')->get(),
+            'weightCategories' => $competition->weightCategories()->ordered()->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
             'bars' => $competition->bars()->orderBy('charge')->get(),
         ];
