@@ -167,8 +167,9 @@
                                 <th class="py-2 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @forelse ($barsBySexe->get($sexe, collect()) as $bar)
+                        @forelse ($barsBySexe->get($sexe, collect()) as $bar)
+                            {{-- Un <tbody> par barre : la ligne de confirmation reste attachée à sa barre. --}}
+                            <tbody x-data="{ confirmDelete: false }" class="border-t border-gray-100">
                                 <tr>
                                     <form action="{{ route('admin.categories.bars.update', $bar) }}" method="POST" id="bar-form-{{ $bar->id }}">
                                         @csrf @method('PUT')
@@ -183,17 +184,56 @@
                                         <button form="bar-form-{{ $bar->id }}" class="text-force-red hover:underline">Enregistrer</button>
                                         @if ($bar->athletes_count === 0)
                                             <form action="{{ route('admin.categories.bars.destroy', $bar) }}" method="POST" class="inline"
-                                                  onsubmit="return confirm('Supprimer cette barre ?');">
+                                                  onsubmit="return confirm('Supprimer la barre de {{ $bar->chargeFormatted() }} kg ?');">
                                                 @csrf @method('DELETE')
-                                                <button class="text-gray-400 hover:text-force-red" aria-label="Supprimer">✕</button>
+                                                <button class="text-gray-400 hover:text-force-red" aria-label="Supprimer la barre de {{ $bar->chargeFormatted() }} kg">✕</button>
                                             </form>
+                                        @else
+                                            <button type="button" @click="confirmDelete = ! confirmDelete" class="text-gray-400 hover:text-force-red"
+                                                    aria-label="Supprimer la barre de {{ $bar->chargeFormatted() }} kg" :aria-expanded="confirmDelete">✕</button>
                                         @endif
                                     </td>
                                 </tr>
-                            @empty
+
+                                {{-- Barre déjà choisie : on décide du sort de ses athlètes avant de la supprimer. --}}
+                                @if ($bar->athletes_count > 0)
+                                    <tr x-show="confirmDelete" x-cloak>
+                                        <td colspan="3" class="pb-3">
+                                            <form action="{{ route('admin.categories.bars.destroy', $bar) }}" method="POST"
+                                                  class="bg-force-gray/60 border-l-4 border-force-red p-3 text-sm">
+                                                @csrf @method('DELETE')
+                                                <p class="font-semibold">
+                                                    Supprimer la barre de {{ $bar->chargeFormatted() }} kg :
+                                                    {{ $bar->athletes_count }} athlète(s) l'ont choisie.
+                                                </p>
+                                                <div class="mt-2 flex flex-wrap items-end gap-2">
+                                                    <label class="block">
+                                                        <span class="block text-xs text-gray-500 mb-1">Leurs athlètes passent sur</span>
+                                                        <select name="transfer_to" class="border-gray-300 text-sm">
+                                                            <option value="">Aucune barre (à rechoisir)</option>
+                                                            @foreach ($barsBySexe->get($sexe)->where('id', '!=', $bar->id) as $other)
+                                                                <option value="{{ $other->id }}">{{ $other->chargeFormatted() }} kg</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </label>
+                                                    <button class="font-bold bg-force-red text-white text-xs uppercase tracking-[.1em] px-3 py-2 hover:bg-force-red-dark">
+                                                        Supprimer
+                                                    </button>
+                                                    <button type="button" @click="confirmDelete = false" class="text-xs text-gray-500 px-2 py-2 hover:text-force-black">
+                                                        Annuler
+                                                    </button>
+                                                </div>
+                                                <p class="text-xs text-gray-500 mt-2">Impossible si l'un d'eux a déjà passé ou est en cours de passage.</p>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                        @empty
+                            <tbody>
                                 <tr><td colspan="3" class="py-4 text-center text-gray-400">Aucune barre pour les {{ strtolower($sexeLabel) }}.</td></tr>
-                            @endforelse
-                        </tbody>
+                            </tbody>
+                        @endforelse
                     </table>
 
                     <form action="{{ route('admin.categories.bars.store') }}" method="POST" class="flex gap-2 items-end border-t pt-4">

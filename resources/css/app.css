@@ -8,6 +8,11 @@
     body {
         @apply font-sans text-force-black;
     }
+
+    /* Masque les blocs Alpine (x-show) avant l'initialisation du script. */
+    [x-cloak] {
+        display: none !important;
+    }
 }
 
 @layer components {

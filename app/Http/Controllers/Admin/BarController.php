@@ -8,6 +8,9 @@ use App\Http\Requests\Admin\UpdateBarRequest;
 use App\Models\Bar;
 use App\Services\CurrentCompetitionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class BarController extends Controller
 {
@@ -42,14 +45,47 @@ class BarController extends Controller
         return back()->with('success', 'Barre mise à jour.');
     }
 
-    public function destroy(Bar $bar): RedirectResponse
+    /**
+     * Delete a bar. Athletes who chose it are moved to another bar of the
+     * same sex ("transfer_to"), or left without a bar to be chosen again.
+     * Refused once one of them has competed on it: their result would lose
+     * the charge it was achieved with.
+     */
+    public function destroy(Request $request, Bar $bar): RedirectResponse
     {
-        if ($count = $bar->athletes()->count()) {
-            return back()->with('error', "Impossible de supprimer cette barre : {$count} athlète(s) l'ont choisie.");
+        $data = $request->validate([
+            'transfer_to' => [
+                'nullable', 'integer',
+                Rule::exists('bars', 'id')
+                    ->where('competition_id', $bar->competition_id)
+                    ->where('sexe', $bar->sexe)
+                    ->whereNot('id', $bar->id),
+            ],
+        ], [
+            'transfer_to.exists' => 'Choisissez une autre barre du même sexe.',
+        ]);
+
+        $competed = $bar->athletes()->whereIn('statut', ['en_cours', 'termine'])->count();
+
+        if ($competed > 0) {
+            return back()->with('error', "Impossible de supprimer cette barre : {$competed} athlète(s) ont déjà passé ou sont en cours de passage avec.");
         }
 
-        $bar->delete();
+        $target = isset($data['transfer_to']) ? Bar::find($data['transfer_to']) : null;
 
-        return back()->with('success', 'Barre supprimée.');
+        $moved = DB::transaction(function () use ($bar, $target) {
+            $moved = $bar->athletes()->update(['bar_id' => $target?->id]);
+            $bar->delete();
+
+            return $moved;
+        });
+
+        $message = match (true) {
+            $moved === 0 => 'Barre supprimée.',
+            $target !== null => "Barre supprimée. {$moved} athlète(s) transféré(s) sur la barre de {$target->chargeFormatted()} kg.",
+            default => "Barre supprimée. {$moved} athlète(s) doivent choisir une nouvelle barre.",
+        };
+
+        return back()->with('success', $message);
     }
 }

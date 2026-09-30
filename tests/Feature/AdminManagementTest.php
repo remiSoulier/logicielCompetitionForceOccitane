@@ -109,7 +109,7 @@ class AdminManagementTest extends TestCase
         $this->assertSame($bar100->id, $athlete->fresh()->bar_id);
     }
 
-    public function test_bars_are_managed_per_sex_and_cannot_be_deleted_once_chosen(): void
+    public function test_bars_are_unique_per_sex(): void
     {
         $user = User::factory()->create();
         $competition = $this->makeCompetitionWithCategories();
@@ -117,13 +117,65 @@ class AdminManagementTest extends TestCase
         $this->actingAs($user)->post('/admin/categories/bars', ['sexe' => 'M', 'charge' => 100])->assertSessionHasNoErrors();
         $this->actingAs($user)->post('/admin/categories/bars', ['sexe' => 'F', 'charge' => 100])->assertSessionHasNoErrors();
         $this->actingAs($user)->post('/admin/categories/bars', ['sexe' => 'M', 'charge' => 100])->assertSessionHasErrors('charge');
+
         $this->assertSame(2, $competition->bars()->count());
+    }
 
-        $bar = $competition->bars()->where('sexe', 'M')->first();
-        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar->id]);
+    public function test_deleting_a_chosen_bar_transfers_its_athletes(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar80 = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $bar100 = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar80->id]);
 
-        $this->actingAs($user)->delete("/admin/categories/bars/{$bar->id}")->assertSessionHas('error');
+        $this->actingAs($user)->delete("/admin/categories/bars/{$bar80->id}", ['transfer_to' => $bar100->id])
+            ->assertSessionHas('success');
+
+        $this->assertModelMissing($bar80);
+        $this->assertSame($bar100->id, $athlete->fresh()->bar_id);
+    }
+
+    public function test_deleting_a_chosen_bar_without_transfer_leaves_athletes_to_choose_again(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar->id]);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$bar->id}")->assertSessionHas('success');
+
+        $this->assertModelMissing($bar);
+        $this->assertNull($athlete->fresh()->bar_id);
+    }
+
+    public function test_a_bar_cannot_be_transferred_to_a_bar_of_the_other_sex(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $menBar = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $womenBar = $competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $menBar->id]);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$menBar->id}", ['transfer_to' => $womenBar->id])
+            ->assertSessionHasErrors('transfer_to');
+
+        $this->assertModelExists($menBar);
+    }
+
+    public function test_a_bar_already_used_in_a_passage_cannot_be_deleted(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $other = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $finished = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar->id, 'statut' => 'termine']);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$bar->id}", ['transfer_to' => $other->id])
+            ->assertSessionHas('error');
+
         $this->assertModelExists($bar);
+        $this->assertSame($bar->id, $finished->fresh()->bar_id);
     }
 
     public function test_a_forfait_athlete_is_excluded_from_the_ordre_de_passage_screen(): void
