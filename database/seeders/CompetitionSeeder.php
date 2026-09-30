@@ -62,15 +62,12 @@ class CompetitionSeeder extends Seeder
             ]);
         }
 
-        // Catégories d'âge FFForce / IPF (âge atteint dans l'année civile).
+        // Catégories d'âge du challenge (âge atteint dans l'année civile) :
+        // les subjuniors courent en Junior, les Masters 1 à 4 en Master.
         $ageDefinitions = [
-            ['nom' => 'Subjunior', 'age_min' => 14, 'age_max' => 18],
-            ['nom' => 'Junior', 'age_min' => 19, 'age_max' => 23],
+            ['nom' => 'Junior', 'age_min' => 14, 'age_max' => 23],
             ['nom' => 'Senior', 'age_min' => 24, 'age_max' => 39],
-            ['nom' => 'Master 1', 'age_min' => 40, 'age_max' => 49],
-            ['nom' => 'Master 2', 'age_min' => 50, 'age_max' => 59],
-            ['nom' => 'Master 3', 'age_min' => 60, 'age_max' => 69],
-            ['nom' => 'Master 4', 'age_min' => 70, 'age_max' => null],
+            ['nom' => 'Master', 'age_min' => 40, 'age_max' => null],
         ];
 
         foreach ($ageDefinitions as $i => $definition) {
@@ -79,7 +76,7 @@ class CompetitionSeeder extends Seeder
 
         // Bars offered per sex: each athlete picks one at registration,
         // independently of their weight and age categories.
-        $charges = ['F' => [40, 50], 'M' => [80, 100, 150, 200]];
+        $charges = ['F' => [40, 50, 100], 'M' => [80, 100, 150, 200]];
 
         foreach ($charges as $sexe => $values) {
             foreach ($values as $i => $charge) {
@@ -94,23 +91,24 @@ class CompetitionSeeder extends Seeder
     /**
      * 90 athletes of the 2026 French bench press championships (FFForce,
      * Le Crès, 26/02/2026), exported from OpenPowerlifting and reduced to
-     * the columns needed here. They were picked evenly across the weight
-     * classes of each sex, in the proportion of the original results
-     * (33 women, 57 men).
+     * the columns needed here. The 16 Open champions (one per weight class
+     * and sex) are all included; the others were picked evenly across the
+     * weight classes, in the proportion of the original results (33 women,
+     * 57 men).
      */
     private const ATHLETES_CSV = __DIR__.'/data/ffforce_2616_dc.csv';
 
     /**
-     * OpenPowerlifting division → age category of the competition.
+     * OpenPowerlifting division → age category of the challenge.
      */
     private const DIVISION_CATEGORIES = [
-        'Sub-Juniors' => 'Subjunior',
+        'Sub-Juniors' => 'Junior',
         'Juniors' => 'Junior',
         'Open' => 'Senior',
-        'Masters 1' => 'Master 1',
-        'Masters 2' => 'Master 2',
-        'Masters 3' => 'Master 3',
-        'Masters 4' => 'Master 4',
+        'Masters 1' => 'Master',
+        'Masters 2' => 'Master',
+        'Masters 3' => 'Master',
+        'Masters 4' => 'Master',
     ];
 
     /**

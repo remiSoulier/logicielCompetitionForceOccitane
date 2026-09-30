@@ -149,8 +149,9 @@ npm run build
 ```
 
 `--seed` crée une compétition de démonstration complète : catégories de poids
-IPF par sexe, catégories d'âge FFForce (Subjunior à Master 4), barres 40 / 50 kg
-pour les femmes et 80 / 100 / 150 / 200 kg pour les hommes, **90 athlètes réels**
+IPF par sexe, catégories d'âge Junior (subjuniors inclus), Senior et Master
+(Masters 1 à 4), barres 40 / 50 / 100 kg pour les femmes et 80 / 100 / 150 /
+200 kg pour les hommes, **90 athlètes réels** dont les 16 champions Open,
 répartis en 5 groupes de passage, ainsi que le compte administrateur ci-dessous.
 
 Les athlètes proviennent des résultats des Championnats de France de
