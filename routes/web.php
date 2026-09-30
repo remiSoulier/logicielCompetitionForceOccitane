@@ -1,0 +1,83 @@
+<?php
+
+use App\Http\Controllers\Admin\AgeCategoryController;
+use App\Http\Controllers\Admin\AthleteController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CompetitionCategoryController;
+use App\Http\Controllers\Admin\CompetitionController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrdrePassageController;
+use App\Http\Controllers\Admin\WeightCategoryController;
+use App\Http\Controllers\Api\CompetitionStateController;
+use App\Http\Controllers\ClassementController;
+use App\Http\Controllers\LiveController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Regie\RegieActionController;
+use App\Http\Controllers\Regie\RegieController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => redirect()->route('live'));
+
+// Public screens: no auth, safe to leave open on a TV / projector.
+Route::get('/live', [LiveController::class, 'show'])->name('live');
+Route::get('/classement', [ClassementController::class, 'show'])->name('classement');
+
+// Public read-only API consumed by /live and /classement.
+Route::prefix('api/competition')->name('api.competition.')->group(function () {
+    Route::get('live', [CompetitionStateController::class, 'live'])->name('live');
+    Route::get('ranking', [CompetitionStateController::class, 'ranking'])->name('ranking');
+});
+
+Route::get('/dashboard', fn () => redirect()->route('admin.dashboard'))
+    ->middleware('auth')
+    ->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::resource('competitions', CompetitionController::class)->except(['show']);
+        Route::post('competitions/{competition}/activate', [CompetitionController::class, 'activate'])->name('competitions.activate');
+        Route::post('competitions/{competition}/start', [CompetitionController::class, 'start'])->name('competitions.start');
+        Route::post('competitions/{competition}/close', [CompetitionController::class, 'close'])->name('competitions.close');
+
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+
+        Route::post('categories/weight', [WeightCategoryController::class, 'store'])->name('categories.weight.store');
+        Route::put('categories/weight/{weightCategory}', [WeightCategoryController::class, 'update'])->name('categories.weight.update');
+        Route::delete('categories/weight/{weightCategory}', [WeightCategoryController::class, 'destroy'])->name('categories.weight.destroy');
+
+        Route::post('categories/age', [AgeCategoryController::class, 'store'])->name('categories.age.store');
+        Route::put('categories/age/{ageCategory}', [AgeCategoryController::class, 'update'])->name('categories.age.update');
+        Route::delete('categories/age/{ageCategory}', [AgeCategoryController::class, 'destroy'])->name('categories.age.destroy');
+
+        Route::post('categories/competition', [CompetitionCategoryController::class, 'store'])->name('categories.competition.store');
+        Route::put('categories/competition/{category}', [CompetitionCategoryController::class, 'update'])->name('categories.competition.update');
+        Route::delete('categories/competition/{category}', [CompetitionCategoryController::class, 'destroy'])->name('categories.competition.destroy');
+
+        Route::get('athletes/detect-category', [AthleteController::class, 'detectCategory'])->name('athletes.detect-category');
+        Route::resource('athletes', AthleteController::class)->except(['show']);
+        Route::post('athletes/{athlete}/forfait', [AthleteController::class, 'forfait'])->name('athletes.forfait');
+        Route::post('athletes/{athlete}/restore', [AthleteController::class, 'restore'])->name('athletes.restore');
+
+        Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
+        Route::post('ordre-passage/reorder', [OrdrePassageController::class, 'reorder'])->name('ordre-passage.reorder');
+        Route::post('ordre-passage/{athlete}/up', [OrdrePassageController::class, 'up'])->name('ordre-passage.up');
+        Route::post('ordre-passage/{athlete}/down', [OrdrePassageController::class, 'down'])->name('ordre-passage.down');
+    });
+
+    Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
+
+    Route::prefix('api/regie')->name('api.regie.')->group(function () {
+        Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
+        Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
+        Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
+        Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+    });
+});
+
+require __DIR__.'/auth.php';

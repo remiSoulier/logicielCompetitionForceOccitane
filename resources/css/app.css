@@ -1,0 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes rep-pop {
+    0% {
+        transform: scale(1);
+    }
+    30% {
+        transform: scale(1.12);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.rep-pop {
+    animation: rep-pop 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rep-pop {
+        animation: none;
+    }
+}

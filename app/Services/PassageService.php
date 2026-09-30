@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\PassageFinished;
+use App\Events\PassageStarted;
+use App\Events\RankingUpdated;
+use App\Events\RepetitionUpdated;
+use App\Exceptions\DomainActionException;
+use App\Models\Athlete;
+use App\Models\Passage;
+use App\Models\RepetitionEvent;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class PassageService
+{
+    /**
+     * Start a passage for the given athlete. The database is the source of
+     * truth: the competition and athlete rows are locked to guarantee only
+     * one passage can ever be "en_cours" at a time.
+     */
+    public function start(Athlete $athlete): Passage
+    {
+        $passage = DB::transaction(function () use ($athlete) {
+            $competition = $athlete->competition()->lockForUpdate()->first();
+            $athlete = Athlete::query()->whereKey($athlete->id)->lockForUpdate()->firstOrFail();
+
+            if ($competition->athlete_en_cours_id !== null) {
+                throw new DomainActionException('Impossible de démarrer deux passages simultanément.');
+            }
+
+            if ($athlete->statut === 'forfait') {
+                throw new DomainActionException('Cet athlète est forfait et ne peut pas démarrer de passage.');
+            }
+
+            if ($athlete->statut === 'termine') {
+                throw new DomainActionException('Cet athlète a déjà terminé son passage.');
+            }
+
+            $passage = Passage::create([
+                'athlete_id' => $athlete->id,
+                'repetitions' => 0,
+                'statut' => 'en_cours',
+                'started_at' => now(),
+            ]);
+
+            $athlete->update(['statut' => 'en_cours']);
+            $competition->update(['athlete_en_cours_id' => $athlete->id]);
+
+            return $passage;
+        }, 5);
+
+        PassageStarted::dispatch($passage->fresh());
+
+        return $passage;
+    }
+
+    public function increment(Passage $passage, ?User $user = null): Passage
+    {
+        return $this->applyDelta($passage, +1, 'increment', $user);
+    }
+
+    public function decrement(Passage $passage, ?User $user = null): Passage
+    {
+        return $this->applyDelta($passage, -1, 'decrement', $user);
+    }
+
+    private function applyDelta(Passage $passage, int $delta, string $type, ?User $user): Passage
+    {
+        $passage = DB::transaction(function () use ($passage, $delta, $type, $user) {
+            $locked = Passage::query()->whereKey($passage->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isEnCours()) {
+                throw new DomainActionException("Aucun passage n'est actuellement en cours.");
+            }
+
+            $ancienneValeur = $locked->repetitions;
+            $nouvelleValeur = $ancienneValeur + $delta;
+
+            if ($nouvelleValeur < 0) {
+                throw new DomainActionException('Le compteur ne peut pas être inférieur à zéro.');
+            }
+
+            $locked->update(['repetitions' => $nouvelleValeur]);
+
+            RepetitionEvent::create([
+                'passage_id' => $locked->id,
+                'user_id' => $user?->id,
+                'type' => $type,
+                'ancienne_valeur' => $ancienneValeur,
+                'nouvelle_valeur' => $nouvelleValeur,
+            ]);
+
+            return $locked;
+        }, 5);
+
+        RepetitionUpdated::dispatch($passage->fresh());
+
+        return $passage;
+    }
+
+    public function finish(Passage $passage): Passage
+    {
+        $passage = DB::transaction(function () use ($passage) {
+            $locked = Passage::query()->whereKey($passage->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isEnCours()) {
+                throw new DomainActionException("Aucun passage n'est actuellement en cours.");
+            }
+
+            $athlete = Athlete::query()->whereKey($locked->athlete_id)->lockForUpdate()->firstOrFail();
+            $competition = $athlete->competition()->lockForUpdate()->first();
+
+            $locked->update([
+                'statut' => 'termine',
+                'finished_at' => now(),
+            ]);
+
+            $athlete->update(['statut' => 'termine']);
+            $competition->update(['athlete_en_cours_id' => null]);
+
+            return $locked;
+        }, 5);
+
+        PassageFinished::dispatch($passage->fresh());
+        RankingUpdated::dispatch($passage->athlete->competition_id);
+
+        return $passage;
+    }
+}

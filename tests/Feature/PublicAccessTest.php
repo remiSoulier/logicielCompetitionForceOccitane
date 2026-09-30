@@ -1,0 +1,51 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Competition;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PublicAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_live_screen_is_public(): void
+    {
+        $this->get('/live')->assertOk();
+    }
+
+    public function test_the_classement_screen_is_public(): void
+    {
+        $this->get('/classement')->assertOk();
+    }
+
+    public function test_the_live_api_is_public(): void
+    {
+        Competition::factory()->create(['statut' => 'en_cours']);
+
+        $this->getJson('/api/competition/live')->assertOk();
+    }
+
+    public function test_the_ranking_api_is_public(): void
+    {
+        Competition::factory()->create();
+
+        $this->getJson('/api/competition/ranking')->assertOk()->assertJsonStructure(['groups']);
+    }
+
+    public function test_guests_are_redirected_away_from_the_admin_dashboard(): void
+    {
+        $this->get('/admin')->assertRedirect('/login');
+    }
+
+    public function test_guests_are_redirected_away_from_athlete_management(): void
+    {
+        $this->get('/admin/athletes')->assertRedirect('/login');
+    }
+
+    public function test_self_registration_is_disabled(): void
+    {
+        $this->get('/register')->assertNotFound();
+    }
+}
