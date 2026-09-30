@@ -72,7 +72,7 @@ class CategoryService
      */
     public function getAgeCategory(Carbon $birthDate, Competition $competition): AgeCategory
     {
-        $age = $birthDate->diffInYears(Carbon::parse($competition->date));
+        $age = (int) $birthDate->diffInYears(Carbon::parse($competition->date));
 
         $matches = $this->matchingAgeCategories($age, $competition);
 

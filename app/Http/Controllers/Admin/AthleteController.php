@@ -138,6 +138,10 @@ class AthleteController extends Controller
 
     public function forfait(Athlete $athlete): RedirectResponse
     {
+        if ($athlete->statut !== 'a_venir') {
+            return back()->with('error', 'Seul un athlète à venir peut être déclaré forfait.');
+        }
+
         $athlete->update(['statut' => 'forfait']);
 
         return back()->with('success', 'Athlète déclaré forfait.');
@@ -145,6 +149,10 @@ class AthleteController extends Controller
 
     public function restore(Athlete $athlete): RedirectResponse
     {
+        if (! $athlete->isForfait()) {
+            return back()->with('error', "Cet athlète n'est pas forfait.");
+        }
+
         $athlete->update(['statut' => 'a_venir']);
 
         return back()->with('success', 'Forfait annulé.');

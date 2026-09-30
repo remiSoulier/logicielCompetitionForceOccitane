@@ -56,18 +56,25 @@ class RankingService
     }
 
     /**
-     * Assign ranks within a single category: sorted by repetitions desc,
-     * with equal repetitions sharing the same rank.
+     * Assign ranks within a single category: athletes with a result first,
+     * sorted by repetitions desc, with equal repetitions sharing the same
+     * rank. Athletes without a result (à venir, en cours, forfait) are listed
+     * afterwards and never shift the ranks of those who finished.
      */
     private function rankAthletes(Collection $athletes): Collection
     {
         $sorted = $athletes
             ->map(fn (Athlete $athlete) => [
                 'athlete' => $athlete,
-                'repetitions' => (int) ($athlete->currentPassage()?->repetitions ?? 0),
+                // Uses the eager-loaded passages instead of currentPassage()
+                // to avoid one query per athlete.
+                'repetitions' => (int) ($athlete->passages->sortByDesc('id')->first()?->repetitions ?? 0),
                 'has_result' => $athlete->statut === 'termine',
             ])
-            ->sortByDesc(fn ($entry) => $entry['repetitions'])
+            ->sortBy([
+                fn ($a, $b) => $b['has_result'] <=> $a['has_result'],
+                fn ($a, $b) => $b['repetitions'] <=> $a['repetitions'],
+            ])
             ->values();
 
         $rank = 0;
@@ -75,13 +82,13 @@ class RankingService
         $seen = 0;
 
         return $sorted->map(function ($entry) use (&$rank, &$previousRepetitions, &$seen) {
-            $seen++;
-
             if (! $entry['has_result']) {
                 $entry['rank'] = null;
 
                 return $entry;
             }
+
+            $seen++;
 
             if ($previousRepetitions === null || $entry['repetitions'] !== $previousRepetitions) {
                 $rank = $seen;

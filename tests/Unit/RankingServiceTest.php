@@ -108,4 +108,34 @@ class RankingServiceTest extends TestCase
         $this->assertCount(1, $groups);
         $this->assertSame($category110->id, $groups->first()['competition_category']->id);
     }
+
+    public function test_athletes_without_a_result_do_not_shift_the_ranks(): void
+    {
+        $competition = Competition::factory()->create();
+        $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'ordre' => 0]);
+        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'ordre' => 0]);
+        $category = $competition->competitionCategories()->create([
+            'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'charge' => 100, 'ordre' => 0,
+        ]);
+
+        $live = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'en_cours']);
+        $live->passages()->create(['repetitions' => 40, 'statut' => 'en_cours']);
+
+        Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'a_venir']);
+
+        $done = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
+        $done->passages()->create(['repetitions' => 20, 'statut' => 'termine']);
+
+        $zero = Athlete::factory()->create(['competition_id' => $competition->id, 'competition_category_id' => $category->id, 'statut' => 'termine']);
+        $zero->passages()->create(['repetitions' => 0, 'statut' => 'termine']);
+
+        $ranked = (new RankingService())->rankingForCompetition($competition->fresh())->first()['athletes'];
+
+        $this->assertSame($done->id, $ranked[0]['athlete']->id);
+        $this->assertSame(1, $ranked[0]['rank']);
+        $this->assertSame($zero->id, $ranked[1]['athlete']->id);
+        $this->assertSame(2, $ranked[1]['rank']);
+        $this->assertNull($ranked[2]['rank']);
+        $this->assertNull($ranked[3]['rank']);
+    }
 }

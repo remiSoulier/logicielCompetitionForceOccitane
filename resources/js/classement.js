@@ -28,6 +28,13 @@ if (root && groupsEl && filterWeight && filterAge && filterCharge) {
         filterCharge.value = current;
     };
 
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     const rankBadge = (rank) => {
         if (rank === null || rank === undefined) return '—';
         if (rank === 1) return '🥇 1';
@@ -40,17 +47,17 @@ if (root && groupsEl && filterWeight && filterAge && filterCharge) {
         const rows = group.athletes.map((entry) => `
             <tr class="border-t border-gray-100">
                 <td class="px-3 py-2 font-display font-bold">${rankBadge(entry.rank)}</td>
-                <td class="px-3 py-2 font-medium">${entry.nom_complet}</td>
-                <td class="px-3 py-2 text-gray-600">${entry.club ?? '—'}</td>
+                <td class="px-3 py-2 font-medium">${escapeHtml(entry.nom_complet)}</td>
+                <td class="px-3 py-2 text-gray-600">${entry.club ? escapeHtml(entry.club) : '—'}</td>
                 <td class="px-3 py-2">${entry.repetitions}</td>
-                <td class="px-3 py-2 text-xs uppercase text-gray-500">${statutLabels[entry.statut] ?? entry.statut}</td>
+                <td class="px-3 py-2 text-xs uppercase text-gray-500">${escapeHtml(statutLabels[entry.statut] ?? entry.statut)}</td>
             </tr>
         `).join('');
 
         return `
             <div class="bg-white rounded-lg shadow overflow-hidden">
                 <div class="bg-force-charcoal text-white px-4 py-3 font-display font-bold uppercase tracking-wide text-sm">
-                    ${group.competition_category.label}
+                    ${escapeHtml(group.competition_category.label)}
                     ${group.competition_category.charge !== null ? `<span class="text-force-red ml-2">${group.competition_category.charge} kg</span>` : ''}
                 </div>
                 <table class="w-full text-sm">

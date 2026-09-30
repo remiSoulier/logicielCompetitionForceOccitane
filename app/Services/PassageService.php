@@ -26,6 +26,10 @@ class PassageService
             $competition = $athlete->competition()->lockForUpdate()->first();
             $athlete = Athlete::query()->whereKey($athlete->id)->lockForUpdate()->firstOrFail();
 
+            if (! $competition->isEnCours()) {
+                throw new DomainActionException("La compétition n'est pas en cours.");
+            }
+
             if ($competition->athlete_en_cours_id !== null) {
                 throw new DomainActionException('Impossible de démarrer deux passages simultanément.');
             }
@@ -51,7 +55,7 @@ class PassageService
             return $passage;
         }, 5);
 
-        PassageStarted::dispatch($passage->fresh());
+        $this->broadcast(fn () => PassageStarted::dispatch($passage->fresh()));
 
         return $passage;
     }
@@ -75,6 +79,10 @@ class PassageService
                 throw new DomainActionException("Aucun passage n'est actuellement en cours.");
             }
 
+            if (! $locked->athlete->competition->isEnCours()) {
+                throw new DomainActionException("La compétition n'est pas en cours.");
+            }
+
             $ancienneValeur = $locked->repetitions;
             $nouvelleValeur = $ancienneValeur + $delta;
 
@@ -95,7 +103,7 @@ class PassageService
             return $locked;
         }, 5);
 
-        RepetitionUpdated::dispatch($passage->fresh());
+        $this->broadcast(fn () => RepetitionUpdated::dispatch($passage->fresh()));
 
         return $passage;
     }
@@ -123,9 +131,20 @@ class PassageService
             return $locked;
         }, 5);
 
-        PassageFinished::dispatch($passage->fresh());
-        RankingUpdated::dispatch($passage->athlete->competition_id);
+        $this->broadcast(fn () => PassageFinished::dispatch($passage->fresh()));
+        $this->broadcast(fn () => RankingUpdated::dispatch($passage->athlete->competition_id));
 
         return $passage;
+    }
+
+    /**
+     * The database change is already committed when we broadcast: a Reverb
+     * outage must not turn a successful action into an error on the régie
+     * (the operator would click again and count a repetition twice). The
+     * failure is logged and screens resync through the live API.
+     */
+    private function broadcast(callable $dispatch): void
+    {
+        rescue($dispatch);
     }
 }

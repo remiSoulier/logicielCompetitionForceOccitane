@@ -61,7 +61,7 @@ class Athlete extends Model
 
     public function ageAt(Carbon $date): int
     {
-        return $this->date_naissance->diffInYears($date);
+        return (int) $this->date_naissance->diffInYears($date);
     }
 
     public function isForfait(): bool

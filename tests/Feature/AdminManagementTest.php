@@ -97,4 +97,27 @@ class AdminManagementTest extends TestCase
 
         $this->assertSame('forfait', $athlete->fresh()->statut);
     }
+
+    public function test_only_an_upcoming_athlete_can_be_declared_forfait(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['en_cours', 'termine'] as $statut) {
+            $athlete = Athlete::factory()->create(['statut' => $statut]);
+
+            $this->actingAs($user)->post("/admin/athletes/{$athlete->id}/forfait")->assertSessionHas('error');
+
+            $this->assertSame($statut, $athlete->fresh()->statut);
+        }
+    }
+
+    public function test_restoring_a_finished_athlete_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $athlete = Athlete::factory()->create(['statut' => 'termine']);
+
+        $this->actingAs($user)->post("/admin/athletes/{$athlete->id}/restore")->assertSessionHas('error');
+
+        $this->assertSame('termine', $athlete->fresh()->statut);
+    }
 }

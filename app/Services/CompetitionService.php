@@ -18,25 +18,30 @@ class CompetitionService
 
         $competition->update(['statut' => 'en_cours']);
 
-        CompetitionUpdated::dispatch($competition->fresh());
+        rescue(fn () => CompetitionUpdated::dispatch($competition->fresh()));
 
         return $competition;
     }
 
     public function close(Competition $competition): Competition
     {
-        if ($competition->isTerminee()) {
-            throw new DomainActionException('Cette compétition est déjà terminée.');
-        }
-
         DB::transaction(function () use ($competition) {
-            $competition->update([
-                'statut' => 'terminee',
-                'athlete_en_cours_id' => null,
-            ]);
+            $locked = Competition::query()->whereKey($competition->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isTerminee()) {
+                throw new DomainActionException('Cette compétition est déjà terminée.');
+            }
+
+            // Closing mid-passage would leave the passage and athlete stuck
+            // "en_cours" forever: the régie must finish the passage first.
+            if ($locked->athlete_en_cours_id !== null) {
+                throw new DomainActionException('Terminez le passage en cours avant de clôturer la compétition.');
+            }
+
+            $locked->update(['statut' => 'terminee']);
         });
 
-        CompetitionUpdated::dispatch($competition->fresh());
+        rescue(fn () => CompetitionUpdated::dispatch($competition->fresh()));
 
         return $competition;
     }

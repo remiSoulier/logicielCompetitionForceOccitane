@@ -149,4 +149,34 @@ class PassageWorkflowTest extends TestCase
 
         $this->assertSame($second->id, $next->id);
     }
+
+    public function test_a_passage_cannot_start_outside_a_running_competition(): void
+    {
+        Event::fake();
+
+        foreach (['preparation', 'terminee'] as $statut) {
+            $competition = Competition::factory()->create(['statut' => $statut]);
+            $athlete = $this->makeAthlete($competition);
+
+            try {
+                app(PassageService::class)->start($athlete);
+                $this->fail("Un passage a démarré dans une compétition « {$statut} ».");
+            } catch (DomainActionException) {
+                $this->assertSame('a_venir', $athlete->fresh()->statut);
+            }
+        }
+    }
+
+    public function test_the_counter_is_locked_once_the_competition_is_no_longer_running(): void
+    {
+        Event::fake();
+
+        $competition = Competition::factory()->create(['statut' => 'en_cours']);
+        $athlete = $this->makeAthlete($competition);
+        $passage = app(PassageService::class)->start($athlete);
+        $competition->update(['statut' => 'terminee']);
+
+        $this->expectException(DomainActionException::class);
+        app(PassageService::class)->increment($passage);
+    }
 }

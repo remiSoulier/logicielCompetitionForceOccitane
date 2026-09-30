@@ -97,7 +97,7 @@
                                     @csrf
                                     <button class="text-green-700 hover:underline">Réactiver</button>
                                 </form>
-                            @else
+                            @elseif ($athlete->statut === 'a_venir')
                                 <form action="{{ route('admin.athletes.forfait', $athlete) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Déclarer cet athlète forfait ?');">
                                     @csrf
