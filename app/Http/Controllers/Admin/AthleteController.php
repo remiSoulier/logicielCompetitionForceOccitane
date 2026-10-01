@@ -23,8 +23,7 @@ class AthleteController extends Controller
         private CurrentCompetitionService $currentCompetitionService,
         private CategoryService $categoryService,
         private PassageOrderService $passageOrderService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {

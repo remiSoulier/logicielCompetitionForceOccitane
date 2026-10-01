@@ -18,8 +18,7 @@ class RegieActionController extends Controller
         private PassageService $passageService,
         private CompetitionService $competitionService,
         private CurrentCompetitionService $currentCompetitionService,
-    ) {
-    }
+    ) {}
 
     public function startPassage(Request $request): JsonResponse
     {

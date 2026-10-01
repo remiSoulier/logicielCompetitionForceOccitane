@@ -7,9 +7,7 @@ use Illuminate\View\View;
 
 class LiveController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function show(): View
     {

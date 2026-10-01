@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\CategoryService;
+use Database\Factories\AthleteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Athlete extends Model
 {
-    /** @use HasFactory<\Database\Factories\AthleteFactory> */
+    /** @use HasFactory<AthleteFactory> */
     use HasFactory;
 
     protected $fillable = [

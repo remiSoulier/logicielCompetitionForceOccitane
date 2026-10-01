@@ -18,7 +18,7 @@ class CategoryServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new CategoryService();
+        $this->service = new CategoryService;
     }
 
     private function makeCompetition(string $date = '2026-09-26'): Competition

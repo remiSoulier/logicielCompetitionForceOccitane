@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\AgeCategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AgeCategory extends Model
 {
-    /** @use HasFactory<\Database\Factories\AgeCategoryFactory> */
+    /** @use HasFactory<AgeCategoryFactory> */
     use HasFactory;
 
     protected $fillable = [

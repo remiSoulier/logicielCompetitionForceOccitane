@@ -14,9 +14,7 @@ use Illuminate\Validation\Rule;
 
 class BarController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function store(StoreBarRequest $request): RedirectResponse
     {

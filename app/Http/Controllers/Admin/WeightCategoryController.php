@@ -11,9 +11,7 @@ use Illuminate\Http\RedirectResponse;
 
 class WeightCategoryController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function store(StoreWeightCategoryRequest $request): RedirectResponse
     {

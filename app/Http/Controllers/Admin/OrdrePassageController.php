@@ -28,8 +28,7 @@ class OrdrePassageController extends Controller
     public function __construct(
         private CurrentCompetitionService $currentCompetitionService,
         private PassageOrderService $passageOrderService,
-    ) {
-    }
+    ) {}
 
     /**
      * Sortable columns of the "categories without a group" table, with

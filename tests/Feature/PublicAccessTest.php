@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Athlete;
 use App\Models\Competition;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -51,11 +52,11 @@ class PublicAccessTest extends TestCase
 
     public function test_the_ranking_api_groups_by_bar_and_category(): void
     {
-        $competition = \App\Models\Competition::factory()->create(['statut' => 'en_cours']);
+        $competition = Competition::factory()->create(['statut' => 'en_cours']);
         $weight = $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '-70 kg', 'ordre' => 0]);
         $age = $competition->ageCategories()->create(['nom' => 'Senior', 'ordre' => 0]);
         $bar = $competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
-        \App\Models\Athlete::factory()->create([
+        Athlete::factory()->create([
             'competition_id' => $competition->id, 'sexe' => 'F', 'prenom' => 'Léa', 'nom' => 'Garcia',
             'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'bar_id' => $bar->id,
         ]);

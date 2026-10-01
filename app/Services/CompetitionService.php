@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class CompetitionService
 {
-    public function __construct(private PassageOrderService $passageOrderService)
-    {
-    }
+    public function __construct(private PassageOrderService $passageOrderService) {}
 
     public function start(Competition $competition): Competition
     {
