@@ -14,9 +14,7 @@ class PassageStarted implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public Passage $passage)
-    {
-    }
+    public function __construct(public Passage $passage) {}
 
     public function broadcastOn(): array
     {

@@ -8,9 +8,7 @@ use Illuminate\View\View;
 
 class RegieController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function index(): View
     {

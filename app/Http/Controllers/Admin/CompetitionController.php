@@ -17,8 +17,7 @@ class CompetitionController extends Controller
     public function __construct(
         private CompetitionService $competitionService,
         private CurrentCompetitionService $currentCompetitionService,
-    ) {
-    }
+    ) {}
 
     public function index(): View
     {

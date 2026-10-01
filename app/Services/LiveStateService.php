@@ -4,12 +4,11 @@ namespace App\Services;
 
 use App\Models\Athlete;
 use App\Models\Competition;
+use App\Models\Passage;
 
 class LiveStateService
 {
-    public function __construct(private CompetitionService $competitionService)
-    {
-    }
+    public function __construct(private CompetitionService $competitionService) {}
 
     /**
      * Build the full "current state of the world" payload. Used both by the
@@ -65,7 +64,7 @@ class LiveStateService
         ];
     }
 
-    public function serializePassage(\App\Models\Passage $passage): array
+    public function serializePassage(Passage $passage): array
     {
         return [
             'id' => $passage->id,

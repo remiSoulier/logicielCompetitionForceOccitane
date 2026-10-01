@@ -3,8 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\Athlete;
-use App\Models\Competition;
 use App\Models\Bar;
+use App\Models\Competition;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**

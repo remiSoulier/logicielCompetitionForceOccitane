@@ -15,8 +15,7 @@ class CompetitionStateController extends Controller
         private CurrentCompetitionService $currentCompetitionService,
         private LiveStateService $liveStateService,
         private RankingService $rankingService,
-    ) {
-    }
+    ) {}
 
     public function live(): JsonResponse
     {

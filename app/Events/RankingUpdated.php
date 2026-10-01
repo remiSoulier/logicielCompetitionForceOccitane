@@ -12,9 +12,7 @@ class RankingUpdated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public int $competitionId)
-    {
-    }
+    public function __construct(public int $competitionId) {}
 
     public function broadcastOn(): array
     {

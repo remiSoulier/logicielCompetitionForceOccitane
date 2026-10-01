@@ -53,7 +53,7 @@ class RankingServiceTest extends TestCase
 
     private function ranking(array $filters = [])
     {
-        return (new RankingService())->rankingForCompetition($this->competition->fresh(), $filters);
+        return (new RankingService)->rankingForCompetition($this->competition->fresh(), $filters);
     }
 
     public function test_it_ranks_athletes_by_repetitions_descending_within_a_group(): void

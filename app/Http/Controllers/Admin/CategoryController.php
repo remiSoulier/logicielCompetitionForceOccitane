@@ -13,8 +13,7 @@ class CategoryController extends Controller
     public function __construct(
         private CurrentCompetitionService $currentCompetitionService,
         private CategoryService $categoryService,
-    ) {
-    }
+    ) {}
 
     public function index(): View
     {
