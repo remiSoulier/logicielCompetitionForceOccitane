@@ -161,6 +161,19 @@ développé couché FFForce (Le Crès, 26/02/2026) publiés par OpenPowerlifting
 nécessaire). La barre de chaque athlète est la plus lourde de son sexe ne
 dépassant pas 70 % de son record au développé couché.
 
+## Données personnelles
+
+Les athlètes (noms, dates de naissance, poids) ne sont utiles que le temps de
+la compétition. Une fois celle-ci clôturée :
+
+```bash
+php artisan fo:purger-donnees              # anonymise, résultats conservés
+php artisan fo:purger-donnees --supprimer  # efface athlètes et passages
+```
+
+La commande refuse une compétition qui n'est pas terminée et demande
+confirmation.
+
 ## Comptes et rôles
 
 Deux niveaux d'accès :
