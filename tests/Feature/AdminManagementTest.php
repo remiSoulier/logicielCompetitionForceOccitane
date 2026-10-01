@@ -318,4 +318,72 @@ class AdminManagementTest extends TestCase
                 'bar_id' => 'Choisissez la barre de l\'athlète.',
             ]);
     }
+
+    public function test_a_category_chosen_by_hand_is_flagged_as_manual(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $light = $competition->weightCategories()->where('nom', '-70 kg')->first();
+        $heavy = $competition->weightCategories()->where('nom', '+100 kg')->first();
+
+        // Detected category chosen explicitly: still automatic.
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload(['bar_id' => $bar->id, 'weight_category_id' => $heavy->id]));
+        $this->assertFalse(Athlete::where('nom', 'Martin')->first()->weight_category_manual);
+
+        // A different category: a manual correction.
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload(['nom' => 'Durand', 'bar_id' => $bar->id, 'weight_category_id' => $light->id]));
+        $this->assertTrue(Athlete::where('nom', 'Durand')->first()->weight_category_manual);
+    }
+
+    public function test_categories_are_recalculated_after_a_change_of_bounds_except_manual_ones(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $light = $competition->weightCategories()->where('nom', '-70 kg')->first();
+
+        // 75 kg: no weight category matches (-70 kg / +100 kg).
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload(['nom' => 'Auto', 'poids' => 75, 'bar_id' => $bar->id]));
+        // Same weight, placed by hand in -70 kg.
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload(['nom' => 'Manuel', 'poids' => 75, 'bar_id' => $bar->id, 'weight_category_id' => $light->id]));
+        $auto = Athlete::where('nom', 'Auto')->first();
+        $manual = Athlete::where('nom', 'Manuel')->first();
+        $this->assertNull($auto->weight_category_id);
+        $this->assertTrue($manual->weight_category_manual);
+
+        // The bound moves to 80 kg: 75 kg now belongs to this category.
+        $this->actingAs($user)->put("/admin/categories/weight/{$light->id}", ['sexe' => 'M', 'nom' => '-80 kg', 'poids_max' => 80]);
+
+        $this->actingAs($user)->get('/admin/categories')->assertOk()->assertSee('1 athlète(s) ne sont plus dans la catégorie');
+        $this->actingAs($user)->post('/admin/categories/recalculer')->assertSessionHas('success');
+        $this->assertSame($light->id, $auto->fresh()->weight_category_id);
+
+        // Back to 70 kg: the automatic one leaves the category, the manual one stays.
+        $this->actingAs($user)->put("/admin/categories/weight/{$light->id}", ['sexe' => 'M', 'nom' => '-70 kg', 'poids_max' => 70]);
+        $this->actingAs($user)->post('/admin/categories/recalculer');
+        $this->assertNull($auto->fresh()->weight_category_id);
+        $this->assertSame($light->id, $manual->fresh()->weight_category_id);
+
+        $this->actingAs($user)->post('/admin/categories/recalculer')
+            ->assertSessionHas('success', 'Toutes les catégories automatiques étaient déjà à jour.');
+    }
+
+    public function test_the_lightest_category_without_minimum_can_be_edited(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $light = $competition->weightCategories()->where('nom', '-70 kg')->first();
+
+        // Empty minimum, as sent by the form for the first category.
+        $this->actingAs($user)->put("/admin/categories/weight/{$light->id}", ['sexe' => 'M', 'nom' => '-72 kg', 'poids_min' => '', 'poids_max' => 72])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('72.00', $light->fresh()->poids_max);
+
+        // A minimum above the maximum is still refused.
+        $this->actingAs($user)->put("/admin/categories/weight/{$light->id}", ['sexe' => 'M', 'nom' => '-72 kg', 'poids_min' => 90, 'poids_max' => 72])
+            ->assertSessionHasErrors('poids_max');
+
+        $this->actingAs($user)->post('/admin/categories/age', ['nom' => 'Cadet', 'age_min' => '', 'age_max' => 17])->assertSessionHasNoErrors();
+    }
 }

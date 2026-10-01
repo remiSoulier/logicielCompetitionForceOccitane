@@ -182,10 +182,6 @@ class AthleteController extends Controller
      */
     private function withDetectedCategories(array $data, Competition $competition): array
     {
-        if (! empty($data['weight_category_id']) && ! empty($data['age_category_id'])) {
-            return $data;
-        }
-
         $detected = $this->categoryService->tryDetectCategory(
             (float) $data['poids'],
             $data['sexe'],
@@ -193,8 +189,15 @@ class AthleteController extends Controller
             $competition
         );
 
-        $data['weight_category_id'] = ($data['weight_category_id'] ?? null) ?: $detected['weight_category']?->id;
-        $data['age_category_id'] = ($data['age_category_id'] ?? null) ?: $detected['age_category']?->id;
+        foreach (['weight', 'age'] as $dimension) {
+            $chosen = ($data["{$dimension}_category_id"] ?? null) ?: null;
+            $detectedId = $detected["{$dimension}_category"]?->id;
+
+            $data["{$dimension}_category_id"] = $chosen ?? $detectedId;
+            // A choice different from the detection is a manual correction:
+            // recalculating the categories will leave it alone.
+            $data["{$dimension}_category_manual"] = $chosen !== null && (int) $chosen !== $detectedId;
+        }
 
         return $data;
     }

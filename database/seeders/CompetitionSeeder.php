@@ -161,6 +161,11 @@ class CompetitionSeeder extends Seeder
             $birthDate = Carbon::create($competitionYear - $this->yearAge($data), 1, 1);
             $detected = $categoryService->tryDetectCategory((float) $data['poids'], $sexe, $birthDate, $competition);
 
+            // The real division wins (a Master may compete in the Open): it
+            // then counts as a manual choice, kept by any recalculation.
+            $ageCategoryId = $ageCategories->get(self::DIVISION_CATEGORIES[$data['division']] ?? '')?->id
+                ?? $detected['age_category']?->id;
+
             Athlete::create([
                 'competition_id' => $competition->id,
                 'prenom' => $prenom,
@@ -170,9 +175,8 @@ class CompetitionSeeder extends Seeder
                 'poids' => $data['poids'],
                 'club' => null,
                 'weight_category_id' => $detected['weight_category']?->id,
-                // The real division wins: a Master may compete in the Open.
-                'age_category_id' => $ageCategories->get(self::DIVISION_CATEGORIES[$data['division']] ?? '')?->id
-                    ?? $detected['age_category']?->id,
+                'age_category_id' => $ageCategoryId,
+                'age_category_manual' => $ageCategoryId !== $detected['age_category']?->id,
                 'bar_id' => $this->chosenBar($bars->get($sexe, collect()), (float) $data['best_dc'])?->id,
                 'ordre_passage' => $index + 1,
                 'statut' => 'a_venir',

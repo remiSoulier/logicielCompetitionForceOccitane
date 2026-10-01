@@ -3,6 +3,57 @@
 
     <h1 class="font-display text-4xl sm:text-5xl mb-8">Catégories — {{ $competition->nom }}</h1>
 
+    {{-- Catégories automatiques devenues fausses (bornes modifiées) --}}
+    @if ($outdated->isNotEmpty())
+        <div class="bg-white shadow-sm border-l-4 border-force-red p-5 mb-6 grid gap-4" x-data="{ open: false }">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="font-bold">{{ $outdated->count() }} athlète(s) ne sont plus dans la catégorie que donnent leur poids ou leur âge.</p>
+                    <p class="text-sm text-gray-600">Les bornes ont changé depuis leur inscription. Les catégories corrigées à la main ne sont pas concernées.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="button" @click="open = ! open" class="text-sm text-gray-600 hover:text-force-black" :aria-expanded="open">
+                        <span x-text="open ? 'Masquer le détail' : 'Voir le détail'">Voir le détail</span>
+                    </button>
+                    <form action="{{ route('admin.categories.recalculate') }}" method="POST">
+                        @csrf
+                        <button class="font-bold bg-force-red text-white text-sm uppercase tracking-[.08em] px-4 py-2 hover:bg-force-red-dark">
+                            Recalculer
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div x-show="open" x-cloak class="overflow-x-auto">
+                <table class="w-full text-sm min-w-[36rem]">
+                    <thead class="text-left text-[11px] font-bold uppercase tracking-[.12em] text-gray-400">
+                        <tr><th class="py-2 pr-3">Athlète</th><th class="py-2 pr-3">Actuelle</th><th class="py-2">Après recalcul</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($outdated as $entry)
+                            @foreach (['weight' => 'Poids', 'age' => 'Âge'] as $dimension => $label)
+                                @continue(! isset($entry[$dimension]))
+                                @php [$current, $next] = $entry[$dimension]; @endphp
+                                <tr>
+                                    <td class="py-2 pr-3 whitespace-nowrap">
+                                        <span class="font-semibold">{{ $entry['athlete']->nomComplet() }}</span>
+                                        @if (in_array($entry['athlete']->statut, ['en_cours', 'termine'], true))
+                                            <span class="ml-1 text-[10px] font-bold uppercase tracking-[.1em] text-force-red">A déjà passé</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-2 pr-3 text-gray-500">{{ $label }} : {{ $dimension === 'weight' ? ($current?->displayName() ?? '—') : ($current?->nom ?? '—') }}</td>
+                                    <td class="py-2 font-semibold {{ $next ? '' : 'text-force-red' }}">
+                                        {{ $label }} : {{ $next ? ($dimension === 'weight' ? $next->displayName() : $next->nom) : 'aucune catégorie ne correspond' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     @php
         // 47.00 → 47 ; 52.50 → 52.5
         $kg = fn ($value) => $value === null ? '' : rtrim(rtrim((string) $value, '0'), '.');
