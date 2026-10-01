@@ -43,6 +43,13 @@ class PassageGroupManagementTest extends TestCase
         ));
     }
 
+    private function assignCategory(?int $groupId, ?array $category = null)
+    {
+        return $this->actingAs($this->user)->post('/admin/ordre-passage/categories/affecter', [
+            'assignments' => [($category ?? $this->category) + ['passage_group_id' => $groupId]],
+        ]);
+    }
+
     public function test_the_admin_creates_groups_in_order(): void
     {
         $this->actingAs($this->user)->post('/admin/ordre-passage/groupes', ['nom' => 'Groupe 1'])->assertSessionHas('success');
@@ -56,8 +63,8 @@ class PassageGroupManagementTest extends TestCase
         $first = $this->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
         $second = $this->competition->passageGroups()->create(['nom' => 'Groupe 2', 'ordre' => 2]);
 
-        $this->actingAs($this->user)->post("/admin/ordre-passage/groupes/{$first->id}/categories", $this->category)->assertSessionHas('success');
-        $this->actingAs($this->user)->post("/admin/ordre-passage/groupes/{$second->id}/categories", $this->category)->assertSessionHas('success');
+        $this->assignCategory($first->id)->assertSessionHas('success');
+        $this->assignCategory($second->id)->assertSessionHas('success');
 
         $this->assertSame(1, PassageGroupCategory::count());
         $this->assertSame($second->id, PassageGroupCategory::first()->passage_group_id);
@@ -86,7 +93,7 @@ class PassageGroupManagementTest extends TestCase
         $first->categories()->create($this->category);
         $star = $this->athlete(['passage_group_id' => $primeTime->id]);
 
-        $this->actingAs($this->user)->post("/admin/ordre-passage/groupes/{$second->id}/categories", $this->category);
+        $this->assignCategory($second->id);
 
         $this->assertSame($primeTime->id, $star->fresh()->passage_group_id);
     }
@@ -147,5 +154,76 @@ class PassageGroupManagementTest extends TestCase
         foreach (['age', 'sexe', 'poids', 'inconnu'] as $column) {
             $this->actingAs($this->user)->get("/admin/ordre-passage?cat_sort={$column}")->assertOk();
         }
+    }
+
+    public function test_several_categories_are_assigned_at_once_and_empty_rows_ignored(): void
+    {
+        $first = $this->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
+        $second = $this->competition->passageGroups()->create(['nom' => 'Groupe 2', 'ordre' => 2]);
+        $bar70 = $this->competition->bars()->create(['sexe' => 'F', 'charge' => 70])->id;
+        $bar100 = $this->competition->bars()->create(['sexe' => 'F', 'charge' => 100])->id;
+
+        $this->actingAs($this->user)->post('/admin/ordre-passage/categories/affecter', [
+            'assignments' => [
+                $this->category + ['passage_group_id' => $first->id],
+                ['bar_id' => $bar70] + $this->category + ['passage_group_id' => $second->id],
+                ['bar_id' => $bar100] + $this->category + ['passage_group_id' => ''],
+            ],
+        ])->assertSessionHas('success', '2 catégorie(s) affectée(s).');
+
+        $this->assertSame(1, $first->categories()->count());
+        $this->assertSame(1, $second->categories()->count());
+        $this->assertSame(0, PassageGroupCategory::where('bar_id', $bar100)->count());
+    }
+
+    public function test_saving_without_any_group_chosen_is_refused(): void
+    {
+        $this->assignCategory(null)->assertSessionHas('error');
+        $this->assertSame(0, PassageGroupCategory::count());
+    }
+
+    public function test_a_group_of_another_competition_is_rejected(): void
+    {
+        $foreign = Competition::factory()->create()->passageGroups()->create(['nom' => 'Ailleurs', 'ordre' => 1]);
+
+        $this->assignCategory($foreign->id)->assertSessionHasErrors('assignments.0.passage_group_id');
+        $this->assertSame(0, PassageGroupCategory::count());
+    }
+
+    public function test_moving_a_group_answers_in_json_for_background_requests(): void
+    {
+        $first = $this->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
+        $second = $this->competition->passageGroups()->create(['nom' => 'Groupe 2', 'ordre' => 2]);
+
+        $this->actingAs($this->user)
+            ->postJson("/admin/ordre-passage/groupes/{$second->id}/up")
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertSame(['Groupe 2', 'Groupe 1'], $this->competition->passageGroups()->orderBy('ordre')->pluck('nom')->all());
+
+        // Without JSON, the classic redirect still works.
+        $this->actingAs($this->user)->post("/admin/ordre-passage/groupes/{$second->id}/down")->assertRedirect();
+        $this->assertSame(['Groupe 1', 'Groupe 2'], $this->competition->passageGroups()->orderBy('ordre')->pluck('nom')->all());
+    }
+
+    public function test_moving_an_athlete_answers_in_json_and_explains_a_refusal(): void
+    {
+        $group = $this->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
+        $group->categories()->create($this->category);
+        $first = $this->athlete(['nom' => 'Premiere', 'ordre_passage' => 1]);
+        $second = $this->athlete(['nom' => 'Seconde', 'ordre_passage' => 2]);
+
+        $this->actingAs($this->user)->postJson("/admin/ordre-passage/{$second->id}/up")->assertOk();
+        $this->assertTrue($second->fresh()->ordre_passage < $first->fresh()->ordre_passage);
+
+        // A heavier bar in the same group: the bar order cannot be broken.
+        $heavy = $this->competition->bars()->create(['sexe' => 'F', 'charge' => 70]);
+        $group->categories()->create(['bar_id' => $heavy->id] + $this->category);
+        $third = $this->athlete(['nom' => 'Lourde', 'bar_id' => $heavy->id]);
+
+        $this->actingAs($this->user)->postJson("/admin/ordre-passage/{$third->id}/up")
+            ->assertStatus(422)
+            ->assertJsonPath('message', "L'ordre suit la barre : seul un athlète sur la même barre peut être échangé.");
     }
 }

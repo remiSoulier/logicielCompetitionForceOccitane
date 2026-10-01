@@ -51,6 +51,15 @@ class Bar extends Model
         return $this->hasMany(Athlete::class);
     }
 
+    /**
+     * Athletes who have already competed (or are competing) on this bar:
+     * their result was achieved with this charge, so it must not change.
+     */
+    public function competedAthletes(): HasMany
+    {
+        return $this->athletes()->whereIn('statut', ['en_cours', 'termine']);
+    }
+
     public function sexeLabel(): string
     {
         return $this->sexe === 'F' ? 'Femmes' : 'Hommes';

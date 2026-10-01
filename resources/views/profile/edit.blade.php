@@ -1,29 +1,15 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Profile') }}
-        </h2>
-    </x-slot>
+<x-admin-layout>
+    <x-slot name="title">Mon compte</x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <div class="p-4 sm:p-8 bg-white dark:bg-force-black shadow sm:rounded-lg">
-                <div class="max-w-xl">
-                    @include('profile.partials.update-profile-information-form')
-                </div>
-            </div>
+    <h1 class="font-display text-4xl sm:text-5xl mb-8">Mon compte</h1>
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-force-black shadow sm:rounded-lg">
-                <div class="max-w-xl">
-                    @include('profile.partials.update-password-form')
-                </div>
-            </div>
+    <div class="grid lg:grid-cols-2 gap-6 max-w-5xl">
+        <div class="bg-white shadow-sm p-6">
+            @include('profile.partials.update-profile-information-form')
+        </div>
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-force-black shadow sm:rounded-lg">
-                <div class="max-w-xl">
-                    @include('profile.partials.delete-user-form')
-                </div>
-            </div>
+        <div class="bg-white shadow-sm p-6">
+            @include('profile.partials.update-password-form')
         </div>
     </div>
-</x-app-layout>
+</x-admin-layout>

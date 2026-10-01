@@ -28,16 +28,17 @@ Route::prefix('api/competition')->name('api.competition.')->group(function () {
     Route::get('ranking', [CompetitionStateController::class, 'ranking'])->name('ranking');
 });
 
-Route::get('/dashboard', fn () => redirect()->route('admin.dashboard'))
+// Home after login: the administration, or the régie for a counting-only account.
+Route::get('/dashboard', fn () => redirect()->route(auth()->user()->isAdmin() ? 'admin.dashboard' : 'regie.index'))
     ->middleware('auth')
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::prefix('admin')->name('admin.')->group(function () {
+    // Reserved to "admin" accounts; a régie account is sent back to the régie.
+    Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('competitions', CompetitionController::class)->except(['show']);
@@ -71,8 +72,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'destroyGroup'])->name('ordre-passage.groups.destroy');
         Route::post('ordre-passage/groupes/{group}/{direction}', [OrdrePassageController::class, 'moveGroup'])
             ->whereIn('direction', ['up', 'down'])->name('ordre-passage.groups.move');
-        Route::post('ordre-passage/groupes/{group}/categories', [OrdrePassageController::class, 'assignCategory'])->name('ordre-passage.groups.categories.store');
         Route::delete('ordre-passage/categories/{groupCategory}', [OrdrePassageController::class, 'unassignCategory'])->name('ordre-passage.categories.destroy');
+        Route::post('ordre-passage/categories/affecter', [OrdrePassageController::class, 'assignCategories'])->name('ordre-passage.categories.assign');
         Route::post('ordre-passage/{athlete}/groupe', [OrdrePassageController::class, 'assignAthlete'])->name('ordre-passage.athletes.group');
         Route::post('ordre-passage/{athlete}/up', [OrdrePassageController::class, 'up'])->name('ordre-passage.up');
         Route::post('ordre-passage/{athlete}/down', [OrdrePassageController::class, 'down'])->name('ordre-passage.down');

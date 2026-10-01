@@ -21,7 +21,7 @@ class CategoryController extends Controller
             'weightCategories' => $competition->weightCategories()->ordered()->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
             'barsBySexe' => $competition->bars()
-                ->withCount('athletes')
+                ->withCount(['athletes', 'competedAthletes'])
                 ->orderBy('charge')
                 ->get()
                 ->groupBy('sexe'),

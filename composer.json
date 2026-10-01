@@ -67,6 +67,10 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "competition": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash scripts/demarrer-competition.sh"
         ]
     },
     "extra": {

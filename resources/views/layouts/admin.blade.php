@@ -20,17 +20,22 @@
         ['route' => 'classement', 'pattern' => 'classement', 'label' => 'Classement'],
         ['route' => 'live', 'pattern' => 'live', 'label' => 'Live TV'],
     ];
+
+    // Un compte régie ne voit que ce qu'il peut utiliser : comptage, classement, écran TV.
+    if (! Auth::user()->isAdmin()) {
+        $navItems = array_values(array_filter($navItems, fn ($item) => in_array($item['route'], ['regie.index', 'classement', 'live'], true)));
+    }
 @endphp
 <div class="min-h-screen flex flex-col">
     {{-- En-tête clair : le logo (silhouette noire) doit rester lisible sans être recoloré. --}}
     <header class="bg-white border-b-[3px] border-force-red">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between gap-6 h-20">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 shrink-0">
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 shrink-0">
                     <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="h-14 w-auto">
                     <span class="hidden sm:block xl:hidden 2xl:block leading-tight">
                         <span class="block font-display text-xl">Force <span class="text-force-red">Occitane</span></span>
-                        <span class="block fo-kicker !text-[10px]">Administration</span>
+                        <span class="block fo-kicker !text-[10px]">{{ Auth::user()->isAdmin() ? 'Administration' : 'Régie' }}</span>
                     </span>
                 </a>
 
@@ -44,7 +49,10 @@
                 </nav>
 
                 <div class="flex items-center gap-4 shrink-0">
-                    <span class="hidden sm:inline xl:hidden 2xl:inline text-sm text-gray-500">{{ Auth::user()->name }}</span>
+                    <a href="{{ route('profile.edit') }}" title="Mon compte"
+                       class="text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap {{ request()->routeIs('profile.*') ? 'text-force-red' : 'text-gray-600 hover:text-force-red' }}">
+                        <span class="hidden sm:inline xl:hidden 2xl:inline normal-case tracking-normal text-sm font-normal text-gray-500 mr-1">{{ Auth::user()->name }} ·</span>Mon compte
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap text-gray-600 hover:text-force-red">

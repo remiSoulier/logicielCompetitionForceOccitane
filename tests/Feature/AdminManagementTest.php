@@ -282,4 +282,40 @@ class AdminManagementTest extends TestCase
             $this->actingAs($user)->get("/admin/athletes?sort={$column}")->assertOk();
         }
     }
+
+    public function test_the_charge_of_a_bar_already_used_in_competition_is_locked(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $used = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $chosen = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $used->id, 'statut' => 'termine']);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $chosen->id, 'statut' => 'a_venir']);
+
+        // A finished result was achieved with 80 kg: the charge cannot move.
+        $this->actingAs($user)->put("/admin/categories/bars/{$used->id}", ['sexe' => 'M', 'charge' => 85])->assertSessionHas('error');
+        $this->assertSame('80.00', $used->fresh()->charge);
+
+        // Saving the same charge again is harmless.
+        $this->actingAs($user)->put("/admin/categories/bars/{$used->id}", ['sexe' => 'M', 'charge' => 80])->assertSessionHas('success');
+
+        // Only registered, nobody has competed yet: still editable.
+        $this->actingAs($user)->put("/admin/categories/bars/{$chosen->id}", ['sexe' => 'M', 'charge' => 110])->assertSessionHas('success');
+        $this->assertSame('110.00', $chosen->fresh()->charge);
+
+        $this->actingAs($user)->get('/admin/categories')->assertOk()->assertSee('Verrouillée');
+    }
+
+    public function test_validation_errors_are_in_french(): void
+    {
+        $user = User::factory()->create();
+        $this->makeCompetitionWithCategories();
+
+        $this->actingAs($user)->post('/admin/athletes', ['poids' => 'lourd'])
+            ->assertSessionHasErrors([
+                'nom' => 'Le champ nom est obligatoire.',
+                'poids' => 'Le champ poids de corps doit être un nombre.',
+                'bar_id' => 'Choisissez la barre de l\'athlète.',
+            ]);
+    }
 }

@@ -66,11 +66,22 @@ class CategoryService
     }
 
     /**
-     * Resolve the single age category for a birth date evaluated at the competition date.
+     * Age used for the categories, FFForce / IPF rule: the age reached during
+     * the calendar year of the competition, whatever the birthday. Someone
+     * born on 20/12/2002 is 24 for the whole of 2026, even in March.
+     */
+    public static function ageInCompetitionYear(Carbon $birthDate, Competition $competition): int
+    {
+        return Carbon::parse($competition->date)->year - $birthDate->year;
+    }
+
+    /**
+     * Resolve the single age category for a birth date (age reached in the
+     * competition's calendar year).
      */
     public function getAgeCategory(Carbon $birthDate, Competition $competition): AgeCategory
     {
-        $age = (int) $birthDate->diffInYears(Carbon::parse($competition->date));
+        $age = self::ageInCompetitionYear($birthDate, $competition);
 
         $matches = $this->matchingAgeCategories($age, $competition);
 

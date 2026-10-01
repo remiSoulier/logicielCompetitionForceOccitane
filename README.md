@@ -19,8 +19,9 @@ répétitions, écran TV public et classement en direct.
 Chaque athlète est défini par trois informations indépendantes :
 
 1. une **catégorie de poids de corps** (ex. `+100 kg`), propre à chaque sexe ;
-2. une **catégorie d'âge** (ex. `Junior`), évaluée à la **date de la
-   compétition** (pas à la date du jour) ;
+2. une **catégorie d'âge** (ex. `Junior`), selon la règle FFForce : l'**âge
+   atteint dans l'année civile de la compétition**, quelle que soit la date
+   d'anniversaire ;
 3. une **barre** : la charge choisie par l'athlète à l'inscription parmi les
    barres proposées à son sexe (ex. Hommes 60 / 80 / 100 / 120 kg), **quelle
    que soit sa catégorie**.
@@ -160,23 +161,55 @@ développé couché FFForce (Le Crès, 26/02/2026) publiés par OpenPowerlifting
 nécessaire). La barre de chaque athlète est la plus lourde de son sexe ne
 dépassant pas 70 % de son record au développé couché.
 
-## Comptes de démonstration
+## Comptes et rôles
 
-| Email | Mot de passe |
+Deux niveaux d'accès :
+
+| Rôle | Accès |
 |---|---|
-| `admin@force-occitane.test` | `password` |
+| `admin` | Tout : compétitions, athlètes, catégories, barres, ordre de passage, régie |
+| `regie` | Comptage uniquement : régie, classement et écran TV (toute page `/admin` renvoie vers la régie) |
 
-⚠️ Ce mot de passe est uniquement destiné au développement local. Ne
-jamais le réutiliser comme secret de production — créez un nouvel
-utilisateur avec un mot de passe fort avant toute mise en ligne réelle.
+Créer un compte ou changer le rôle / le mot de passe d'un compte existant :
 
-L'inscription libre (`/register`) est désactivée : c'est un outil fermé pour
-le staff d'un club, les comptes se créent via le seeder ou `php artisan
-tinker`.
+```bash
+php artisan fo:compte
+```
+
+Le mot de passe se saisit en masqué et doit compter au moins 12 caractères,
+avec majuscules, minuscules, chiffres et symboles (en production, il est aussi
+refusé s'il figure dans une fuite de données connue). Il n'est jamais passé en
+option de la commande, pour ne pas rester dans l'historique du terminal.
+
+Comptes de **démonstration** créés par le seeder, pour le développement local
+uniquement :
+
+| Email | Rôle | Mot de passe |
+|---|---|---|
+| `admin@force-occitane.test` | admin | `password` |
+| `regie@force-occitane.test` | regie | `password` |
+
+⚠️ Ne jamais utiliser ces comptes en conditions réelles : créer de vrais
+comptes avec `php artisan fo:compte`, puis supprimer ou changer ceux de démo.
+
+L'inscription libre (`/register`) et la suppression de compte sont
+désactivées : c'est un outil fermé pour le staff du club.
 
 ## Lancer l'application
 
-Trois process séparés :
+**Le jour de la compétition**, une seule commande (après avoir démarré MySQL) :
+
+```bash
+./scripts/demarrer-competition.sh      # ou : composer competition
+```
+
+Le script vérifie la base, les migrations et les ports, puis lance le site et
+le serveur temps réel accessibles depuis le réseau local, et affiche les
+adresses à ouvrir sur les tablettes et la TV (avec l'IP du Mac). Le
+déroulé complet, de la veille à la clôture, est dans
+[`docs/jour-j.md`](docs/jour-j.md).
+
+**En développement**, trois process séparés :
 
 ```bash
 php artisan serve            # application web
@@ -197,7 +230,15 @@ Puis ouvrez :
 php artisan test
 ```
 
-La suite couvre notamment : calcul de l'âge à la date de la compétition,
+Par défaut la suite tourne sur SQLite en mémoire. Pour l'éprouver sur MySQL
+(verrous de ligne réels), sur une base de test dédiée :
+
+```bash
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=8889 DB_DATABASE=force_occitane_test \
+DB_USERNAME=root DB_PASSWORD=root php artisan test
+```
+
+La suite couvre notamment : calcul de l'âge dans l'année civile de la compétition,
 détection des catégories de poids/âge/complète, absence de catégorie
 correspondante, démarrage/clôture de compétition, impossibilité de démarrer
 deux passages simultanément, +1/-1, impossibilité de compteur négatif, fin de

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
+use App\Services\CategoryService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -115,9 +115,13 @@ class Athlete extends Model
         return "{$this->prenom} {$this->nom}";
     }
 
-    public function ageAt(Carbon $date): int
+    /**
+     * Age reached in the competition's calendar year: the age the FFForce
+     * categories are based on (see CategoryService::ageInCompetitionYear).
+     */
+    public function ageInCompetitionYear(Competition $competition): int
     {
-        return (int) $this->date_naissance->diffInYears($date);
+        return CategoryService::ageInCompetitionYear($this->date_naissance, $competition);
     }
 
     public function isForfait(): bool
