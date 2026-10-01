@@ -54,3 +54,9 @@
 - [ ] Sauvegarde finale de la base (même commande que la veille, autre nom de
       fichier).
 - [ ] Ctrl+C dans le terminal du script pour tout arrêter.
+- [ ] **Données personnelles** : une fois les résultats publiés, anonymiser les
+      athlètes (noms, clubs, jour et mois de naissance ; résultats conservés) :
+      ```bash
+      php artisan fo:purger-donnees
+      ```
+      Ajouter `--supprimer` pour tout effacer à la place.
