@@ -192,8 +192,10 @@ uniquement :
 ⚠️ Ne jamais utiliser ces comptes en conditions réelles : créer de vrais
 comptes avec `php artisan fo:compte`, puis supprimer ou changer ceux de démo.
 
-L'inscription libre (`/register`) et la suppression de compte sont
-désactivées : c'est un outil fermé pour le staff du club.
+L'inscription libre, la suppression de compte et la réinitialisation du mot
+de passe par e-mail sont désactivées : c'est un outil fermé pour le staff du
+club. Un mot de passe oublié se réinitialise par un administrateur avec
+`php artisan fo:compte` ; chacun peut changer le sien dans « Mon compte ».
 
 ## Lancer l'application
 
