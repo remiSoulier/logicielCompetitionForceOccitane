@@ -28,10 +28,8 @@
             Se connecter
         </button>
 
-        @if (Route::has('password.request'))
-            <a href="{{ route('password.request') }}" class="mt-4 block text-center text-xs text-gray-500 hover:text-force-red">
-                Mot de passe oublié ?
-            </a>
-        @endif
+        <p class="mt-4 text-center text-xs text-gray-500">
+            Mot de passe oublié ? Demande à un administrateur du club de le réinitialiser.
+        </p>
     </form>
 </x-guest-layout>

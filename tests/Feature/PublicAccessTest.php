@@ -67,4 +67,14 @@ class PublicAccessTest extends TestCase
             ->assertJsonPath('groups.0.groupe.titre', 'Senior — Femmes -70 kg')
             ->assertJsonPath('groups.0.athletes.0.nom', 'Garcia');
     }
+
+    public function test_unused_account_pages_are_gone(): void
+    {
+        // Outil fermé : ni inscription, ni réinitialisation par e-mail, ni vérification d'e-mail.
+        foreach (['/register', '/forgot-password', '/reset-password/jeton', '/verify-email', '/confirm-password'] as $page) {
+            $this->get($page)->assertNotFound();
+        }
+
+        $this->get('/login')->assertOk()->assertSee('Demande à un administrateur');
+    }
 }
