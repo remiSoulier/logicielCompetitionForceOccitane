@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\DomainActionException;
 use App\Models\AgeCategory;
+use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\WeightCategory;
 use Carbon\Carbon;
@@ -119,5 +120,67 @@ class CategoryService
         }
 
         return $result;
+    }
+
+    /**
+     * Categories that bodyweight and birth date give for this athlete today.
+     */
+    public function detectFor(Athlete $athlete): array
+    {
+        return $this->tryDetectCategory(
+            (float) $athlete->poids,
+            $athlete->sexe,
+            Carbon::parse($athlete->date_naissance),
+            $athlete->competition,
+        );
+    }
+
+    /**
+     * Athletes whose AUTOMATIC category no longer matches their bodyweight or
+     * age (typically after a change of bounds). Categories chosen by hand are
+     * never reported. Each entry: athlete, and for each dimension that
+     * changes, [current category, new category] (the new one may be null when
+     * no category matches anymore).
+     */
+    public function outdatedAthletes(Competition $competition): Collection
+    {
+        return $competition->athletes()
+            ->with(['competition', 'weightCategory', 'ageCategory'])
+            ->orderBy('nom')
+            ->get()
+            ->map(function (Athlete $athlete) {
+                $detected = $this->detectFor($athlete);
+                $changes = [];
+
+                if (! $athlete->weight_category_manual && $athlete->weight_category_id !== $detected['weight_category']?->id) {
+                    $changes['weight'] = [$athlete->weightCategory, $detected['weight_category']];
+                }
+
+                if (! $athlete->age_category_manual && $athlete->age_category_id !== $detected['age_category']?->id) {
+                    $changes['age'] = [$athlete->ageCategory, $detected['age_category']];
+                }
+
+                return $changes ? ['athlete' => $athlete] + $changes : null;
+            })
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * Apply outdatedAthletes(): automatic categories are recomputed, manual
+     * ones are left alone. Returns the number of athletes updated.
+     */
+    public function recalculate(Competition $competition): int
+    {
+        $outdated = $this->outdatedAthletes($competition);
+
+        foreach ($outdated as $entry) {
+            $entry['athlete']->update(array_filter([
+                'weight_category_id' => isset($entry['weight']) ? $entry['weight'][1]?->id : false,
+                'age_category_id' => isset($entry['age']) ? $entry['age'][1]?->id : false,
+            ], fn ($value) => $value !== false));
+        }
+
+        return $outdated->count();
     }
 }

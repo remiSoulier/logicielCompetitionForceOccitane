@@ -16,7 +16,9 @@ class Athlete extends Model
     protected $fillable = [
         'competition_id',
         'weight_category_id',
+        'weight_category_manual',
         'age_category_id',
+        'age_category_manual',
         'bar_id',
         'passage_group_id',
         'nom',
@@ -33,6 +35,8 @@ class Athlete extends Model
     {
         return [
             'date_naissance' => 'date',
+            'weight_category_manual' => 'boolean',
+            'age_category_manual' => 'boolean',
             'poids' => 'decimal:2',
         ];
     }
