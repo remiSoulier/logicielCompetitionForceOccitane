@@ -16,10 +16,22 @@ class CompetitionSeeder extends Seeder
 {
     public function run(): void
     {
+        // Comptes de DÉMONSTRATION (développement local uniquement) : pour un
+        // vrai compte, utiliser `php artisan fo:compte` et un mot de passe fort.
         User::firstOrCreate(
             ['email' => 'admin@force-occitane.test'],
             [
                 'name' => 'Administrateur',
+                'role' => User::ROLE_ADMIN,
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]
+        );
+        User::firstOrCreate(
+            ['email' => 'regie@force-occitane.test'],
+            [
+                'name' => 'Régie',
+                'role' => User::ROLE_REGIE,
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
             ]
@@ -144,8 +156,8 @@ class CompetitionSeeder extends Seeder
             [$prenom, $nom] = array_pad(explode(' ', trim($data['nom_complet']), 2), 2, '');
             $sexe = $data['sexe'];
 
-            // Born on 1 January, so that the age at the competition equals the
-            // age reached in the year, which is what the division is based on.
+            // Only the birth year counts for the categories (age reached in
+            // the year); the source has no exact date, so 1 January is used.
             $birthDate = Carbon::create($competitionYear - $this->yearAge($data), 1, 1);
             $detected = $categoryService->tryDetectCategory((float) $data['poids'], $sexe, $birthDate, $competition);
 

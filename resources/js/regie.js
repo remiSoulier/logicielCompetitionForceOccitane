@@ -20,6 +20,7 @@ if (root) {
         idleCategory: document.getElementById('regie-idle-category'),
         idleCharge: document.getElementById('regie-idle-charge'),
         idleEmpty: document.getElementById('regie-idle-empty'),
+        idleWarning: document.getElementById('regie-idle-warning'),
         startBtn: document.getElementById('regie-start-btn'),
         active: document.getElementById('regie-active'),
         athleteName: document.getElementById('regie-athlete-name'),
@@ -94,6 +95,7 @@ if (root) {
                 setName(el.idleName, state.nextAthlete);
                 el.idleCategory.textContent = categoryLine(state.nextAthlete);
                 el.idleCharge.textContent = formatCharge(state.nextAthlete.charge);
+                el.idleWarning?.classList.toggle('hidden', !isUnranked(state.nextAthlete));
                 el.startBtn.disabled = false;
             } else {
                 el.idleEmpty.classList.remove('hidden');
@@ -101,6 +103,7 @@ if (root) {
                 setName(el.idleName, null);
                 el.idleCategory.textContent = '—';
                 el.idleCharge.textContent = '— kg';
+                el.idleWarning?.classList.add('hidden');
             }
         }
 
@@ -130,10 +133,24 @@ if (root) {
         }
     }
 
-    el.startBtn?.addEventListener('click', () => guarded(async () => {
-        await window.axios.post(urls.start, { athlete_id: state.nextAthlete.id });
-        await refresh();
-    }));
+    // Sans catégorie de poids ET d'âge, l'athlète ne peut pas être classé.
+    function isUnranked(athlete) {
+        return !athlete.category_label;
+    }
+
+    el.startBtn?.addEventListener('click', () => {
+        const athlete = state.nextAthlete;
+        if (isUnranked(athlete) && !window.confirm(
+            athlete.nom_complet + " n'a pas de catégorie complète : son résultat n'apparaîtra pas au classement.\n\nDémarrer quand même ?"
+        )) {
+            return;
+        }
+
+        guarded(async () => {
+            await window.axios.post(urls.start, { athlete_id: athlete.id });
+            await refresh();
+        });
+    });
 
     el.finishBtn?.addEventListener('click', () => {
         if (!window.confirm('Terminer le passage de ' + state.currentAthlete.nom_complet + ' ?')) {

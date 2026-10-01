@@ -12,6 +12,7 @@ use App\Services\PassageOrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -89,7 +90,7 @@ class OrdrePassageController extends Controller
         return back()->with('success', "Groupe « {$group->nom} » supprimé : ses athlètes sont de nouveau sans groupe.");
     }
 
-    public function moveGroup(PassageGroup $group, string $direction): RedirectResponse
+    public function moveGroup(Request $request, PassageGroup $group, string $direction): RedirectResponse|JsonResponse
     {
         $this->ensureCurrent($group->competition_id);
 
@@ -107,25 +108,42 @@ class OrdrePassageController extends Controller
             $groups->each(fn (PassageGroup $g, int $i) => $g->update(['ordre' => $i + 1]));
         });
 
-        return back();
+        return $request->expectsJson() ? response()->json(['success' => true]) : back();
     }
 
     /**
-     * Assign a ranking category to a group, moving it out of the group it
-     * was in. Athletes assigned individually keep their own group.
+     * Assign several ranking categories at once, from the "categories
+     * without a group" table. Rows left on "Choisir…" are ignored.
      */
-    public function assignCategory(Request $request, PassageGroup $group): RedirectResponse
+    public function assignCategories(Request $request): RedirectResponse
     {
-        $this->ensureCurrent($group->competition_id);
-        $data = $request->validate([
-            'bar_id' => ['required', 'integer', Rule::exists('bars', 'id')->where('competition_id', $group->competition_id)],
-            'weight_category_id' => ['required', 'integer', Rule::exists('weight_categories', 'id')->where('competition_id', $group->competition_id)],
-            'age_category_id' => ['required', 'integer', Rule::exists('age_categories', 'id')->where('competition_id', $group->competition_id)],
+        $competition = $this->currentCompetitionService->getOrFail();
+        $exists = fn (string $table) => Rule::exists($table, 'id')->where('competition_id', $competition->id);
+
+        $request->validate([
+            'assignments' => ['required', 'array'],
+            'assignments.*.passage_group_id' => ['nullable', 'integer', $exists('passage_groups')],
+            'assignments.*.bar_id' => ['required', 'integer', $exists('bars')],
+            'assignments.*.weight_category_id' => ['required', 'integer', $exists('weight_categories')],
+            'assignments.*.age_category_id' => ['required', 'integer', $exists('age_categories')],
         ]);
 
-        PassageGroupCategory::updateOrCreate($data, ['passage_group_id' => $group->id]);
+        $assignments = collect($request->input('assignments'))->filter(fn (array $row) => ! empty($row['passage_group_id']));
 
-        return back()->with('success', "Catégorie affectée au groupe « {$group->nom} ».");
+        if ($assignments->isEmpty()) {
+            return back()->with('error', 'Choisissez un groupe pour au moins une catégorie.');
+        }
+
+        DB::transaction(function () use ($assignments) {
+            foreach ($assignments as $row) {
+                PassageGroupCategory::updateOrCreate(
+                    Arr::only($row, ['bar_id', 'weight_category_id', 'age_category_id']),
+                    ['passage_group_id' => $row['passage_group_id']],
+                );
+            }
+        });
+
+        return back()->with('success', "{$assignments->count()} catégorie(s) affectée(s).");
     }
 
     public function unassignCategory(PassageGroupCategory $groupCategory): RedirectResponse
@@ -184,21 +202,37 @@ class OrdrePassageController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function up(Athlete $athlete): RedirectResponse
+    public function up(Request $request, Athlete $athlete): RedirectResponse|JsonResponse
     {
-        return $this->swapWithNeighbor($athlete, -1);
+        return $this->respond($request, $this->swapWithNeighbor($athlete, -1));
     }
 
-    public function down(Athlete $athlete): RedirectResponse
+    public function down(Request $request, Athlete $athlete): RedirectResponse|JsonResponse
     {
-        return $this->swapWithNeighbor($athlete, +1);
+        return $this->respond($request, $this->swapWithNeighbor($athlete, +1));
+    }
+
+    /**
+     * JSON for the background requests of the passage-order screen,
+     * a redirect otherwise.
+     */
+    private function respond(Request $request, ?string $error): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return $error
+                ? response()->json(['message' => $error], 422)
+                : response()->json(['success' => true]);
+        }
+
+        return $error ? back()->with('error', $error) : back();
     }
 
     /**
      * Swap with the previous / next athlete of the same group on the same
      * bar. The group is renumbered first so that swapping always works.
+     * Returns an error message, or null when done.
      */
-    private function swapWithNeighbor(Athlete $athlete, int $step): RedirectResponse
+    private function swapWithNeighbor(Athlete $athlete, int $step): ?string
     {
         $this->ensureCurrent($athlete->competition_id);
 
@@ -206,15 +240,20 @@ class OrdrePassageController extends Controller
             ->first(fn (array $entry) => $entry['athletes']->contains('id', $athlete->id));
 
         if (! $entry) {
-            return back();
+            return "Cet athlète ne fait pas partie de l'ordre de passage (forfait ?).";
         }
 
         $athletes = $entry['athletes'];
         $index = $athletes->search(fn (Athlete $a) => $a->id === $athlete->id);
         $neighbor = $athletes->get($index + $step);
 
-        if (! $neighbor || $neighbor->bar_id !== $athlete->bar_id) {
-            return back()->with('error', "L'ordre suit la barre : seul un athlète sur la même barre peut être échangé.");
+        // Already first / last of the group: nothing to do.
+        if (! $neighbor) {
+            return null;
+        }
+
+        if ($neighbor->bar_id !== $athlete->bar_id) {
+            return "L'ordre suit la barre : seul un athlète sur la même barre peut être échangé.";
         }
 
         DB::transaction(function () use ($athletes, $index, $step) {
@@ -226,7 +265,7 @@ class OrdrePassageController extends Controller
             }
         });
 
-        return back();
+        return null;
     }
 
     /**

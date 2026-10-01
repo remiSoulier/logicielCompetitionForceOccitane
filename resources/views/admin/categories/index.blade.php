@@ -118,12 +118,24 @@
                                         <input type="hidden" name="sexe" value="{{ $bar->sexe }}">
                                     </form>
                                     <td class="py-2">
-                                        <input form="bar-form-{{ $bar->id }}" name="charge" type="number" step="0.5" min="0"
-                                               value="{{ $bar->chargeFormatted() }}" class="w-24 border-gray-300 text-sm">
+                                        @if ($bar->competed_athletes_count > 0)
+                                            {{-- Charge verrouillée : des résultats ont été obtenus avec elle. --}}
+                                            <span class="inline-flex items-center gap-2">
+                                                <span class="font-semibold">{{ $bar->chargeFormatted() }} kg</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-[.1em] text-gray-500 border border-gray-300 px-1.5 py-0.5"
+                                                      title="{{ $bar->competed_athletes_count }} athlète(s) ont déjà passé avec cette charge">Verrouillée</span>
+                                            </span>
+                                        @else
+                                            <input form="bar-form-{{ $bar->id }}" name="charge" type="number" step="0.5" min="0"
+                                                   value="{{ $bar->chargeFormatted() }}" class="w-24 border-gray-300 text-sm"
+                                                   aria-label="Charge de la barre (kg)">
+                                        @endif
                                     </td>
                                     <td class="py-2 text-gray-600">{{ $bar->athletes_count }}</td>
                                     <td class="py-2 text-right space-x-2 whitespace-nowrap">
-                                        <button form="bar-form-{{ $bar->id }}" class="text-force-red hover:underline">Enregistrer</button>
+                                        @if ($bar->competed_athletes_count === 0)
+                                            <button form="bar-form-{{ $bar->id }}" class="text-force-red hover:underline">Enregistrer</button>
+                                        @endif
                                         @if ($bar->athletes_count === 0)
                                             <form action="{{ route('admin.categories.bars.destroy', $bar) }}" method="POST" class="inline"
                                                   onsubmit="return confirm('Supprimer la barre de {{ $bar->chargeFormatted() }} kg ?');">

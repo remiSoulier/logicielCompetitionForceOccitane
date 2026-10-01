@@ -147,7 +147,7 @@
                         </td>
                         {{-- Le poids réel et l'âge restent consultables au survol. --}}
                         <td class="px-3 py-2.5 whitespace-nowrap"
-                            title="{{ number_format((float) $athlete->poids, 2, ',', ' ') }} kg · {{ $athlete->ageAt($competition->date) }} ans">
+                            title="{{ number_format((float) $athlete->poids, 2, ',', ' ') }} kg · {{ $athlete->ageInCompetitionYear($competition) }} ans dans l'année">
                             @if ($athlete->weightCategory)
                                 <span class="font-semibold">{{ $athlete->weightCategory->nom }}</span>
                             @else

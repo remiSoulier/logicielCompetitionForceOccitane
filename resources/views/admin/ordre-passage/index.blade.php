@@ -33,7 +33,13 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- Un seul formulaire : on choisit le groupe de plusieurs catégories, puis on enregistre tout d'un coup. --}}
+            <form action="{{ route('admin.ordre-passage.categories.assign') }}" method="POST"
+                  x-data="{ count: 0, recount() { this.count = [...this.$el.querySelectorAll('select[data-group]')].filter((s) => s.value).length } }"
+                  @change="recount()"
+                  @reset="$nextTick(() => $el.querySelectorAll('select[data-group]').forEach((s) => s.dispatchEvent(new Event('change', { bubbles: true }))))">
+                @csrf
+                <div class="overflow-x-auto">
                 <table class="w-full text-sm min-w-[44rem]">
                     <thead class="text-left text-[11px] font-bold uppercase tracking-[.12em] text-gray-400 border-b border-gray-100">
                         <tr>
@@ -60,8 +66,8 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @foreach ($unassignedCategories as $category)
-                            <tr>
+                        @foreach ($unassignedCategories as $i => $category)
+                            <tr x-data="{ group: '' }" :class="group ? 'bg-force-gray/60' : ''">
                                 <td class="px-4 py-2">
                                     <span class="inline-block w-16 text-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] ring-1 ring-inset {{ $category['age_category']->badgeClasses() }}">{{ $category['age_category']->nom }}</span>
                                 </td>
@@ -74,28 +80,34 @@
                                 <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ $category['weight_category']->nom }}</td>
                                 <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $category['bar']->chargeFormatted() }} kg</td>
                                 <td class="px-4 py-2 text-right tabular-nums">{{ $category['count'] }}</td>
-                                <td class="px-4 py-2">
-                                    <form method="POST" class="flex items-center justify-end gap-2"
-                                          x-data="{ group: '' }"
-                                          :action="group ? '{{ url('admin/ordre-passage/groupes') }}/' + group + '/categories' : ''">
-                                        @csrf
-                                        <input type="hidden" name="bar_id" value="{{ $category['bar']->id }}">
-                                        <input type="hidden" name="weight_category_id" value="{{ $category['weight_category']->id }}">
-                                        <input type="hidden" name="age_category_id" value="{{ $category['age_category']->id }}">
-                                        <select x-model="group" class="border-gray-300 text-sm py-1" aria-label="Groupe pour {{ $category['label'] }}">
-                                            <option value="">Choisir…</option>
-                                            @foreach ($groups as $group)
-                                                <option value="{{ $group->id }}">{{ $group->nom }}</option>
-                                            @endforeach
-                                        </select>
-                                        <button :disabled="! group" class="text-force-red font-semibold hover:underline disabled:opacity-30 disabled:no-underline">OK</button>
-                                    </form>
+                                <td class="px-4 py-2 text-right">
+                                    <input type="hidden" name="assignments[{{ $i }}][bar_id]" value="{{ $category['bar']->id }}">
+                                    <input type="hidden" name="assignments[{{ $i }}][weight_category_id]" value="{{ $category['weight_category']->id }}">
+                                    <input type="hidden" name="assignments[{{ $i }}][age_category_id]" value="{{ $category['age_category']->id }}">
+                                    <select name="assignments[{{ $i }}][passage_group_id]" x-model="group" data-group
+                                            class="border-gray-300 text-sm py-1" :class="group ? 'border-force-black font-semibold' : ''"
+                                            aria-label="Groupe pour {{ $category['label'] }}">
+                                        <option value="">Choisir…</option>
+                                        @foreach ($groups as $group)
+                                            <option value="{{ $group->id }}">{{ $group->nom }}</option>
+                                        @endforeach
+                                    </select>
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
-            </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 px-4 py-3 border-t border-gray-100">
+                    <span class="text-sm text-gray-500" x-text="count ? count + ' catégorie(s) à affecter' : 'Choisissez un groupe sur une ou plusieurs lignes'"></span>
+                    <button type="reset" x-show="count" x-cloak class="text-sm text-gray-500 hover:text-force-black px-2 py-2">Effacer</button>
+                    <button :disabled="! count"
+                            class="font-bold bg-force-red text-white text-sm uppercase tracking-[.08em] px-4 py-2 hover:bg-force-red-dark disabled:opacity-40 disabled:cursor-not-allowed">
+                        Enregistrer les affectations
+                    </button>
+                </div>
+            </form>
         </div>
     @endif
 
@@ -112,11 +124,11 @@
             @php $group = $entry['group']; @endphp
             @continue(! $group && $entry['athletes']->isEmpty())
 
-            <section class="bg-white shadow-sm">
+            <section class="bg-white shadow-sm" @if ($group) data-group-section data-group-id="{{ $group->id }}" @endif>
                 {{-- En-tête du groupe --}}
                 <div class="{{ $group ? 'bg-force-charcoal' : 'bg-gray-500' }} text-white px-4 py-3 flex flex-wrap items-center gap-3">
                     @if ($group)
-                        <span class="fo-rank fo-rank-podium text-base">{{ $loop->iteration }}</span>
+                        <span class="fo-rank fo-rank-podium text-base" data-group-rank>{{ $loop->iteration }}</span>
                         <form action="{{ route('admin.ordre-passage.groups.update', $group) }}" method="POST" class="flex items-center gap-2">
                             @csrf @method('PUT')
                             <input name="nom" value="{{ $group->nom }}" aria-label="Nom du groupe"
@@ -131,7 +143,8 @@
                     @if ($group)
                         <div class="ml-auto flex items-center gap-1">
                             @foreach (['up' => '↑', 'down' => '↓'] as $direction => $arrow)
-                                <form action="{{ route('admin.ordre-passage.groups.move', [$group, $direction]) }}" method="POST">
+                                <form action="{{ route('admin.ordre-passage.groups.move', [$group, $direction]) }}" method="POST"
+                                      data-ajax-move="group" data-direction="{{ $direction }}">
                                     @csrf
                                     <button class="px-2 py-1 bg-white/10 hover:bg-white/20" aria-label="{{ $direction === 'up' ? 'Monter' : 'Descendre' }} le groupe">{{ $arrow }}</button>
                                 </form>
@@ -199,7 +212,7 @@
                                 @endphp
                                 <tr draggable="true" data-id="{{ $athlete->id }}" data-bar="{{ $athlete->bar_id }}"
                                     class="cursor-move bg-white {{ $athlete->statut === 'termine' ? 'text-gray-400' : '' }}">
-                                    <td class="px-3 py-2 font-bold">{{ $position }}</td>
+                                    <td class="px-3 py-2 font-bold" data-position>{{ $position }}</td>
                                     <td class="px-3 py-2">
                                         <span class="font-medium">{{ $athlete->nomComplet() }}</span>
                                         @if ($athlete->statut !== 'a_venir')
@@ -227,7 +240,8 @@
                                     </td>
                                     <td class="px-3 py-2 text-right whitespace-nowrap">
                                         @foreach (['up' => '↑', 'down' => '↓'] as $direction => $arrow)
-                                            <form action="{{ route('admin.ordre-passage.'.$direction, $athlete) }}" method="POST" class="inline">
+                                            <form action="{{ route('admin.ordre-passage.'.$direction, $athlete) }}" method="POST" class="inline"
+                                                  data-ajax-move="athlete" data-direction="{{ $direction }}">
                                                 @csrf
                                                 <button class="px-2 py-1 bg-gray-100 hover:bg-gray-200" aria-label="{{ $direction === 'up' ? 'Avancer' : 'Reculer' }} {{ $athlete->nomComplet() }}">{{ $arrow }}</button>
                                             </form>
@@ -243,39 +257,131 @@
         @endforeach
     </div>
 
+    {{-- Confirmation discrète des changements d'ordre enregistrés sans recharger la page --}}
+    <div id="order-status" role="status" aria-live="polite"
+         class="hidden fixed bottom-4 right-4 z-50 px-4 py-2 text-sm font-semibold shadow-lg"></div>
+
     <script>
-        // Glisser-déposer à l'intérieur d'un groupe, entre athlètes de la même barre.
-        document.querySelectorAll('[data-sortable]').forEach((body) => {
-            let dragged = null;
+        (() => {
+            const csrf = document.querySelector('meta[name="csrf-token"]').content;
+            const status = document.getElementById('order-status');
+            let statusTimer = null;
+            let busy = false;
 
-            body.addEventListener('dragstart', (e) => {
-                dragged = e.target.closest('tr[data-id]');
-                e.dataTransfer.effectAllowed = 'move';
-            });
+            const notify = (message, isError = false) => {
+                status.textContent = message;
+                status.className = 'fixed bottom-4 right-4 z-50 px-4 py-2 text-sm font-semibold shadow-lg '
+                    + (isError ? 'bg-force-red text-white' : 'bg-force-black text-white');
+                clearTimeout(statusTimer);
+                statusTimer = setTimeout(() => status.classList.add('hidden'), isError ? 5000 : 1800);
+            };
 
-            body.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                const target = e.target.closest('tr[data-id]');
-                if (!dragged || !target || target === dragged || target.dataset.bar !== dragged.dataset.bar) return;
-                const rect = target.getBoundingClientRect();
-                const before = (e.clientY - rect.top) / rect.height < 0.5;
-                body.insertBefore(dragged, before ? target : target.nextSibling);
-            });
-
-            body.addEventListener('drop', (e) => {
-                e.preventDefault();
-                if (!dragged) return;
-                dragged = null;
-
-                fetch('{{ route('admin.ordre-passage.reorder') }}', {
+            const post = async (url, body = null) => {
+                const response = await fetch(url, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                        ...(body ? {'Content-Type': 'application/json'} : {}),
                     },
-                    body: JSON.stringify({athlete_ids: Array.from(body.querySelectorAll('tr[data-id]')).map((tr) => tr.dataset.id)}),
-                }).then(() => window.location.reload());
+                    body: body ? JSON.stringify(body) : null,
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.message || "L'ordre n'a pas pu être enregistré.");
+                return data;
+            };
+
+            // Numéros des groupes et positions « # » recalculés depuis l'ordre affiché.
+            const renumber = () => {
+                document.querySelectorAll('[data-group-rank]').forEach((el, i) => { el.textContent = i + 1; });
+                document.querySelectorAll('tr[data-id] [data-position]').forEach((el, i) => { el.textContent = i + 1; });
+            };
+
+            // Voisin d'une ligne athlète dans son groupe (en sautant les séparateurs de barre).
+            const neighborRow = (row, direction) => {
+                let el = direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+                while (el && !el.dataset.id) el = direction === 'up' ? el.previousElementSibling : el.nextElementSibling;
+                return el;
+            };
+
+            // Flèches ↑ ↓ des groupes et des athlètes : enregistrées en arrière-plan.
+            document.addEventListener('submit', async (e) => {
+                const form = e.target.closest('form[data-ajax-move]');
+                if (!form) return;
+                e.preventDefault();
+                if (busy) return;
+
+                const direction = form.dataset.direction;
+                const button = form.querySelector('button');
+                const item = form.dataset.ajaxMove === 'group' ? form.closest('section') : form.closest('tr');
+                let other;
+
+                if (form.dataset.ajaxMove === 'group') {
+                    const groups = [...document.querySelectorAll('section[data-group-section]')];
+                    other = groups[groups.indexOf(item) + (direction === 'up' ? -1 : 1)];
+                } else {
+                    other = neighborRow(item, direction);
+                    if (other && other.dataset.bar !== item.dataset.bar) {
+                        notify("L'ordre suit la barre : seul un athlète sur la même barre peut être échangé.", true);
+                        return;
+                    }
+                }
+
+                if (!other) return;
+
+                busy = true;
+                try {
+                    await post(form.action);
+                    if (direction === 'up') other.before(item); else other.after(item);
+                    renumber();
+                    button.focus();
+                    notify('Ordre enregistré');
+                } catch (error) {
+                    notify(error.message, true);
+                } finally {
+                    busy = false;
+                }
             });
-        });
+
+            // Glisser-déposer à l'intérieur d'un groupe, entre athlètes de la même barre.
+            document.querySelectorAll('[data-sortable]').forEach((body) => {
+                let dragged = null;
+                let initialOrder = null;
+
+                body.addEventListener('dragstart', (e) => {
+                    dragged = e.target.closest('tr[data-id]');
+                    initialOrder = [...body.children];
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+
+                body.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    const target = e.target.closest('tr[data-id]');
+                    if (!dragged || !target || target === dragged || target.dataset.bar !== dragged.dataset.bar) return;
+                    const rect = target.getBoundingClientRect();
+                    const before = (e.clientY - rect.top) / rect.height < 0.5;
+                    body.insertBefore(dragged, before ? target : target.nextSibling);
+                });
+
+                body.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    if (!dragged) return;
+                    dragged = null;
+                    renumber();
+
+                    try {
+                        await post('{{ route('admin.ordre-passage.reorder') }}', {
+                            athlete_ids: [...body.querySelectorAll('tr[data-id]')].map((tr) => tr.dataset.id),
+                        });
+                        notify('Ordre enregistré');
+                    } catch (error) {
+                        // Retour à l'ordre d'origine si le serveur refuse.
+                        initialOrder.forEach((row) => body.appendChild(row));
+                        renumber();
+                        notify(error.message, true);
+                    }
+                });
+            });
+        })();
     </script>
 </x-admin-layout>

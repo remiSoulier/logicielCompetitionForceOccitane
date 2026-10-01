@@ -20,6 +20,12 @@
                 <div class="fo-kicker !text-force-red">Prochain athlète</div>
                 <div id="regie-idle-name" class="font-display text-5xl sm:text-6xl mt-3">—</div>
                 <div id="regie-idle-category" class="fo-kicker !text-force-black mt-3">—</div>
+                {{-- Athlète sans catégorie complète : son résultat ne sera pas classé. --}}
+                <p id="regie-idle-warning" role="alert"
+                   class="hidden mt-5 mx-auto max-w-md bg-white border-l-4 border-force-red text-force-red-dark text-sm font-semibold px-4 py-3 text-left">
+                    Catégorie de poids ou d'âge manquante : le résultat de cet athlète n'apparaîtra pas au classement.
+                    Faites corriger sa fiche par la table de marque avant de démarrer.
+                </p>
                 <div class="mt-8 flex items-center justify-center gap-4">
                     <div class="fo-band text-sm"><span class="font-bold uppercase tracking-[.2em]">Charge à préparer</span></div>
                     <div id="regie-idle-charge" class="font-display text-6xl">— kg</div>
