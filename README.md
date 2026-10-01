@@ -260,6 +260,24 @@ deux passages simultanément, +1/-1, impossibilité de compteur négatif, fin de
 passage, exclusion des forfaits de l'ordre de passage, classement et égalités,
 permissions de la régie, accès public de `/live` et `/classement`.
 
+### Tests navigateur (Laravel Dusk)
+
+Un vrai Chrome clique dans les écrans qui reposent sur JavaScript : comptage
+de la régie (boutons et barre d'espace), déplacement d'un groupe dans l'ordre
+de passage sans rechargement, barres du formulaire athlète filtrées par sexe.
+
+```bash
+./scripts/tests-navigateur.sh
+```
+
+Le script lance son propre serveur (port 8127) sur une base SQLite dédiée,
+`database/dusk.sqlite` : la base MAMP n'est jamais touchée, et les tests
+s'arrêtent d'eux-mêmes s'ils visent une autre base. Ne pas utiliser
+`php artisan dusk`, qui s'appuie sur `.env`. Après une mise à jour de Chrome :
+`php artisan dusk:chrome-driver --detect`.
+
+Couverture de code (PCOV) : `./scripts/couverture.sh`, voir `docs/couverture.md`.
+
 ## Modèle de données
 
 - `competitions` — une compétition (nom, date, lieu, statut, athlète en cours).
