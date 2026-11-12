@@ -15,6 +15,7 @@ Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
 - [Le jour J en bref](#le-jour-j-en-bref)
 - [Fonctionnement](#fonctionnement)
 - [Interfaces](#interfaces)
+- [Charte graphique](#charte-graphique)
 - [Temps réel et fiabilité](#temps-réel-et-fiabilité)
 - [Déploiement (Docker)](#déploiement-docker)
 - [Développement](#développement)
@@ -98,6 +99,83 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 | Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités, athlète suivant et alerte « Changement de charge » |
 | Classement | `/classement` | Résultats par barre et catégorie, filtres |
 | Classement en ligne | page Vercel | Le même classement pour le public, sur téléphone, mis à jour par le serveur ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
+
+## Charte graphique
+
+Toutes les pages suivent la charte du club Force Occitane : **noir, blanc,
+rouge**. Le rendu doit être sportif, puissant, sobre et premium, jamais
+« affiche amateur », « template » ou « gaming ».
+
+### Couleurs
+
+| Couleur | Hex | Nom Tailwind | Usage |
+|---|---|---|---|
+| Rouge | `#D71920` | `force-red` | Accent : NOM de l'athlète, chiffres clés, bandeaux, podium |
+| Rouge foncé | `#9E1117` | `force-red-dark` | Dégradés des bandeaux, survol des boutons rouges |
+| Noir | `#0A0A0A` | `force-black` | Titres, texte principal, blocs de statut |
+| Anthracite | `#1C1C1C` | `force-charcoal` | Fonds sombres : bandeau « Prochain », en-têtes de groupes |
+| Gris clair | `#E8E8E8` | `force-gray` | Fond « papier » des pages |
+| Blanc | `#FFFFFF` | `white` | Cartes, texte sur fond sombre ou rouge |
+
+Équilibre visé : environ **60 % de gris clair et de blanc, 25 % de noir, 15 %
+de rouge au maximum**. Le rouge est un accent, jamais un fond de page.
+
+### Typographies (deux au maximum)
+
+- **Anton** pour les titres et les chiffres : capitales, condensé, épais.
+  Italique simulée (inclinaison de −8°) pour le NOM et les titres d'annonce.
+  Classe Tailwind : `font-display`.
+- **Montserrat** pour tout le reste. Les sous-titres sont en capitales avec un
+  large interlettrage. Classe : `font-sans`, la police par défaut.
+- Les deux polices sont **servies par l'application** (paquets Fontsource) :
+  l'affichage reste correct sans internet dans la salle.
+
+**Hiérarchie** : le prénom en noir, le **NOM en rouge et plus grand**. Les
+chiffres de performance sont très gros, avec une unité « KG » plus petite.
+
+### Éléments graphiques
+
+Ces composants sont prêts à l'emploi, définis dans `resources/css/app.css` :
+
+| Classe | Élément |
+|---|---|
+| `fo-paper` | Fond « papier » gris clair à fines diagonales |
+| `fo-kicker` | Petit titre en Montserrat gras, en capitales, très espacé |
+| `fo-skew` | Italique simulée (NOM, titres d'annonce) |
+| `fo-band`, `fo-band-black` | Bandeau incliné rouge (dégradé) ou noir, texte redressé |
+| `fo-rank`, `fo-rank-podium` | Carré de rang : noir, ou rouge pour le podium |
+| `fo-corner` | Coin rouge coupé, **un seul par écran** au maximum |
+
+Les angles sont francs (arrondis de 2 à 4 px au plus).
+
+### Logo
+
+- Toujours présent, jamais déformé, recoloré, rogné ni recouvert.
+- Il est placé sur fond clair (silhouette noire) : c'est pourquoi l'en-tête de
+  l'administration est blanc, souligné de rouge.
+- Il garde un espace libre autour de lui.
+
+### Couleurs fonctionnelles (hors charte, pour la lisibilité)
+
+- **Disques** de l'écran chargeurs : les couleurs IPF (rouge 25, bleu 20,
+  jaune 15, vert 10, blanc 5 kg, noir 2,5, chrome 1,25), indispensables aux
+  chargeurs.
+- **Pastille du sexe** : rose pour les femmes, bleu pour les hommes.
+- **Badges des catégories d'âge** : couleurs pastel dans les listes de
+  l'administration.
+
+Ces couleurs restent petites et ne servent qu'à repérer une information.
+
+### À éviter
+
+Trophées, médailles dessinées, éclairs, flammes, néon, 3D appuyée,
+pictogrammes décoratifs, accumulation de formes rouges, textures fortes. Le
+vide fait partie du design : on ne remplit pas un espace pour éviter qu'il
+soit vide.
+
+Les couleurs sont définies dans `tailwind.config.js` et les composants dans
+`resources/css/app.css`. La page publique du classement en ligne reprend les
+mêmes couleurs et les mêmes polices.
 
 ## Temps réel et fiabilité
 
