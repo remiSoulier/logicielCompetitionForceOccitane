@@ -6,8 +6,9 @@ const emptyEl = document.getElementById('classement-empty');
 const filterWeight = document.getElementById('filter-weight');
 const filterAge = document.getElementById('filter-age');
 const filterBar = document.getElementById('filter-bar');
+const filterSexe = document.getElementById('filter-sexe');
 
-if (root && groupsEl && filterWeight && filterAge && filterBar) {
+if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
     const competitionId = root.dataset.competitionId;
     const rankingUrl = root.dataset.rankingUrl;
 
@@ -18,6 +19,7 @@ if (root && groupsEl && filterWeight && filterAge && filterBar) {
         if (filterWeight.value) params.set('weight_category_id', filterWeight.value);
         if (filterAge.value) params.set('age_category_id', filterAge.value);
         if (filterBar.value) params.set('bar_id', filterBar.value);
+        if (filterSexe.value) params.set('sexe', filterSexe.value);
         return params;
     };
 
@@ -50,10 +52,10 @@ if (root && groupsEl && filterWeight && filterAge && filterBar) {
         `).join('');
 
         return `
-            <section class="bg-white shadow-sm overflow-hidden">
-                <div class="bg-force-charcoal text-white pl-4 flex items-stretch justify-between gap-4">
-                    <h2 class="font-display text-xl py-3">${escapeHtml(group.groupe.titre)}</h2>
-                    <div class="fo-band self-center mr-3 text-sm"><span class="font-bold uppercase tracking-[.15em]">Barre ${group.groupe.charge} KG</span></div>
+            <article class="bg-white shadow-sm overflow-hidden">
+                <div class="bg-force-charcoal text-white px-4 flex items-center justify-between gap-4">
+                    <h4 class="font-display text-xl py-2.5">${escapeHtml(group.groupe.categorie)}</h4>
+                    <span class="text-[11px] font-bold uppercase tracking-[.12em] text-gray-300">${group.athletes.length} athlète${group.athletes.length > 1 ? 's' : ''}</span>
                 </div>
                 <table class="w-full text-sm table-fixed">
                     <colgroup>
@@ -70,8 +72,37 @@ if (root && groupsEl && filterWeight && filterAge && filterBar) {
                     </thead>
                     <tbody>${rows}</tbody>
                 </table>
-            </section>
+            </article>
         `;
+    };
+
+    // Femmes puis Hommes (déjà triés par l'API), puis une sous-partie par barre.
+    const renderBySexeAndBar = (groups) => {
+        const sexes = { F: 'Femmes', M: 'Hommes' };
+
+        return Object.entries(sexes).map(([sexe, label]) => {
+            const ofSexe = groups.filter((group) => group.groupe.sexe === sexe);
+            if (ofSexe.length === 0) return '';
+
+            const charges = [...new Set(ofSexe.map((group) => group.groupe.charge))];
+            const bars = charges.map((charge) => {
+                const ofBar = ofSexe.filter((group) => group.groupe.charge === charge);
+                return `
+                    <div class="space-y-4">
+                        <h3 class="flex items-center gap-3">
+                            <span class="fo-band text-sm"><span class="font-bold uppercase tracking-[.15em]">Barre ${charge} kg</span></span>
+                            <span class="h-px flex-1 bg-gray-300"></span>
+                        </h3>
+                        ${ofBar.map(renderGroup).join('')}
+                    </div>`;
+            }).join('');
+
+            return `
+                <section aria-label="${label}" class="space-y-6">
+                    <h2 class="font-display text-5xl ${sexe === 'F' ? '' : 'pt-6'}">${label}</h2>
+                    ${bars}
+                </section>`;
+        }).join('');
     };
 
     const refresh = async () => {
@@ -85,10 +116,10 @@ if (root && groupsEl && filterWeight && filterAge && filterBar) {
         }
 
         emptyEl.classList.add('hidden');
-        groupsEl.innerHTML = data.groups.map(renderGroup).join('');
+        groupsEl.innerHTML = renderBySexeAndBar(data.groups);
     };
 
-    [filterWeight, filterAge, filterBar].forEach((select) => select.addEventListener('change', refresh));
+    [filterWeight, filterAge, filterBar, filterSexe].forEach((select) => select.addEventListener('change', refresh));
 
     if (window.Echo && competitionId) {
         window.Echo.channel(`competition.${competitionId}`)

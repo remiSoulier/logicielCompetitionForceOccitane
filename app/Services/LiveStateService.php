@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Models\Athlete;
 use App\Models\Competition;
+use App\Models\Passage;
 
 class LiveStateService
 {
-    public function __construct(private CompetitionService $competitionService)
-    {
-    }
+    public function __construct(
+        private CompetitionService $competitionService,
+        private PlateLoadingService $plateLoadingService,
+        private PauseService $pauseService,
+    ) {}
 
     /**
      * Build the full "current state of the world" payload. Used both by the
@@ -20,7 +23,9 @@ class LiveStateService
     {
         $currentAthlete = $this->competitionService->getCurrentAthlete($competition);
         $currentPassage = $currentAthlete?->currentPassage();
-        $nextAthlete = $this->competitionService->getNextAthlete($competition);
+        // The loaders prepare the bar for the next athlete while the one
+        // after is shown at the bottom of their screen.
+        [$nextAthlete, $followingAthlete] = $this->competitionService->getUpcomingAthletes($competition, 2)->pad(2, null)->all();
         $previousAthlete = $this->competitionService->getPreviousAthlete($competition);
 
         return [
@@ -28,7 +33,13 @@ class LiveStateService
             'currentAthlete' => $this->serializeAthlete($currentAthlete),
             'currentPassage' => $currentPassage ? $this->serializePassage($currentPassage) : null,
             'nextAthlete' => $this->serializeAthlete($nextAthlete),
+            'followingAthlete' => $this->serializeAthlete($followingAthlete),
             'previousAthlete' => $this->serializeAthlete($previousAthlete),
+            'previousPassage' => ($previous = $previousAthlete?->currentPassage()) ? $this->serializePassage($previous) : null,
+            // Group of the next athlete, announced during a break.
+            'prochainGroupe' => $competition->hasPause() ? $this->pauseService->nextGroupName($competition) : null,
+            // Screens count down from the end time: they correct their own clock with this one.
+            'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
         ];
     }
 
@@ -40,6 +51,7 @@ class LiveStateService
             'date' => $competition->date?->toDateString(),
             'lieu' => $competition->lieu,
             'statut' => $competition->statut,
+            'pause' => $competition->pauseState(),
         ];
     }
 
@@ -49,7 +61,7 @@ class LiveStateService
             return null;
         }
 
-        $athlete->loadMissing('weightCategory', 'ageCategory', 'bar');
+        $athlete->loadMissing('weightCategory', 'ageCategory', 'bar', 'competition');
 
         return [
             'id' => $athlete->id,
@@ -62,10 +74,14 @@ class LiveStateService
             'age_category' => $athlete->ageCategory?->nom,
             'charge' => $athlete->bar ? (float) $athlete->bar->charge : null,
             'category_label' => $athlete->categoryLabel(),
+            'hauteur_rack' => $athlete->hauteur_rack,
+            'hauteur_securites' => $athlete->hauteur_securites,
+            // Plates per side, for the loaders.
+            'chargement' => $athlete->bar ? $this->plateLoadingService->perSide((float) $athlete->bar->charge, $athlete->competition) : null,
         ];
     }
 
-    public function serializePassage(\App\Models\Passage $passage): array
+    public function serializePassage(Passage $passage): array
     {
         return [
             'id' => $passage->id,

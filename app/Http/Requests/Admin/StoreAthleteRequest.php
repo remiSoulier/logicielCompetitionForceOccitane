@@ -22,8 +22,12 @@ class StoreAthleteRequest extends FormRequest
             'nom' => ['required', 'string', 'max:255'],
             'sexe' => ['required', 'in:M,F'],
             'date_naissance' => ['required', 'date'],
-            'poids' => ['required', 'numeric', 'min:0'],
+            // Measured at the weigh-in: may be unknown at registration.
+            'poids' => ['nullable', 'numeric', 'min:0'],
             'club' => ['nullable', 'string', 'max:255'],
+            // Bench settings given at the weigh-in (hole numbers).
+            'hauteur_rack' => ['nullable', 'string', 'max:10'],
+            'hauteur_securites' => ['nullable', 'string', 'max:10'],
             // Empty = automatic detection from bodyweight / birth date.
             'weight_category_id' => [
                 'nullable', 'integer',

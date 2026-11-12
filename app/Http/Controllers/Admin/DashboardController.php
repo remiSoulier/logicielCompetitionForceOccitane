@@ -12,8 +12,7 @@ class DashboardController extends Controller
     public function __construct(
         private CurrentCompetitionService $currentCompetitionService,
         private CompetitionService $competitionService,
-    ) {
-    }
+    ) {}
 
     public function index(): View
     {

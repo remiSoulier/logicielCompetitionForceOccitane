@@ -6,10 +6,13 @@ use App\Events\CompetitionUpdated;
 use App\Exceptions\DomainActionException;
 use App\Models\Athlete;
 use App\Models\Competition;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class CompetitionService
 {
+    public function __construct(private PassageOrderService $passageOrderService) {}
+
     public function start(Competition $competition): Competition
     {
         if (! $competition->isEnPreparation()) {
@@ -54,15 +57,24 @@ class CompetitionService
     }
 
     /**
-     * Determine the next athlete to compete: lowest ordre_passage among
-     * athletes still "a_venir", excluding forfaits and the current athlete.
+     * Determine the next athlete to compete: the first athlete still
+     * "a_venir" in the passage order (groups, then bar, then manual order),
+     * excluding forfaits and the current athlete.
      */
     public function getNextAthlete(Competition $competition): ?Athlete
     {
-        return $competition->athletes()
-            ->where('statut', 'a_venir')
-            ->orderBy('ordre_passage')
-            ->first();
+        return $this->getUpcomingAthletes($competition, 1)->first();
+    }
+
+    /**
+     * The next athletes still to lift, in passage order.
+     */
+    public function getUpcomingAthletes(Competition $competition, int $count): Collection
+    {
+        return $this->passageOrderService->orderedAthletes($competition)
+            ->filter(fn (Athlete $athlete) => $athlete->statut === 'a_venir')
+            ->take($count)
+            ->values();
     }
 
     public function getPreviousAthlete(Competition $competition): ?Athlete
