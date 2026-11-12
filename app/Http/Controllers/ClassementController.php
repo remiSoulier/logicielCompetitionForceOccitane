@@ -7,9 +7,7 @@ use Illuminate\View\View;
 
 class ClassementController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function show(): View
     {
@@ -17,7 +15,7 @@ class ClassementController extends Controller
 
         return view('classement.index', [
             'competition' => $competition,
-            'weightCategories' => $competition?->weightCategories()->orderBy('ordre')->get() ?? collect(),
+            'weightCategories' => $competition?->weightCategories()->ordered()->get() ?? collect(),
             'ageCategories' => $competition?->ageCategories()->orderBy('ordre')->get() ?? collect(),
             'bars' => $competition?->bars()->ordered()->get() ?? collect(),
         ]);

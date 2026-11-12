@@ -14,9 +14,7 @@ use Illuminate\Validation\Rule;
 
 class BarController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function store(StoreBarRequest $request): RedirectResponse
     {
@@ -38,6 +36,12 @@ class BarController extends Controller
         // no longer offered to them.
         if ($data['sexe'] !== $bar->sexe && $bar->athletes()->exists()) {
             return back()->with('error', 'Des athlètes ont choisi cette barre : son sexe ne peut plus être modifié.');
+        }
+
+        // A result was achieved with this charge: changing it would rewrite
+        // the result and the ranking.
+        if ((float) $data['charge'] !== (float) $bar->charge && ($competed = $bar->competedAthletes()->count())) {
+            return back()->with('error', "La barre de {$bar->chargeFormatted()} kg est verrouillée : {$competed} athlète(s) ont déjà passé ou sont en cours de passage avec cette charge.");
         }
 
         $bar->update($data);
@@ -65,7 +69,7 @@ class BarController extends Controller
             'transfer_to.exists' => 'Choisissez une autre barre du même sexe.',
         ]);
 
-        $competed = $bar->athletes()->whereIn('statut', ['en_cours', 'termine'])->count();
+        $competed = $bar->competedAthletes()->count();
 
         if ($competed > 0) {
             return back()->with('error', "Impossible de supprimer cette barre : {$competed} athlète(s) ont déjà passé ou sont en cours de passage avec.");

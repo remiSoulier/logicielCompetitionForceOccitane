@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Athlete;
 use App\Models\Competition;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -51,11 +52,11 @@ class PublicAccessTest extends TestCase
 
     public function test_the_ranking_api_groups_by_bar_and_category(): void
     {
-        $competition = \App\Models\Competition::factory()->create(['statut' => 'en_cours']);
+        $competition = Competition::factory()->create(['statut' => 'en_cours']);
         $weight = $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '-70 kg', 'ordre' => 0]);
         $age = $competition->ageCategories()->create(['nom' => 'Senior', 'ordre' => 0]);
         $bar = $competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
-        \App\Models\Athlete::factory()->create([
+        Athlete::factory()->create([
             'competition_id' => $competition->id, 'sexe' => 'F', 'prenom' => 'Léa', 'nom' => 'Garcia',
             'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'bar_id' => $bar->id,
         ]);
@@ -64,7 +65,17 @@ class PublicAccessTest extends TestCase
             ->assertOk()
             ->assertJsonPath('groups.0.groupe.charge', 50)
             ->assertJsonPath('groups.0.groupe.sexe', 'F')
-            ->assertJsonPath('groups.0.groupe.titre', 'Senior — -70 kg (F)')
+            ->assertJsonPath('groups.0.groupe.titre', 'Senior — Femmes -70 kg')
             ->assertJsonPath('groups.0.athletes.0.nom', 'Garcia');
+    }
+
+    public function test_unused_account_pages_are_gone(): void
+    {
+        // Outil fermé : ni inscription, ni réinitialisation par e-mail, ni vérification d'e-mail.
+        foreach (['/register', '/forgot-password', '/reset-password/jeton', '/verify-email', '/confirm-password'] as $page) {
+            $this->get($page)->assertNotFound();
+        }
+
+        $this->get('/login')->assertOk()->assertSee('Demande à un administrateur');
     }
 }

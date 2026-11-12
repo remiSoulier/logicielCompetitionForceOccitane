@@ -11,9 +11,7 @@ use Illuminate\Http\RedirectResponse;
 
 class AgeCategoryController extends Controller
 {
-    public function __construct(private CurrentCompetitionService $currentCompetitionService)
-    {
-    }
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function store(StoreAgeCategoryRequest $request): RedirectResponse
     {

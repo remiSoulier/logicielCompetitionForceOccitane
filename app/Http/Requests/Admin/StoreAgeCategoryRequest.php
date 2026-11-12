@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAgeCategoryRequest extends FormRequest
 {
@@ -13,10 +14,12 @@ class StoreAgeCategoryRequest extends FormRequest
 
     public function rules(): array
     {
+        // The maximum is compared to the minimum only when there is one: the
+        // lightest / youngest category has no lower bound.
         return [
             'nom' => ['required', 'string', 'max:255'],
             'age_min' => ['nullable', 'integer', 'min:0'],
-            'age_max' => ['nullable', 'integer', 'min:0', 'gte:age_min'],
+            'age_max' => ['nullable', 'integer', 'min:0', Rule::when($this->filled('age_min'), 'gte:age_min')],
             'ordre' => ['nullable', 'integer', 'min:0'],
         ];
     }

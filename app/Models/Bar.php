@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\BarFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Bar extends Model
 {
-    /** @use HasFactory<\Database\Factories\BarFactory> */
+    /** @use HasFactory<BarFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -32,12 +33,13 @@ class Bar extends Model
     }
 
     /**
-     * Men first, then by charge. Written explicitly because MySQL sorts an
-     * enum column by declaration order while SQLite sorts it as text.
+     * Women first (as on the competition poster), then by charge. Written
+     * explicitly because MySQL sorts an enum column by declaration order
+     * while SQLite sorts it as text.
      */
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderByRaw("CASE WHEN sexe = 'M' THEN 0 ELSE 1 END")->orderBy('charge');
+        return $query->orderByRaw("CASE WHEN sexe = 'F' THEN 0 ELSE 1 END")->orderBy('charge');
     }
 
     public function competition(): BelongsTo
@@ -48,6 +50,15 @@ class Bar extends Model
     public function athletes(): HasMany
     {
         return $this->hasMany(Athlete::class);
+    }
+
+    /**
+     * Athletes who have already competed (or are competing) on this bar:
+     * their result was achieved with this charge, so it must not change.
+     */
+    public function competedAthletes(): HasMany
+    {
+        return $this->athletes()->whereIn('statut', ['en_cours', 'termine']);
     }
 
     public function sexeLabel(): string

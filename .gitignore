@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Sauvegardes automatiques de la base (Docker)
+/sauvegardes

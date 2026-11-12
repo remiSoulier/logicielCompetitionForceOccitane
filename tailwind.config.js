@@ -8,6 +8,8 @@ export default {
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
         './resources/js/**/*.js',
+        // Classes de couleur définies dans les modèles (badges des catégories d'âge, sexe).
+        './app/Models/**/*.php',
     ],
 
     theme: {

@@ -53,7 +53,7 @@ class RankingServiceTest extends TestCase
 
     private function ranking(array $filters = [])
     {
-        return (new RankingService())->rankingForCompetition($this->competition->fresh(), $filters);
+        return (new RankingService)->rankingForCompetition($this->competition->fresh(), $filters);
     }
 
     public function test_it_ranks_athletes_by_repetitions_descending_within_a_group(): void
@@ -146,5 +146,18 @@ class RankingServiceTest extends TestCase
 
         $this->assertCount(1, $groups);
         $this->assertCount(1, $groups->first()['athletes']);
+    }
+
+    public function test_women_are_ranked_before_men_and_can_be_filtered(): void
+    {
+        $womenWeight = $this->competition->weightCategories()->create(['sexe' => 'F', 'nom' => '-63 kg', 'ordre' => 0]);
+        $womenBar = $this->competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
+        $this->athlete([], 20);
+        $this->athlete(['sexe' => 'F', 'weight_category_id' => $womenWeight->id, 'bar_id' => $womenBar->id], 30);
+
+        $groups = $this->ranking();
+        $this->assertSame(['F', 'M'], $groups->pluck('bar.sexe')->all());
+
+        $this->assertSame(['M'], $this->ranking(['sexe' => 'M'])->pluck('bar.sexe')->all());
     }
 }

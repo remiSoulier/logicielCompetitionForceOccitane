@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Live — {{ config('app.name') }}</title>
+    <title>{{ ['salle' => 'Écran salle', 'preparation' => 'Préparation', 'passage' => 'Passage', 'pause' => 'Pause'][$mode] }} — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/live.js'])
 </head>
@@ -11,6 +11,7 @@
 <div id="live-root"
      data-competition-id="{{ $competition?->id }}"
      data-live-url="{{ route('api.competition.live') }}"
+     data-mode="{{ $mode }}"
      class="h-screen flex flex-col">
 
     {{-- 1. Identité --}}
@@ -32,6 +33,11 @@
             <div class="font-display text-gray-400" style="font-size: 6vh">Aucune compétition configurée</div>
         </div>
 
+        {{-- Écran à page fixe (OBS) dont l'état n'est pas d'actualité --}}
+        <div id="live-message" class="hidden w-full text-center">
+            <div id="live-message-text" class="font-display text-gray-400" style="font-size: 7vh">—</div>
+        </div>
+
         {{-- Compétition terminée --}}
         <div id="live-finished" class="hidden w-full text-center">
             <div class="font-display" style="font-size: 11vh">Compétition</div>
@@ -40,6 +46,19 @@
             <a href="{{ route('classement') }}" class="fo-band mt-8" style="font-size: 2.6vh">
                 <span class="font-bold uppercase tracking-[.2em]">Voir le classement</span>
             </a>
+        </div>
+
+        {{-- Pause entre deux groupes (gérée depuis la page Pause) --}}
+        <div id="live-pause" class="hidden w-full text-center">
+            <div class="fo-band" style="font-size: 3.6vh">
+                <span class="font-bold uppercase tracking-[.3em]">Pause</span>
+            </div>
+            <div id="live-pause-headline" class="font-display mt-[3vh]" style="font-size: 6vh">—</div>
+            <div id="live-pause-countdown-block" class="mt-[2vh]">
+                <div class="fo-kicker !text-force-black" style="font-size: 2.4vh">Retour dans</div>
+                <div id="live-pause-countdown" class="font-display leading-none tabular-nums mt-[1vh]" style="font-size: 30vh">00:00</div>
+            </div>
+            <div id="live-pause-over" class="hidden font-display text-force-red fo-skew mt-[5vh]" style="font-size: 14vh">Reprise imminente</div>
         </div>
 
         {{-- Attente : prochain athlète, barre en préparation --}}
@@ -64,8 +83,8 @@
         <div id="live-active" class="hidden w-full grid grid-cols-[1.25fr_1fr] items-center gap-[4vw]">
             <div class="min-w-0">
                 <div class="flex items-center gap-3">
-                    <span class="inline-block bg-force-red" style="width: 1.4vh; height: 1.4vh"></span>
-                    <span class="fo-kicker !text-force-red" style="font-size: 2.2vh">Passage en cours</span>
+                    <span id="live-active-dot" class="inline-block bg-force-red" style="width: 1.4vh; height: 1.4vh"></span>
+                    <span id="live-active-kicker" class="fo-kicker !text-force-red" style="font-size: 2.2vh">Passage en cours</span>
                 </div>
                 <div class="mt-[2vh]">
                     <div id="live-firstname" class="font-display truncate" style="font-size: 9vh">—</div>

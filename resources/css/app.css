@@ -1,4 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,700&display=swap');
+/* Polices de la charte servies par l'application elle-même (aucun appel à
+   Internet le jour J) : sous-ensemble latin, qui couvre tout le français. */
+@import '@fontsource/anton/latin-400.css';
+@import '@fontsource/montserrat/latin-400.css';
+@import '@fontsource/montserrat/latin-500.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/latin-700.css';
+@import '@fontsource/montserrat/latin-700-italic.css';
+@import '@fontsource/montserrat/latin-800.css';
 
 @tailwind base;
 @tailwind components;

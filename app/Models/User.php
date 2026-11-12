@@ -21,7 +21,19 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'role',
         'password',
+    ];
+
+    /** Full access: competition setup, athletes, categories, groups. */
+    public const ROLE_ADMIN = 'admin';
+
+    /** Counting only: the régie screen, the ranking and the TV screen. */
+    public const ROLE_REGIE = 'regie';
+
+    public const ROLES = [
+        self::ROLE_ADMIN => 'Administrateur',
+        self::ROLE_REGIE => 'Régie (comptage uniquement)',
     ];
 
     /**
@@ -39,6 +51,11 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
     protected function casts(): array
     {
         return [

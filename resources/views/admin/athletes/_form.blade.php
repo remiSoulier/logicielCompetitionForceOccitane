@@ -30,9 +30,9 @@
                class="w-full border-gray-300 focus:border-force-black focus:ring-force-black" required>
     </div>
     <div>
-        <label class="block text-sm font-medium mb-1">Poids de corps (kg)</label>
-        <input type="number" step="0.01" name="poids" x-model="poids" @input.debounce.400ms="detect()"
-               class="w-full border-gray-300 focus:border-force-black focus:ring-force-black" required>
+        <label class="block text-sm font-medium mb-1">Poids de corps (kg) <span class="font-normal text-gray-500">— facultatif, saisi à la pesée</span></label>
+        <input type="number" step="0.01" min="0" name="poids" x-model="poids" @input.debounce.400ms="detect()"
+               class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
     </div>
 
     {{-- Barre choisie à l'inscription, parmi celles proposées au sexe de l'athlète --}}
@@ -55,6 +55,21 @@
         </p>
         <p class="text-xs text-gray-500 mt-2">Le choix de barre est indépendant des catégories de poids et d'âge.</p>
     </fieldset>
+
+    {{-- Réglages du banc donnés par l'athlète à la pesée, affichés aux chargeurs-pareurs --}}
+    <div>
+        <label for="hauteur_rack" class="block text-sm font-medium mb-1">Hauteur du rack</label>
+        <input type="text" id="hauteur_rack" name="hauteur_rack" maxlength="10" placeholder="ex. 12"
+               value="{{ old('hauteur_rack', $athlete?->hauteur_rack) }}"
+               class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
+    </div>
+    <div>
+        <label for="hauteur_securites" class="block text-sm font-medium mb-1">Hauteur des sécurités</label>
+        <input type="text" id="hauteur_securites" name="hauteur_securites" maxlength="10" placeholder="ex. 4"
+               value="{{ old('hauteur_securites', $athlete?->hauteur_securites) }}"
+               class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
+    </div>
+    <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">Numéros de trou donnés par l'athlète à la pesée, affichés sur l'écran des chargeurs-pareurs. Saisie rapide pour tous : page Pesée.</p>
 
     {{-- Catégories : détectées automatiquement, corrigeables par l'admin --}}
     <div class="sm:col-span-2 border border-dashed border-gray-300 p-4">
@@ -83,7 +98,7 @@
                 </select>
             </div>
         </div>
-        <p class="text-xs text-gray-500 mt-2">« Automatique » calcule la catégorie depuis le poids et la date de naissance. Choisissez une valeur pour la corriger.</p>
+        <p class="text-xs text-gray-500 mt-2">« Automatique » calcule la catégorie depuis le poids et la date de naissance. Sans poids, une catégorie de poids choisie reste provisoire : la pesée la remplace par celle du poids réel. Choisissez une valeur pour la corriger.</p>
     </div>
 </div>
 
@@ -129,12 +144,15 @@
                 this.detect();
             },
             async detect() {
-                if (!this.poids || !this.dateNaissance) {
+                // La catégorie d'âge se calcule dès la date de naissance ;
+                // celle de poids attend le poids (pesée).
+                if (!this.dateNaissance) {
                     this.detected = {weight: null, weightId: null, age: null, ageId: null, messages: []};
                     return;
                 }
 
-                const params = new URLSearchParams({poids: this.poids, sexe: this.sexe, date_naissance: this.dateNaissance});
+                const params = new URLSearchParams({sexe: this.sexe, date_naissance: this.dateNaissance});
+                if (this.poids) params.set('poids', this.poids);
 
                 try {
                     const response = await fetch(`{{ route('admin.athletes.detect-category') }}?${params}`, {
