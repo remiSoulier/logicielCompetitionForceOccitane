@@ -25,6 +25,7 @@ class OnlineRankingPublisher
         private CurrentCompetitionService $currentCompetitionService,
         private RankingService $rankingService,
         private LiveStateService $liveStateService,
+        private GeneralRankingService $generalRankingService,
     ) {}
 
     public function isConfigured(): bool
@@ -41,6 +42,7 @@ class OnlineRankingPublisher
         return [
             'competition' => $this->liveStateService->serializeCompetition($competition),
             'groups' => $this->rankingService->serialize($this->rankingService->rankingForCompetition($competition)),
+            'general' => $this->generalRankingService->serialize($this->generalRankingService->ranking($competition)),
         ];
     }
 

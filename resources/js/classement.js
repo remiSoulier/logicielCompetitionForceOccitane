@@ -105,19 +105,83 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
         }).join('');
     };
 
+    // Classement général : un seul tableau, trié par indice. Filtré par sexe,
+    // il affiche le rang parmi les athlètes de ce sexe.
+    const generalEl = document.getElementById('classement-general');
+    let view = 'categories';
+
+    const formatNumber = (value, decimals) => Number(value).toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+    const renderGeneral = (entries) => {
+        const sexe = filterSexe.value;
+        const rows = entries
+            .filter((entry) => !sexe || entry.sexe === sexe)
+            .map((entry) => {
+                const rank = sexe ? entry.rank_sexe : entry.rank;
+                return `
+                <tr class="border-t border-gray-100 ${rank === null ? 'text-gray-400' : ''}">
+                    <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(rank)}</td>
+                    <td class="px-3 py-2.5">
+                        <span class="inline-flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${entry.sexe === 'F' ? 'bg-pink-500' : 'bg-blue-600'}"></span>
+                            <span>${athleteName(entry)}</span>
+                        </span>
+                        <span class="block text-xs text-gray-500 ml-[18px]">${escapeHtml([entry.categorie, entry.club].filter(Boolean).join(' · '))}</span>
+                    </td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap hidden sm:table-cell"><span class="font-display text-xl">${entry.repetitions}</span> <span class="text-gray-500 text-xs">× ${formatNumber(entry.charge, 0)} kg</span></td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap text-gray-600 hidden sm:table-cell">${formatNumber(entry.e1rm, 1)} kg</td>
+                    <td class="pl-3 pr-4 py-2.5 text-right whitespace-nowrap">${entry.indice === null
+                        ? '<span class="text-[11px] font-bold uppercase tracking-[.12em]">Non pesé</span>'
+                        : `<span class="font-display text-2xl ${rank !== null && rank <= 3 ? 'text-force-red' : ''}">${formatNumber(entry.indice, 2)}</span>`}</td>
+                </tr>`;
+            }).join('');
+
+        if (!rows) return '';
+
+        return `
+            <article class="bg-white shadow-sm overflow-hidden">
+                <div class="bg-force-charcoal text-white px-4 flex items-center justify-between gap-4">
+                    <h3 class="font-display text-xl py-2.5">Classement général${sexe ? (sexe === 'F' ? ' — Femmes' : ' — Hommes') : ''}</h3>
+                    <span class="text-[11px] font-bold uppercase tracking-[.12em] text-gray-300">Indice e1RM × GL</span>
+                </div>
+                <table class="w-full text-sm">
+                    <thead class="text-left text-[11px] font-bold uppercase tracking-[.15em] text-gray-400">
+                        <tr>
+                            <th class="pl-4 pr-2 py-2">Rang</th>
+                            <th class="px-3 py-2">Athlète</th>
+                            <th class="px-3 py-2 text-right hidden sm:table-cell">Reps × barre</th>
+                            <th class="px-3 py-2 text-right hidden sm:table-cell">1RM estimé</th>
+                            <th class="pl-3 pr-4 py-2 text-right">Indice</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </article>`;
+    };
+
     const refresh = async () => {
         const response = await fetch(`${rankingUrl}?${currentFilters()}`, { headers: { Accept: 'application/json' } });
         const data = await response.json();
 
-        if (data.groups.length === 0) {
-            groupsEl.innerHTML = '';
-            emptyEl.classList.remove('hidden');
-            return;
-        }
+        const general = view === 'general' ? renderGeneral(data.general ?? []) : '';
+        const empty = view === 'general' ? general === '' : data.groups.length === 0;
 
-        emptyEl.classList.add('hidden');
-        groupsEl.innerHTML = renderBySexeAndBar(data.groups);
+        emptyEl.classList.toggle('hidden', !empty);
+        groupsEl.innerHTML = view === 'categories' && !empty ? renderBySexeAndBar(data.groups) : '';
+        generalEl.innerHTML = general;
     };
+
+    document.querySelectorAll('[data-view]').forEach((button) => {
+        button.addEventListener('click', () => {
+            view = button.dataset.view;
+            document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+            document.querySelectorAll('[data-category-filter]').forEach((el) => el.classList.toggle('hidden', view === 'general'));
+            document.getElementById('general-help').classList.toggle('hidden', view !== 'general');
+            groupsEl.classList.toggle('hidden', view !== 'categories');
+            generalEl.classList.toggle('hidden', view !== 'general');
+            refresh();
+        });
+    });
 
     [filterWeight, filterAge, filterBar, filterSexe].forEach((select) => select.addEventListener('change', refresh));
 

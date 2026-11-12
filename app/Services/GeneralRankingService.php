@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Athlete;
+use App\Models\Competition;
+use Illuminate\Support\Collection;
+
+/**
+ * General ranking, all bars, categories and sexes together. Each result is
+ * turned into an index comparable between athletes:
+ *
+ * 1. Estimated 1RM (Wathan formula) from the bar and the repetitions:
+ *      e1RM = 100 × charge / (48.8 + 53.8 × e^(−0.075 × reps))
+ * 2. IPF GL points of a classic bench press of that 1RM, with the bodyweight
+ *    measured at the weigh-in (PDC):
+ *      index = 100 × e1RM / (A − B × e^(−C × PDC))
+ *
+ * 0 repetitions gives an index of 0. An athlete not weighed cannot have an
+ * index: listed without a rank until the weigh-in is recorded.
+ */
+class GeneralRankingService
+{
+    /**
+     * IPF GL coefficients, classic (raw) bench press: [A, B, C].
+     * Source: IPF GL formula (in force since 2020), checked against the
+     * reference case « woman 70.5 kg, 122.5 kg → 96.78 points ».
+     */
+    public const GL_BENCH_CLASSIC = [
+        'M' => [320.98041, 281.40258, 0.01008],
+        'F' => [142.40398, 442.52671, 0.04724],
+    ];
+
+    /** Estimated 1RM in kg (Wathan). */
+    public static function estimatedOneRepMax(float $charge, int $repetitions): float
+    {
+        if ($repetitions <= 0) {
+            return 0.0;
+        }
+
+        return 100 * $charge / (48.8 + 53.8 * exp(-0.075 * $repetitions));
+    }
+
+    /** IPF GL points of a classic bench press of $lifted kg. */
+    public static function glPoints(float $lifted, float $bodyweight, string $sexe): float
+    {
+        [$a, $b, $c] = self::GL_BENCH_CLASSIC[$sexe === 'F' ? 'F' : 'M'];
+
+        return 100 * $lifted / ($a - $b * exp(-$c * $bodyweight));
+    }
+
+    /** The general index of a result; null without bodyweight. */
+    public static function index(float $charge, int $repetitions, ?float $bodyweight, string $sexe): ?float
+    {
+        if ($bodyweight === null || $bodyweight <= 0) {
+            return null;
+        }
+
+        if ($repetitions <= 0) {
+            return 0.0;
+        }
+
+        return self::glPoints(self::estimatedOneRepMax($charge, $repetitions), $bodyweight, $sexe);
+    }
+
+    /**
+     * Athletes who finished their passage, best index first. Each entry:
+     * athlete, repetitions, e1rm, index (rounded to 2 decimals, as published),
+     * rank (all together) and rank_sexe. Equal indexes share the same rank;
+     * athletes not weighed come last, without a rank.
+     */
+    public function ranking(Competition $competition): Collection
+    {
+        $entries = $competition->athletes()
+            ->with(['bar', 'weightCategory', 'ageCategory', 'passages'])
+            ->where('statut', 'termine')
+            ->whereNotNull('bar_id')
+            ->get()
+            ->map(function (Athlete $athlete) {
+                $repetitions = (int) ($athlete->passages->sortByDesc('id')->first()?->repetitions ?? 0);
+                $charge = (float) $athlete->bar->charge;
+                $index = self::index($charge, $repetitions, $athlete->poids === null ? null : (float) $athlete->poids, $athlete->sexe);
+
+                return [
+                    'athlete' => $athlete,
+                    'repetitions' => $repetitions,
+                    'e1rm' => round(self::estimatedOneRepMax($charge, $repetitions), 1),
+                    'index' => $index === null ? null : round($index, 2),
+                ];
+            })
+            ->sortBy([
+                fn ($a, $b) => ($a['index'] === null) <=> ($b['index'] === null),
+                fn ($a, $b) => $b['index'] <=> $a['index'],
+                fn ($a, $b) => $a['athlete']->nom <=> $b['athlete']->nom,
+            ])
+            ->values();
+
+        return $this->withRanks($this->withRanks($entries, 'rank', fn () => 'all'), 'rank_sexe', fn (array $entry) => $entry['athlete']->sexe);
+    }
+
+    /**
+     * Competition ranking (« 1224 »): equal indexes share a rank, the next
+     * one skips. Ranks are counted separately for each $scope value.
+     */
+    private function withRanks(Collection $entries, string $field, callable $scope): Collection
+    {
+        $seen = [];
+        $last = [];
+
+        return $entries->map(function (array $entry) use ($field, $scope, &$seen, &$last) {
+            if ($entry['index'] === null) {
+                return $entry + [$field => null];
+            }
+
+            $key = $scope($entry);
+            $seen[$key] = ($seen[$key] ?? 0) + 1;
+
+            if (! isset($last[$key]) || $last[$key]['index'] !== $entry['index']) {
+                $last[$key] = ['index' => $entry['index'], 'rank' => $seen[$key]];
+            }
+
+            return $entry + [$field => $last[$key]['rank']];
+        });
+    }
+
+    /**
+     * As sent to the ranking screens (local and online). No bodyweight nor
+     * birth date: only what a published result sheet contains.
+     */
+    public function serialize(Collection $ranking): array
+    {
+        return $ranking->map(fn (array $entry) => [
+            'id' => $entry['athlete']->id,
+            'rank' => $entry['rank'],
+            'rank_sexe' => $entry['rank_sexe'],
+            'prenom' => $entry['athlete']->prenom,
+            'nom' => $entry['athlete']->nom,
+            'nom_complet' => $entry['athlete']->nomComplet(),
+            'club' => $entry['athlete']->club,
+            'sexe' => $entry['athlete']->sexe,
+            'categorie' => trim(($entry['athlete']->ageCategory?->nom ?? '').' '.($entry['athlete']->weightCategory?->nom ?? '')) ?: null,
+            'charge' => (float) $entry['athlete']->bar->charge,
+            'repetitions' => $entry['repetitions'],
+            'e1rm' => $entry['e1rm'],
+            'indice' => $entry['index'],
+        ])->values()->all();
+    }
+}
