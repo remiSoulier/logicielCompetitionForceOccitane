@@ -27,6 +27,7 @@ class CompetitionStateController extends Controller
                 'currentAthlete' => null,
                 'currentPassage' => null,
                 'nextAthlete' => null,
+                'followingAthlete' => null,
                 'previousAthlete' => null,
             ]);
         }
@@ -46,35 +47,6 @@ class CompetitionStateController extends Controller
             'weight_category_id', 'age_category_id', 'bar_id', 'sexe',
         ]));
 
-        return response()->json([
-            'groups' => $groups->map(function ($group) {
-                return [
-                    'groupe' => [
-                        'key' => $group['key'],
-                        'bar_id' => $group['bar']->id,
-                        'sexe' => $group['bar']->sexe,
-                        'charge' => (float) $group['bar']->charge,
-                        // Catégorie seule : la charge est affichée à part dans un bandeau.
-                        'titre' => "{$group['age_category']->nom} — {$group['weight_category']->displayName()}",
-                        // Sans le sexe, pour un affichage déjà regroupé par sexe.
-                        'categorie' => "{$group['age_category']->nom} — {$group['weight_category']->nom}",
-                    ],
-                    'athletes' => collect($group['athletes'])->map(function ($entry) {
-                        $athlete = $entry['athlete'];
-
-                        return [
-                            'id' => $athlete->id,
-                            'rank' => $entry['rank'],
-                            'prenom' => $athlete->prenom,
-                            'nom' => $athlete->nom,
-                            'nom_complet' => $athlete->nomComplet(),
-                            'club' => $athlete->club,
-                            'statut' => $athlete->statut,
-                            'repetitions' => $entry['repetitions'],
-                        ];
-                    })->values(),
-                ];
-            })->values(),
-        ]);
+        return response()->json(['groups' => $this->rankingService->serialize($groups)]);
     }
 }

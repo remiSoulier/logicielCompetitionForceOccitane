@@ -99,18 +99,22 @@ class CategoryService
 
     /**
      * Detect the weight and age categories independently: a missing weight
-     * category does not prevent the age category from being found. Returns
+     * category (or a bodyweight not weighed yet) does not prevent the age
+     * category from being found. Returns
      * null for a dimension that could not be resolved, with the reason in
      * "messages". Used both for UI previews and when saving an athlete.
      */
-    public function tryDetectCategory(float $weight, string $sexe, Carbon $birthDate, Competition $competition): array
+    public function tryDetectCategory(?float $weight, string $sexe, Carbon $birthDate, Competition $competition): array
     {
         $result = ['weight_category' => null, 'age_category' => null, 'messages' => []];
 
-        try {
-            $result['weight_category'] = $this->getWeightCategory($weight, $sexe, $competition);
-        } catch (DomainActionException $exception) {
-            $result['messages'][] = $exception->getMessage();
+        // No bodyweight yet: it is measured at the weigh-in. Not an error.
+        if ($weight !== null) {
+            try {
+                $result['weight_category'] = $this->getWeightCategory($weight, $sexe, $competition);
+            } catch (DomainActionException $exception) {
+                $result['messages'][] = $exception->getMessage();
+            }
         }
 
         try {
@@ -128,7 +132,7 @@ class CategoryService
     public function detectFor(Athlete $athlete): array
     {
         return $this->tryDetectCategory(
-            (float) $athlete->poids,
+            $athlete->poids === null ? null : (float) $athlete->poids,
             $athlete->sexe,
             Carbon::parse($athlete->date_naissance),
             $athlete->competition,
@@ -152,7 +156,9 @@ class CategoryService
                 $detected = $this->detectFor($athlete);
                 $changes = [];
 
-                if (! $athlete->weight_category_manual && $athlete->weight_category_id !== $detected['weight_category']?->id) {
+                // Not weighed yet: the weight category (declared at
+                // registration) is provisional, the weigh-in will set it.
+                if ($athlete->poids !== null && ! $athlete->weight_category_manual && $athlete->weight_category_id !== $detected['weight_category']?->id) {
                     $changes['weight'] = [$athlete->weightCategory, $detected['weight_category']];
                 }
 

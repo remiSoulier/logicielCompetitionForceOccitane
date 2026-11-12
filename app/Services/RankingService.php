@@ -96,4 +96,34 @@ class RankingService
             return $entry;
         });
     }
+
+    /**
+     * Ranking groups as sent to the ranking screens, the local one
+     * (/classement) and the online page.
+     */
+    public function serialize(Collection $groups): array
+    {
+        return $groups->map(fn (array $group) => [
+            'groupe' => [
+                'key' => $group['key'],
+                'bar_id' => $group['bar']->id,
+                'sexe' => $group['bar']->sexe,
+                'charge' => (float) $group['bar']->charge,
+                // Catégorie seule : la charge est affichée à part dans un bandeau.
+                'titre' => "{$group['age_category']->nom} — {$group['weight_category']->displayName()}",
+                // Sans le sexe, pour un affichage déjà regroupé par sexe.
+                'categorie' => "{$group['age_category']->nom} — {$group['weight_category']->nom}",
+            ],
+            'athletes' => collect($group['athletes'])->map(fn (array $entry) => [
+                'id' => $entry['athlete']->id,
+                'rank' => $entry['rank'],
+                'prenom' => $entry['athlete']->prenom,
+                'nom' => $entry['athlete']->nom,
+                'nom_complet' => $entry['athlete']->nomComplet(),
+                'club' => $entry['athlete']->club,
+                'statut' => $entry['athlete']->statut,
+                'repetitions' => $entry['repetitions'],
+            ])->values()->all(),
+        ])->values()->all();
+    }
 }

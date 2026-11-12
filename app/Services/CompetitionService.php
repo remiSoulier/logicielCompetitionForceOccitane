@@ -6,6 +6,7 @@ use App\Events\CompetitionUpdated;
 use App\Exceptions\DomainActionException;
 use App\Models\Athlete;
 use App\Models\Competition;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class CompetitionService
@@ -62,8 +63,18 @@ class CompetitionService
      */
     public function getNextAthlete(Competition $competition): ?Athlete
     {
+        return $this->getUpcomingAthletes($competition, 1)->first();
+    }
+
+    /**
+     * The next athletes still to lift, in passage order.
+     */
+    public function getUpcomingAthletes(Competition $competition, int $count): Collection
+    {
         return $this->passageOrderService->orderedAthletes($competition)
-            ->first(fn (Athlete $athlete) => $athlete->statut === 'a_venir');
+            ->filter(fn (Athlete $athlete) => $athlete->statut === 'a_venir')
+            ->take($count)
+            ->values();
     }
 
     public function getPreviousAthlete(Competition $competition): ?Athlete

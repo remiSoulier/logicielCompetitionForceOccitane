@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Online ranking page (Vercel), fed by this Mac during the competition.
+    'classement_en_ligne' => [
+        'url' => env('CLASSEMENT_EN_LIGNE_URL'),
+        'token' => env('CLASSEMENT_EN_LIGNE_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

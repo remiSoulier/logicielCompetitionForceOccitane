@@ -21,5 +21,6 @@
         <env name="CACHE_STORE" value="array" force="true"/>
         <env name="SESSION_DRIVER" value="file" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="CLASSEMENT_EN_LIGNE_URL" value="" force="true"/>
     </php>
 </phpunit>
