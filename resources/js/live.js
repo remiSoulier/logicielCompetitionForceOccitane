@@ -14,11 +14,14 @@ if (root) {
     };
 
     const el = {
-        waitingName: document.getElementById('live-waiting-name'),
+        waitingFirstname: document.getElementById('live-waiting-firstname'),
+        waitingLastname: document.getElementById('live-waiting-lastname'),
         waitingCategory: document.getElementById('live-waiting-category'),
         waitingCharge: document.getElementById('live-waiting-charge'),
         category: document.getElementById('live-category'),
-        name: document.getElementById('live-name'),
+        firstname: document.getElementById('live-firstname'),
+        lastname: document.getElementById('live-lastname'),
+        nextBar: document.getElementById('live-next-bar'),
         charge: document.getElementById('live-charge'),
         counter: document.getElementById('live-counter'),
         nextName: document.getElementById('live-next-name'),
@@ -39,8 +42,29 @@ if (root) {
         return (Number.isInteger(n) ? n : n.toFixed(1)) + ' KG';
     }
 
+    // Chiffre en grand, unité « KG » plus petite (charte).
+    function setCharge(node, charge) {
+        const n = parseFloat(charge);
+        if (charge === null || charge === undefined || Number.isNaN(n)) {
+            node.textContent = '—';
+            return;
+        }
+        node.textContent = Number.isInteger(n) ? n : n.toFixed(1);
+        const unit = document.createElement('span');
+        unit.className = 'text-[.45em] ml-[.15em]';
+        unit.textContent = 'KG';
+        node.append(unit);
+    }
+
     function showPanel(name) {
         Object.entries(panels).forEach(([key, node]) => node?.classList.toggle('hidden', key !== name));
+        el.nextBar?.classList.toggle('hidden', name !== 'active');
+    }
+
+    // Charte : prénom en noir, NOM en rouge plus grand.
+    function setName(firstnameEl, lastnameEl, athlete) {
+        firstnameEl.textContent = athlete?.prenom ?? '—';
+        lastnameEl.textContent = athlete?.nom ?? '';
     }
 
     function render() {
@@ -57,8 +81,8 @@ if (root) {
         if (state.currentAthlete && state.currentPassage) {
             showPanel('active');
             el.category.textContent = categoryLine(state.currentAthlete);
-            el.name.textContent = state.currentAthlete.nom_complet;
-            el.charge.textContent = formatCharge(state.currentAthlete.charge);
+            setName(el.firstname, el.lastname, state.currentAthlete);
+            setCharge(el.charge, state.currentAthlete.charge);
 
             const reps = state.currentPassage.repetitions;
             el.counter.textContent = reps;
@@ -84,14 +108,14 @@ if (root) {
 
         if (state.nextAthlete) {
             showPanel('waiting');
-            el.waitingName.textContent = state.nextAthlete.nom_complet;
+            setName(el.waitingFirstname, el.waitingLastname, state.nextAthlete);
             el.waitingCategory.textContent = categoryLine(state.nextAthlete);
-            el.waitingCharge.textContent = formatCharge(state.nextAthlete.charge);
+            setCharge(el.waitingCharge, state.nextAthlete.charge);
         } else {
             showPanel('waiting');
-            el.waitingName.textContent = '—';
+            setName(el.waitingFirstname, el.waitingLastname, null);
             el.waitingCategory.textContent = 'Aucun athlète en attente';
-            el.waitingCharge.textContent = '— KG';
+            setCharge(el.waitingCharge, null);
         }
     }
 

@@ -34,9 +34,9 @@ class WeightCategory extends Model
         return $this->belongsTo(Competition::class);
     }
 
-    public function competitionCategories(): HasMany
+    public function athletes(): HasMany
     {
-        return $this->hasMany(CompetitionCategory::class);
+        return $this->hasMany(Athlete::class);
     }
 
     public function sexeLabel(): string

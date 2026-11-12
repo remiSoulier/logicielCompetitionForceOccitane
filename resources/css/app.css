@@ -1,8 +1,90 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    body {
+        @apply font-sans text-force-black;
+    }
+
+    /* Masque les blocs Alpine (x-show) avant l'initialisation du script. */
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    /* Fond « papier » légèrement texturé de la charte (gris clair + fines diagonales). */
+    .fo-paper {
+        background:
+            repeating-linear-gradient(135deg, rgba(0, 0, 0, .035) 0 2px, transparent 2px 38px),
+            radial-gradient(ellipse at 30% 20%, #FFFFFF 0%, #E8E8E8 75%);
+        background-attachment: fixed;
+    }
+
+    /* Petit titre de section : Montserrat capitales à large interlettrage. */
+    .fo-kicker {
+        @apply font-sans font-bold uppercase text-xs text-gray-500;
+        letter-spacing: .22em;
+    }
+
+    /* Italique simulée de la charte (nom de famille, titres d'annonce). */
+    .fo-skew {
+        display: inline-block;
+        transform: skewX(-8deg);
+    }
+
+    /* Bandeau rouge incliné ; le contenu est redressé dans un <span>. */
+    .fo-band {
+        @apply inline-block text-white;
+        padding: .35em 1.1em;
+        transform: skewX(-8deg);
+        background: linear-gradient(90deg, #D71920, #9E1117);
+    }
+
+    .fo-band-black {
+        @apply inline-block text-white bg-force-black;
+        padding: .35em 1.1em;
+        transform: skewX(-8deg);
+    }
+
+    .fo-band > span,
+    .fo-band-black > span {
+        display: inline-block;
+        transform: skewX(8deg);
+    }
+
+    /* Carré de rang / de lettre (repris des lignes de performance de la charte). */
+    .fo-rank {
+        @apply inline-flex items-center justify-center font-display text-white bg-force-black;
+        width: 2.1em;
+        height: 2.1em;
+    }
+
+    .fo-rank-podium {
+        @apply bg-force-red;
+    }
+
+    /* Coin rouge coupé (un seul par écran, jamais accumulé). */
+    .fo-corner {
+        position: absolute;
+        pointer-events: none;
+        background: linear-gradient(135deg, #D71920, #9E1117);
+        clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    }
+}
+
+/* Anton n'existe qu'en une graisse : on interdit le faux gras du navigateur
+   et on garde les titres en capitales, comme le veut la charte. */
+.font-display {
+    font-weight: 400 !important;
+    font-synthesis: none;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    line-height: .95;
+}
 
 @keyframes rep-pop {
     0% {

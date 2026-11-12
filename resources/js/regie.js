@@ -49,6 +49,19 @@ if (root) {
         return (Number.isInteger(n) ? n : n.toFixed(1)) + ' kg';
     }
 
+    // Prénom en noir, NOM en rouge incliné (charte), sans innerHTML.
+    function setName(node, athlete) {
+        node.replaceChildren();
+        if (!athlete) {
+            node.textContent = '—';
+            return;
+        }
+        const last = document.createElement('span');
+        last.className = 'text-force-red fo-skew';
+        last.textContent = athlete.nom;
+        node.append(`${athlete.prenom} `, last);
+    }
+
     function showError(message) {
         if (!message) {
             el.error.classList.add('hidden');
@@ -67,7 +80,7 @@ if (root) {
             el.idle.classList.add('hidden');
             el.active.classList.remove('hidden');
 
-            el.athleteName.textContent = state.currentAthlete.nom_complet;
+            setName(el.athleteName, state.currentAthlete);
             el.athleteCategory.textContent = categoryLine(state.currentAthlete);
             el.charge.textContent = formatCharge(state.currentAthlete.charge);
             el.counter.textContent = state.currentPassage.repetitions;
@@ -78,14 +91,14 @@ if (root) {
             if (state.nextAthlete) {
                 el.idleEmpty.classList.add('hidden');
                 el.startBtn.classList.remove('hidden');
-                el.idleName.textContent = state.nextAthlete.nom_complet;
+                setName(el.idleName, state.nextAthlete);
                 el.idleCategory.textContent = categoryLine(state.nextAthlete);
                 el.idleCharge.textContent = formatCharge(state.nextAthlete.charge);
                 el.startBtn.disabled = false;
             } else {
                 el.idleEmpty.classList.remove('hidden');
                 el.startBtn.classList.add('hidden');
-                el.idleName.textContent = '—';
+                setName(el.idleName, null);
                 el.idleCategory.textContent = '—';
                 el.idleCharge.textContent = '— kg';
             }

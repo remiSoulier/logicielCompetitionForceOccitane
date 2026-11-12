@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin\AgeCategoryController;
 use App\Http\Controllers\Admin\AthleteController;
 use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\Admin\CompetitionCategoryController;
+use App\Http\Controllers\Admin\BarController;
 use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrdrePassageController;
@@ -55,9 +55,9 @@ Route::middleware('auth')->group(function () {
         Route::put('categories/age/{ageCategory}', [AgeCategoryController::class, 'update'])->name('categories.age.update');
         Route::delete('categories/age/{ageCategory}', [AgeCategoryController::class, 'destroy'])->name('categories.age.destroy');
 
-        Route::post('categories/competition', [CompetitionCategoryController::class, 'store'])->name('categories.competition.store');
-        Route::put('categories/competition/{category}', [CompetitionCategoryController::class, 'update'])->name('categories.competition.update');
-        Route::delete('categories/competition/{category}', [CompetitionCategoryController::class, 'destroy'])->name('categories.competition.destroy');
+        Route::post('categories/bars', [BarController::class, 'store'])->name('categories.bars.store');
+        Route::put('categories/bars/{bar}', [BarController::class, 'update'])->name('categories.bars.update');
+        Route::delete('categories/bars/{bar}', [BarController::class, 'destroy'])->name('categories.bars.destroy');
 
         Route::get('athletes/detect-category', [AthleteController::class, 'detectCategory'])->name('athletes.detect-category');
         Route::resource('athletes', AthleteController::class)->except(['show']);

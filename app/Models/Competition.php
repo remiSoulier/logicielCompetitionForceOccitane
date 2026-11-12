@@ -37,9 +37,9 @@ class Competition extends Model
         return $this->hasMany(AgeCategory::class);
     }
 
-    public function competitionCategories(): HasMany
+    public function bars(): HasMany
     {
-        return $this->hasMany(CompetitionCategory::class);
+        return $this->hasMany(Bar::class);
     }
 
     public function athletes(): HasMany

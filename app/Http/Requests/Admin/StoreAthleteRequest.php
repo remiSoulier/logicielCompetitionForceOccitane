@@ -24,10 +24,33 @@ class StoreAthleteRequest extends FormRequest
             'date_naissance' => ['required', 'date'],
             'poids' => ['required', 'numeric', 'min:0'],
             'club' => ['nullable', 'string', 'max:255'],
-            'competition_category_id' => [
+            // Empty = automatic detection from bodyweight / birth date.
+            'weight_category_id' => [
                 'nullable', 'integer',
-                Rule::exists('competition_categories', 'id')->where('competition_id', $competitionId),
+                Rule::exists('weight_categories', 'id')
+                    ->where('competition_id', $competitionId)
+                    ->where('sexe', $this->input('sexe')),
             ],
+            'age_category_id' => [
+                'nullable', 'integer',
+                Rule::exists('age_categories', 'id')->where('competition_id', $competitionId),
+            ],
+            // The bar chosen at registration, among those offered to the athlete's sex.
+            'bar_id' => [
+                'required', 'integer',
+                Rule::exists('bars', 'id')
+                    ->where('competition_id', $competitionId)
+                    ->where('sexe', $this->input('sexe')),
+            ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'bar_id.required' => 'Choisissez la barre de l\'athlète.',
+            'bar_id.exists' => 'Cette barre n\'est pas proposée pour le sexe de l\'athlète.',
+            'weight_category_id.exists' => 'Cette catégorie de poids ne correspond pas au sexe de l\'athlète.',
         ];
     }
 }

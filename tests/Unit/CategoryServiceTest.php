@@ -3,7 +3,6 @@
 namespace Tests\Unit;
 
 use App\Exceptions\DomainActionException;
-use App\Models\Athlete;
 use App\Models\Competition;
 use App\Services\CategoryService;
 use Carbon\Carbon;
@@ -91,48 +90,29 @@ class CategoryServiceTest extends TestCase
         $this->service->getAgeCategory(Carbon::parse('1970-01-01'), $competition);
     }
 
-    public function test_it_resolves_the_full_competition_category_for_an_athlete(): void
+    public function test_it_detects_weight_and_age_categories_together(): void
     {
         $competition = $this->makeCompetition('2026-09-26');
         $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'poids_min' => 100, 'poids_max' => null, 'ordre' => 0]);
         $age = $competition->ageCategories()->create(['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23, 'ordre' => 0]);
-        $competitionCategory = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id,
-            'age_category_id' => $age->id,
-            'charge' => 100,
-            'ordre' => 0,
-        ]);
 
-        $athlete = Athlete::factory()->make([
-            'competition_id' => $competition->id,
-            'sexe' => 'M',
-            'poids' => 104.2,
-            'date_naissance' => '2006-03-10',
-        ]);
-        $athlete->setRelation('competition', $competition);
+        $result = $this->service->tryDetectCategory(104.2, 'M', Carbon::parse('2006-03-10'), $competition);
 
-        $result = $this->service->getCompetitionCategory($athlete);
-
-        $this->assertTrue($result->is($competitionCategory));
+        $this->assertTrue($result['weight_category']->is($weight));
+        $this->assertTrue($result['age_category']->is($age));
+        $this->assertSame([], $result['messages']);
     }
 
-    public function test_it_throws_when_the_matching_combination_has_no_competition_category(): void
+    public function test_a_missing_weight_category_does_not_prevent_age_detection(): void
     {
         $competition = $this->makeCompetition('2026-09-26');
-        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'poids_min' => 100, 'poids_max' => null, 'ordre' => 0]);
-        $competition->ageCategories()->create(['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23, 'ordre' => 0]);
-        // No competition_categories row created for this weight/age combo.
+        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '-70 kg', 'poids_min' => null, 'poids_max' => 70, 'ordre' => 0]);
+        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23, 'ordre' => 0]);
 
-        $athlete = Athlete::factory()->make([
-            'competition_id' => $competition->id,
-            'sexe' => 'M',
-            'poids' => 104.2,
-            'date_naissance' => '2006-03-10',
-        ]);
-        $athlete->setRelation('competition', $competition);
+        $result = $this->service->tryDetectCategory(104.2, 'M', Carbon::parse('2006-03-10'), $competition);
 
-        $this->expectException(DomainActionException::class);
-
-        $this->service->getCompetitionCategory($athlete);
+        $this->assertNull($result['weight_category']);
+        $this->assertTrue($result['age_category']->is($age));
+        $this->assertCount(1, $result['messages']);
     }
 }
