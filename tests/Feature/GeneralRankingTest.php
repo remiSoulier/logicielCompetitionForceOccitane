@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Athlete;
+use App\Models\Competition;
+use App\Services\OnlineRankingPublisher;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/**
+ * General ranking: every finished athlete together, by e1RM × GL index.
+ */
+class GeneralRankingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Competition $competition;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->competition = Competition::factory()->create(['statut' => 'en_cours']);
+    }
+
+    private function finished(string $nom, string $sexe, float $charge, int $reps, ?float $poids, string $statut = 'termine'): Athlete
+    {
+        $bar = $this->competition->bars()->firstOrCreate(['sexe' => $sexe, 'charge' => $charge]);
+        $athlete = Athlete::factory()->create([
+            'competition_id' => $this->competition->id, 'nom' => $nom, 'sexe' => $sexe,
+            'bar_id' => $bar->id, 'poids' => $poids, 'statut' => $statut,
+        ]);
+        $athlete->passages()->create(['repetitions' => $reps, 'statut' => $statut === 'termine' ? 'termine' : 'en_cours']);
+
+        return $athlete;
+    }
+
+    private function general(): array
+    {
+        return $this->getJson('/api/competition/ranking')->assertOk()->json('general');
+    }
+
+    public function test_athletes_of_every_bar_and_sex_are_ranked_by_index(): void
+    {
+        $this->finished('Homme100', 'M', 100, 37, 95);   // 90,03
+        $this->finished('Femme40', 'F', 40, 30, 60);     // 63,09
+        $this->finished('Homme150', 'M', 150, 10, 110);  // 88,60
+        $this->finished('Attente', 'M', 100, 0, 90, 'a_venir');
+
+        $general = $this->general();
+
+        // Une barre plus lourde ne suffit pas : c'est l'indice qui classe.
+        $this->assertSame(['Homme100', 'Homme150', 'Femme40'], array_column($general, 'nom'));
+        $this->assertSame([1, 2, 3], array_column($general, 'rank'));
+        $this->assertSame([1, 2, 1], array_column($general, 'rank_sexe'));
+        $this->assertSame([90.03, 88.6, 63.09], array_column($general, 'indice'));
+        $this->assertSame(191.7, $general[0]['e1rm']);
+    }
+
+    public function test_equal_indexes_share_a_rank_and_athletes_not_weighed_come_last(): void
+    {
+        $this->finished('Alpha', 'M', 100, 20, 90);
+        $this->finished('Bravo', 'M', 100, 20, 90);
+        $this->finished('Charlie', 'M', 100, 10, 90);
+        $this->finished('SansPoids', 'M', 100, 40, null);
+
+        $general = $this->general();
+
+        $this->assertSame(['Alpha', 'Bravo', 'Charlie', 'SansPoids'], array_column($general, 'nom'));
+        $this->assertSame([1, 1, 3, null], array_column($general, 'rank'));
+        $this->assertNull($general[3]['indice']);
+    }
+
+    public function test_the_online_page_gets_the_general_ranking_without_bodyweight(): void
+    {
+        config(['services.classement_en_ligne' => ['url' => 'https://classement.example.test/api/classement', 'token' => 'cle']]);
+        Http::fake(['*' => Http::response(['ok' => true])]);
+        $this->finished('Homme100', 'M', 100, 37, 95.4);
+
+        app(OnlineRankingPublisher::class)->tick();
+
+        Http::assertSent(fn (Request $request) => $request['general'][0]['indice'] === 89.85
+            && ! array_key_exists('poids', $request['general'][0])
+            && ! str_contains($request->body(), '95.4'));
+    }
+}

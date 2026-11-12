@@ -35,6 +35,19 @@
         @if (! $competition)
             <p class="text-center text-gray-500 py-20">Aucune compétition n'est configurée.</p>
         @else
+            {{-- Classement par catégorie (barre × poids × âge) ou général (indice) --}}
+            <div class="flex flex-wrap items-center gap-4 mb-4">
+                <div class="inline-flex bg-white shadow-sm" role="group" aria-label="Type de classement">
+                    <button type="button" data-view="categories" aria-pressed="true"
+                            class="px-4 py-2.5 text-xs font-bold uppercase tracking-[.12em] text-gray-500 aria-pressed:bg-force-black aria-pressed:text-white">Par catégorie</button>
+                    <button type="button" data-view="general" aria-pressed="false"
+                            class="px-4 py-2.5 text-xs font-bold uppercase tracking-[.12em] text-gray-500 aria-pressed:bg-force-black aria-pressed:text-white">Général</button>
+                </div>
+                <p id="general-help" class="hidden text-xs text-gray-500 max-w-xl">
+                    Indice = points IPF GL (développé couché classique) du 1RM estimé (formule de Wathan) à partir de la barre et des répétitions, selon le poids de corps de la pesée.
+                </p>
+            </div>
+
             <div class="bg-white shadow-sm p-4 mb-8 flex flex-wrap gap-4 items-end">
                 <div>
                     <label for="filter-sexe" class="block fo-kicker !text-[10px] mb-1">Sexe</label>
@@ -44,7 +57,7 @@
                         <option value="M">Hommes</option>
                     </select>
                 </div>
-                <div>
+                <div data-category-filter>
                     <label for="filter-weight" class="block fo-kicker !text-[10px] mb-1">Catégorie poids</label>
                     <select id="filter-weight" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
@@ -57,7 +70,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
+                <div data-category-filter>
                     <label for="filter-age" class="block fo-kicker !text-[10px] mb-1">Catégorie âge</label>
                     <select id="filter-age" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
@@ -66,7 +79,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
+                <div data-category-filter>
                     <label for="filter-bar" class="block fo-kicker !text-[10px] mb-1">Barre</label>
                     <select id="filter-bar" class="border-gray-300 text-sm focus:border-force-black focus:ring-force-black">
                         <option value="">Toutes</option>
@@ -82,6 +95,7 @@
             </div>
 
             <div id="classement-groups" class="space-y-6"></div>
+            <div id="classement-general" class="hidden"></div>
             <p id="classement-empty" class="hidden text-center text-gray-500 py-20">Aucun résultat pour ces filtres.</p>
         @endif
     </div>

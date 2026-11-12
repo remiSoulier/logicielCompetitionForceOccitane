@@ -66,6 +66,36 @@ se règlent par compétition ; rien n'est codé en dur.
 dans les mêmes catégories : un podium par combinaison barre × poids × âge,
 femmes puis hommes. Les ex æquo partagent le même rang.
 
+**Le classement général** met tout le monde ensemble, toutes barres,
+catégories et sexes confondus, grâce à un **indice** :
+
+```
+1RM estimé (Wathan) : e1RM   = 100 × charge / (48,8 + 53,8 × e^(−0,075 × reps))
+Indice (IPF GL)     : indice = 100 × e1RM / (A − B × e^(−C × poids de corps))
+```
+
+| | A | B | C |
+|---|---|---|---|
+| Hommes | 320,98041 | 281,40258 | 0,01008 |
+| Femmes | 142,40398 | 442,52671 | 0,04724 |
+
+- **Les termes** : la charge est celle de la barre, les reps celles validées,
+  le poids de corps celui de la pesée.
+- **Les coefficients** sont ceux de la formule IPF GL pour le développé couché
+  classique (table en vigueur depuis 2020). Ils sont vérifiés sur le cas de
+  référence : une femme de 70,5 kg qui pousse 122,5 kg obtient 96,78 points.
+- **Exemple** : un homme de 95 kg fait 37 reps à 100 kg, soit un 1RM estimé de
+  191,7 kg et un indice de 90,03.
+- **Les règles** :
+  - 0 rep donne un indice de 0 ;
+  - un athlète pas encore pesé apparaît sans rang ;
+  - deux indices égaux au centième partagent le rang ;
+  - filtré par sexe, le classement affiche le rang parmi les athlètes de ce
+    sexe.
+- **Où le voir** : page Classement, onglet **« Général »**, et sur la page
+  publique en ligne.
+- **Où c'est calculé** : `app/Services/GeneralRankingService.php`.
+
 **L'ordre de passage** se fait par **groupes** d'une vingtaine d'athlètes.
 On affecte des catégories entières à un groupe, ou un athlète seul
 (« prime time », prioritaire). Dans un groupe, on passe par barre croissante,
@@ -97,7 +127,7 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 | Scène OBS « Passage » | `/ecran/passage` | **Bandeau bas d'écran** (format large ~5,5:1) : athlète, charge, répétitions, prochain ; entre deux passages, le dernier résultat |
 | Scène OBS « Pause » | `/ecran/pause` | Compte à rebours de la pause |
 | Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités, athlète suivant et alerte « Changement de charge » |
-| Classement | `/classement` | Résultats par barre et catégorie, filtres |
+| Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
 | Classement en ligne | page Vercel | Le même classement pour le public, sur téléphone, mis à jour par le serveur ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
 
 ## Charte graphique
