@@ -54,7 +54,8 @@ class PassageService
             ]);
 
             $athlete->update(['statut' => 'en_cours']);
-            $competition->update(['athlete_en_cours_id' => $athlete->id]);
+            // Starting the next passage ends the break between groups.
+            $competition->update(['athlete_en_cours_id' => $athlete->id, 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null]);
 
             return $passage;
         }, 5);

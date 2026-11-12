@@ -16,6 +16,7 @@ class Athlete extends Model
 
     protected $fillable = [
         'competition_id',
+        'reference_inscription',
         'weight_category_id',
         'weight_category_manual',
         'age_category_id',
@@ -27,6 +28,8 @@ class Athlete extends Model
         'sexe',
         'date_naissance',
         'poids',
+        'hauteur_rack',
+        'hauteur_securites',
         'club',
         'ordre_passage',
         'statut',
@@ -127,6 +130,14 @@ class Athlete extends Model
     public function ageInCompetitionYear(Competition $competition): int
     {
         return CategoryService::ageInCompetitionYear($this->date_naissance, $competition);
+    }
+
+    /**
+     * Weigh-in done: bodyweight, rack and safety heights all recorded.
+     */
+    public function isWeighedIn(): bool
+    {
+        return $this->poids !== null && $this->hauteur_rack !== null && $this->hauteur_securites !== null;
     }
 
     public function isForfait(): bool

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Competition;
+use App\Services\OnlineRankingPublisher;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +23,7 @@ class PurgeAthleteData extends Command
 
     protected $description = 'Anonymise (ou supprime) les données personnelles des athlètes d\'une compétition terminée';
 
-    public function handle(): int
+    public function handle(OnlineRankingPublisher $publisher): int
     {
         $competition = $this->resolveCompetition();
 
@@ -68,6 +69,18 @@ class PurgeAthleteData extends Command
         });
 
         $this->info($delete ? "{$count} athlète(s) supprimé(s)." : "{$count} athlète(s) anonymisé(s).");
+
+        // The online ranking page still shows the names: empty it too.
+        if ($publisher->isConfigured()) {
+            rescue(
+                function () use ($publisher) {
+                    $publisher->clear();
+                    $this->info('Page de classement en ligne vidée.');
+                },
+                fn () => $this->warn('La page de classement en ligne n\'a pas pu être vidée : relancer « php artisan fo:publier-classement --vider » avec internet.'),
+                report: false,
+            );
+        }
 
         return self::SUCCESS;
     }

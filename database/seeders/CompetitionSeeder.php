@@ -46,56 +46,7 @@ class CompetitionSeeder extends Seeder
 
         // Catégories de poids officielles (IPF), propres à chaque sexe :
         // "-63 kg" = jusqu'à 63 kg inclus, "+84 kg" = au-delà de 84 kg.
-        $weightLimits = [
-            'F' => [47, 52, 57, 63, 69, 76, 84],
-            'M' => [59, 66, 74, 83, 93, 105, 120],
-        ];
-
-        foreach ($weightLimits as $sexe => $limits) {
-            $previous = null;
-
-            foreach ($limits as $i => $limit) {
-                $competition->weightCategories()->create([
-                    'sexe' => $sexe,
-                    'nom' => "-{$limit} kg",
-                    'poids_min' => $previous !== null ? $previous + 0.01 : null,
-                    'poids_max' => $limit,
-                    'ordre' => $i,
-                ]);
-                $previous = $limit;
-            }
-
-            $competition->weightCategories()->create([
-                'sexe' => $sexe,
-                'nom' => "+{$previous} kg",
-                'poids_min' => $previous + 0.01,
-                'poids_max' => null,
-                'ordre' => count($limits),
-            ]);
-        }
-
-        // Catégories d'âge du challenge (âge atteint dans l'année civile) :
-        // les subjuniors courent en Junior, les Masters 1 à 4 en Master.
-        $ageDefinitions = [
-            ['nom' => 'Junior', 'age_min' => 14, 'age_max' => 23],
-            ['nom' => 'Senior', 'age_min' => 24, 'age_max' => 39],
-            ['nom' => 'Master', 'age_min' => 40, 'age_max' => null],
-        ];
-
-        foreach ($ageDefinitions as $i => $definition) {
-            $competition->ageCategories()->create($definition + ['ordre' => $i]);
-        }
-
-        // Bars offered per sex: each athlete picks one at registration,
-        // independently of their weight and age categories.
-        $charges = ['F' => [40, 50, 100], 'M' => [80, 100, 150, 200]];
-
-        foreach ($charges as $sexe => $values) {
-            foreach ($values as $i => $charge) {
-                $competition->bars()->create(['sexe' => $sexe, 'charge' => $charge, 'ordre' => $i]);
-            }
-        }
-
+        $this->seedCategoriesAndBars($competition);
         $this->seedAthletes($competition);
         $this->seedPassageGroups($competition);
     }
@@ -215,7 +166,65 @@ class CompetitionSeeder extends Seeder
      * Groups of about twenty athletes, women first: ranking categories
      * (bar × weight × age) are added in passage order and never split.
      */
-    private function seedPassageGroups(Competition $competition): void
+
+    /**
+     * Official grid of the challenge: IPF weight classes, Junior / Senior /
+     * Master, bars offered to each sex.
+     */
+    protected function seedCategoriesAndBars(Competition $competition): void
+    {
+        $weightLimits = [
+            'F' => [47, 52, 57, 63, 69, 76, 84],
+            'M' => [59, 66, 74, 83, 93, 105, 120],
+        ];
+
+        foreach ($weightLimits as $sexe => $limits) {
+            $previous = null;
+
+            foreach ($limits as $i => $limit) {
+                $competition->weightCategories()->create([
+                    'sexe' => $sexe,
+                    'nom' => "-{$limit} kg",
+                    'poids_min' => $previous !== null ? $previous + 0.01 : null,
+                    'poids_max' => $limit,
+                    'ordre' => $i,
+                ]);
+                $previous = $limit;
+            }
+
+            $competition->weightCategories()->create([
+                'sexe' => $sexe,
+                'nom' => "+{$previous} kg",
+                'poids_min' => $previous + 0.01,
+                'poids_max' => null,
+                'ordre' => count($limits),
+            ]);
+        }
+
+        // Catégories d'âge du challenge (âge atteint dans l'année civile) :
+        // les subjuniors courent en Junior, les Masters 1 à 4 en Master.
+        $ageDefinitions = [
+            ['nom' => 'Junior', 'age_min' => 14, 'age_max' => 23],
+            ['nom' => 'Senior', 'age_min' => 24, 'age_max' => 39],
+            ['nom' => 'Master', 'age_min' => 40, 'age_max' => null],
+        ];
+
+        foreach ($ageDefinitions as $i => $definition) {
+            $competition->ageCategories()->create($definition + ['ordre' => $i]);
+        }
+
+        // Bars offered per sex: each athlete picks one at registration,
+        // independently of their weight and age categories.
+        $charges = ['F' => [40, 50, 100], 'M' => [80, 100, 150, 200]];
+
+        foreach ($charges as $sexe => $values) {
+            foreach ($values as $i => $charge) {
+                $competition->bars()->create(['sexe' => $sexe, 'charge' => $charge, 'ordre' => $i]);
+            }
+        }
+    }
+
+    protected function seedPassageGroups(Competition $competition): void
     {
         $number = 0;
 

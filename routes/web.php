@@ -2,15 +2,18 @@
 
 use App\Http\Controllers\Admin\AgeCategoryController;
 use App\Http\Controllers\Admin\AthleteController;
+use App\Http\Controllers\Admin\AthleteImportController;
 use App\Http\Controllers\Admin\BarController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrdrePassageController;
+use App\Http\Controllers\Admin\PeseeController;
 use App\Http\Controllers\Admin\WeightCategoryController;
 use App\Http\Controllers\Api\CompetitionStateController;
 use App\Http\Controllers\ClassementController;
 use App\Http\Controllers\LiveController;
+use App\Http\Controllers\PauseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Regie\RegieActionController;
 use App\Http\Controllers\Regie\RegieController;
@@ -20,6 +23,10 @@ Route::get('/', fn () => redirect()->route('live'));
 
 // Public screens: no auth, safe to leave open on a TV / projector.
 Route::get('/live', [LiveController::class, 'show'])->name('live');
+Route::get('/chargeurs', [LiveController::class, 'chargeurs'])->name('chargeurs');
+Route::get('/ecran/{mode}', [LiveController::class, 'ecran'])->whereIn('mode', ['preparation', 'passage', 'pause'])->name('ecran');
+// Former address of the break display.
+Route::get('/pause', fn () => redirect()->route('ecran', 'pause'))->name('pause');
 Route::get('/classement', [ClassementController::class, 'show'])->name('classement');
 
 // Public read-only API consumed by /live and /classement.
@@ -62,9 +69,15 @@ Route::middleware('auth')->group(function () {
         Route::delete('categories/bars/{bar}', [BarController::class, 'destroy'])->name('categories.bars.destroy');
 
         Route::get('athletes/detect-category', [AthleteController::class, 'detectCategory'])->name('athletes.detect-category');
+        Route::get('athletes/import', [AthleteImportController::class, 'create'])->name('athletes.import.create');
+        Route::post('athletes/import/apercu', [AthleteImportController::class, 'preview'])->name('athletes.import.preview');
+        Route::post('athletes/import', [AthleteImportController::class, 'store'])->name('athletes.import.store');
         Route::resource('athletes', AthleteController::class)->except(['show']);
         Route::post('athletes/{athlete}/forfait', [AthleteController::class, 'forfait'])->name('athletes.forfait');
         Route::post('athletes/{athlete}/restore', [AthleteController::class, 'restore'])->name('athletes.restore');
+
+        Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
+        Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
 
         Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
         Route::post('ordre-passage/reorder', [OrdrePassageController::class, 'reorder'])->name('ordre-passage.reorder');
@@ -81,6 +94,11 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
+
+    // Break between groups: the table de marque (admin or régie) drives it.
+    // The break is driven from the régie page (former address kept).
+    Route::get('/pause/gestion', fn () => redirect(route('regie.index').'#pause'))->name('pause.gestion');
+    Route::post('/pause/gestion', [PauseController::class, 'update'])->name('pause.update');
 
     Route::prefix('api/regie')->name('api.regie.')->group(function () {
         Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');

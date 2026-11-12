@@ -12,10 +12,16 @@
             <h1 class="font-display text-4xl sm:text-5xl">Athlètes</h1>
             <p class="fo-kicker mt-2">{{ $competition->nom }} · {{ $athletes->count() }} athlète(s) affiché(s)</p>
         </div>
-        <a href="{{ route('admin.athletes.create') }}"
-           class="bg-force-red text-white font-bold uppercase text-sm px-4 py-2 hover:bg-force-red-dark">
-            + Ajouter un athlète
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.athletes.import.create') }}"
+               class="bg-white border-2 border-force-black text-force-black font-bold uppercase text-sm px-4 py-1.5 hover:bg-force-black hover:text-white">
+                Importer les inscriptions
+            </a>
+            <a href="{{ route('admin.athletes.create') }}"
+               class="bg-force-red text-white font-bold uppercase text-sm px-4 py-2 hover:bg-force-red-dark">
+                + Ajouter un athlète
+            </a>
+        </div>
     </div>
 
     <form method="GET" class="bg-white shadow-sm p-4 mb-6 flex flex-wrap gap-3 items-end">
@@ -147,9 +153,11 @@
                         </td>
                         {{-- Le poids réel et l'âge restent consultables au survol. --}}
                         <td class="px-3 py-2.5 whitespace-nowrap"
-                            title="{{ number_format((float) $athlete->poids, 2, ',', ' ') }} kg · {{ $athlete->ageInCompetitionYear($competition) }} ans dans l'année">
+                            title="{{ $athlete->poids !== null ? number_format((float) $athlete->poids, 2, ',', ' ').' kg' : 'Pas encore pesé' }} · {{ $athlete->ageInCompetitionYear($competition) }} ans dans l'année">
                             @if ($athlete->weightCategory)
                                 <span class="font-semibold">{{ $athlete->weightCategory->nom }}</span>
+                            @elseif ($athlete->poids === null)
+                                <span class="text-gray-400 text-xs">À peser</span>
                             @else
                                 <span class="text-force-red text-xs">Non détectée</span>
                             @endif

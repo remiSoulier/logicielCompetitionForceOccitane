@@ -94,5 +94,9 @@
         </div>
     </div>
 
-    @vite('resources/js/regie.js')
+    <div class="max-w-4xl mx-auto">
+        @include('regie._pause')
+    </div>
+
+    @vite(['resources/js/regie.js', 'resources/js/pause-gestion.js'])
 </x-admin-layout>

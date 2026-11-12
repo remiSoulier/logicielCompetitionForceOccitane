@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\CompetitionUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAthleteRequest;
 use App\Http\Requests\Admin\UpdateAthleteRequest;
@@ -159,6 +160,11 @@ class AthleteController extends Controller
     {
         $athlete->update($this->withDetectedCategories($request->validated(), $athlete->competition));
 
+        // TV and loaders' screens show the athlete's bar and bench settings.
+        if ($athlete->competition->isEnCours()) {
+            rescue(fn () => CompetitionUpdated::dispatch($athlete->competition));
+        }
+
         return redirect()->route('admin.athletes.index')->with('success', 'Athlète mis à jour.');
     }
 
@@ -182,7 +188,7 @@ class AthleteController extends Controller
     private function withDetectedCategories(array $data, Competition $competition): array
     {
         $detected = $this->categoryService->tryDetectCategory(
-            (float) $data['poids'],
+            isset($data['poids']) ? (float) $data['poids'] : null,
             $data['sexe'],
             Carbon::parse($data['date_naissance']),
             $competition
@@ -196,6 +202,12 @@ class AthleteController extends Controller
             // A choice different from the detection is a manual correction:
             // recalculating the categories will leave it alone.
             $data["{$dimension}_category_manual"] = $chosen !== null && (int) $chosen !== $detectedId;
+        }
+
+        // Without bodyweight, a weight category is only provisional (declared
+        // at registration): the weigh-in replaces it with the real one.
+        if (! isset($data['poids'])) {
+            $data['weight_category_manual'] = false;
         }
 
         return $data;
@@ -237,7 +249,7 @@ class AthleteController extends Controller
     public function detectCategory(Request $request): JsonResponse
     {
         $request->validate([
-            'poids' => ['required', 'numeric', 'min:0'],
+            'poids' => ['nullable', 'numeric', 'min:0'],
             'sexe' => ['required', 'in:M,F'],
             'date_naissance' => ['required', 'date'],
         ]);
@@ -245,7 +257,7 @@ class AthleteController extends Controller
         $competition = $this->currentCompetitionService->getOrFail();
 
         $result = $this->categoryService->tryDetectCategory(
-            (float) $request->input('poids'),
+            $request->filled('poids') ? (float) $request->input('poids') : null,
             $request->input('sexe'),
             Carbon::parse($request->input('date_naissance')),
             $competition
