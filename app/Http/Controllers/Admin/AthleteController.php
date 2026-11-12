@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAthleteRequest;
 use App\Http\Requests\Admin\UpdateAthleteRequest;
 use App\Models\Athlete;
+use App\Models\Competition;
 use App\Services\CategoryService;
 use App\Services\CurrentCompetitionService;
 use Carbon\Carbon;
@@ -27,7 +28,7 @@ class AthleteController extends Controller
         $competition = $this->currentCompetitionService->getOrFail();
 
         $athletes = $competition->athletes()
-            ->with(['competitionCategory.weightCategory', 'competitionCategory.ageCategory', 'passages'])
+            ->with(['weightCategory', 'ageCategory', 'bar', 'passages'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $search = $request->string('q');
                 $query->where(function ($q) use ($search) {
@@ -35,18 +36,9 @@ class AthleteController extends Controller
                         ->orWhere('prenom', 'like', "%{$search}%");
                 });
             })
-            ->when($request->filled('weight_category_id'), fn ($query) => $query->whereHas(
-                'competitionCategory',
-                fn ($q) => $q->where('weight_category_id', $request->input('weight_category_id'))
-            ))
-            ->when($request->filled('age_category_id'), fn ($query) => $query->whereHas(
-                'competitionCategory',
-                fn ($q) => $q->where('age_category_id', $request->input('age_category_id'))
-            ))
-            ->when($request->filled('charge'), fn ($query) => $query->whereHas(
-                'competitionCategory',
-                fn ($q) => $q->where('charge', $request->input('charge'))
-            ))
+            ->when($request->filled('weight_category_id'), fn ($query) => $query->where('weight_category_id', $request->input('weight_category_id')))
+            ->when($request->filled('age_category_id'), fn ($query) => $query->where('age_category_id', $request->input('age_category_id')))
+            ->when($request->filled('bar_id'), fn ($query) => $query->where('bar_id', $request->input('bar_id')))
             ->when($request->filled('statut'), fn ($query) => $query->where('statut', $request->input('statut')))
             ->orderBy('ordre_passage')
             ->get();
@@ -56,7 +48,8 @@ class AthleteController extends Controller
             'athletes' => $athletes,
             'weightCategories' => $competition->weightCategories()->orderBy('ordre')->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
-            'filters' => $request->only(['q', 'weight_category_id', 'age_category_id', 'charge', 'statut']),
+            'bars' => $competition->bars()->ordered()->get(),
+            'filters' => $request->only(['q', 'weight_category_id', 'age_category_id', 'bar_id', 'statut']),
         ]);
     }
 
@@ -64,31 +57,14 @@ class AthleteController extends Controller
     {
         $competition = $this->currentCompetitionService->getOrFail();
 
-        return view('admin.athletes.create', [
-            'competition' => $competition,
-            'competitionCategories' => $competition->competitionCategories()
-                ->with(['weightCategory', 'ageCategory'])
-                ->orderBy('ordre')
-                ->get(),
-        ]);
+        return view('admin.athletes.create', ['competition' => $competition] + $this->formOptions($competition));
     }
 
     public function store(StoreAthleteRequest $request): RedirectResponse
     {
         $competition = $this->currentCompetitionService->getOrFail();
-        $data = $request->validated();
+        $data = $this->withDetectedCategories($request->validated(), $competition);
         $data['competition_id'] = $competition->id;
-
-        if (empty($data['competition_category_id'])) {
-            $result = $this->categoryService->tryDetectCategory(
-                (float) $data['poids'],
-                $data['sexe'],
-                Carbon::parse($data['date_naissance']),
-                $competition
-            );
-            $data['competition_category_id'] = $result['competition_category']?->id;
-        }
-
         $data['ordre_passage'] = $competition->athletes()->max('ordre_passage') + 1;
 
         Athlete::create($data);
@@ -103,30 +79,50 @@ class AthleteController extends Controller
         return view('admin.athletes.edit', [
             'athlete' => $athlete,
             'competition' => $competition,
-            'competitionCategories' => $competition->competitionCategories()
-                ->with(['weightCategory', 'ageCategory'])
-                ->orderBy('ordre')
-                ->get(),
-        ]);
+        ] + $this->formOptions($competition));
     }
 
     public function update(UpdateAthleteRequest $request, Athlete $athlete): RedirectResponse
     {
-        $data = $request->validated();
-
-        if (empty($data['competition_category_id'])) {
-            $result = $this->categoryService->tryDetectCategory(
-                (float) $data['poids'],
-                $data['sexe'],
-                Carbon::parse($data['date_naissance']),
-                $athlete->competition
-            );
-            $data['competition_category_id'] = $result['competition_category']?->id;
-        }
-
-        $athlete->update($data);
+        $athlete->update($this->withDetectedCategories($request->validated(), $athlete->competition));
 
         return redirect()->route('admin.athletes.index')->with('success', 'Athlète mis à jour.');
+    }
+
+    /**
+     * Options of the athlete form: categories for manual correction, and the
+     * bars offered to each sex.
+     */
+    private function formOptions(Competition $competition): array
+    {
+        return [
+            'weightCategories' => $competition->weightCategories()->orderBy('sexe')->orderBy('ordre')->get(),
+            'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
+            'bars' => $competition->bars()->orderBy('charge')->get(),
+        ];
+    }
+
+    /**
+     * Fill each category left on "automatic detection" from bodyweight and
+     * birth date. A manual choice by the admin always wins.
+     */
+    private function withDetectedCategories(array $data, Competition $competition): array
+    {
+        if (! empty($data['weight_category_id']) && ! empty($data['age_category_id'])) {
+            return $data;
+        }
+
+        $detected = $this->categoryService->tryDetectCategory(
+            (float) $data['poids'],
+            $data['sexe'],
+            Carbon::parse($data['date_naissance']),
+            $competition
+        );
+
+        $data['weight_category_id'] = ($data['weight_category_id'] ?? null) ?: $detected['weight_category']?->id;
+        $data['age_category_id'] = ($data['age_category_id'] ?? null) ?: $detected['age_category']?->id;
+
+        return $data;
     }
 
     public function destroy(Athlete $athlete): RedirectResponse
@@ -138,6 +134,10 @@ class AthleteController extends Controller
 
     public function forfait(Athlete $athlete): RedirectResponse
     {
+        if ($athlete->statut !== 'a_venir') {
+            return back()->with('error', 'Seul un athlète à venir peut être déclaré forfait.');
+        }
+
         $athlete->update(['statut' => 'forfait']);
 
         return back()->with('success', 'Athlète déclaré forfait.');
@@ -145,13 +145,17 @@ class AthleteController extends Controller
 
     public function restore(Athlete $athlete): RedirectResponse
     {
+        if (! $athlete->isForfait()) {
+            return back()->with('error', "Cet athlète n'est pas forfait.");
+        }
+
         $athlete->update(['statut' => 'a_venir']);
 
         return back()->with('success', 'Forfait annulé.');
     }
 
     /**
-     * AJAX preview of the category detected from the form's current values,
+     * AJAX preview of the categories detected from the form's current values,
      * used before the athlete is saved.
      */
     public function detectCategory(Request $request): JsonResponse
@@ -172,11 +176,11 @@ class AthleteController extends Controller
         );
 
         return response()->json([
-            'success' => $result['success'],
-            'message' => $result['message'],
-            'competition_category_id' => $result['competition_category']?->id,
-            'label' => $result['competition_category']?->label(),
-            'charge' => $result['competition_category']?->chargeFormatted(),
+            'weight_category_id' => $result['weight_category']?->id,
+            'weight_category' => $result['weight_category']?->displayName(),
+            'age_category_id' => $result['age_category']?->id,
+            'age_category' => $result['age_category']?->nom,
+            'messages' => $result['messages'],
         ]);
     }
 }

@@ -49,8 +49,7 @@ class LiveStateService
             return null;
         }
 
-        $athlete->loadMissing('competitionCategory.weightCategory', 'competitionCategory.ageCategory');
-        $category = $athlete->competitionCategory;
+        $athlete->loadMissing('weightCategory', 'ageCategory', 'bar');
 
         return [
             'id' => $athlete->id,
@@ -59,10 +58,10 @@ class LiveStateService
             'nom_complet' => $athlete->nomComplet(),
             'club' => $athlete->club,
             'statut' => $athlete->statut,
-            'weight_category' => $category?->weightCategory?->displayName(),
-            'age_category' => $category?->ageCategory?->nom,
-            'charge' => $category?->charge !== null ? (float) $category->charge : null,
-            'category_label' => $category?->label(),
+            'weight_category' => $athlete->weightCategory?->displayName(),
+            'age_category' => $athlete->ageCategory?->nom,
+            'charge' => $athlete->bar ? (float) $athlete->bar->charge : null,
+            'category_label' => $athlete->categoryLabel(),
         ];
     }
 

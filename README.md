@@ -16,21 +16,29 @@ répétitions, écran TV public et classement en direct.
 
 ## Fonctionnement
 
-Chaque athlète est inscrit dans une **catégorie de compétition**, définie par
-la combinaison de :
+Chaque athlète est défini par trois informations indépendantes :
 
-1. une **catégorie de poids de corps** (ex. `+100 kg`) ;
+1. une **catégorie de poids de corps** (ex. `+100 kg`), propre à chaque sexe ;
 2. une **catégorie d'âge** (ex. `Junior`), évaluée à la **date de la
    compétition** (pas à la date du jour) ;
-3. une **charge** à la barre (ex. `100 kg`).
+3. une **barre** : la charge choisie par l'athlète à l'inscription parmi les
+   barres proposées à son sexe (ex. Hommes 60 / 80 / 100 / 120 kg), **quelle
+   que soit sa catégorie**.
 
-Ces trois dimensions sont stockées séparément en base (`weight_categories`,
-`age_categories`, `competition_categories`) et jamais concaténées en texte
-libre. La catégorie d'un athlète est **détectée automatiquement** à partir de
-son poids et de sa date de naissance, avec possibilité de correction manuelle
-par l'administrateur. Si aucune catégorie ne correspond (ou si plusieurs
+Ces dimensions sont stockées séparément en base (`weight_categories`,
+`age_categories`, `bars`) et jamais concaténées en texte libre. Les catégories
+de poids et d'âge sont **détectées automatiquement** à partir du poids et de la
+date de naissance, avec possibilité de correction manuelle par
+l'administrateur. Si aucune catégorie ne correspond (ou si plusieurs
 correspondent à cause d'un chevauchement de bornes), l'application le signale
 clairement plutôt que d'affecter une catégorie au hasard.
+
+Les inscriptions arrivent d'un formulaire externe : l'administrateur saisit
+chaque athlète avec la barre choisie, et peut la corriger à tout moment.
+
+Le **classement** compare uniquement les athlètes ayant poussé la même barre
+dans les mêmes catégories : un podium par combinaison barre × catégorie de
+poids × catégorie d'âge.
 
 Quatre interfaces :
 
@@ -80,10 +88,10 @@ app/
 ├── Models/                 Competition, WeightCategory, AgeCategory,
 │                           CompetitionCategory, Athlete, Passage, RepetitionEvent
 └── Services/
-    ├── CategoryService.php        Détection des catégories (poids / âge / complète)
+    ├── CategoryService.php        Détection des catégories de poids et d'âge
     ├── CompetitionService.php     Démarrage / clôture / athlète courant-suivant
     ├── PassageService.php         Démarrage / +1 / -1 / fin de passage (transactionnel)
-    ├── RankingService.php         Classement groupé par catégorie, gestion des égalités
+    ├── RankingService.php         Classement par barre × catégorie, gestion des égalités
     ├── LiveStateService.php       Sérialisation de l'état partagée par l'API et les events
     └── CurrentCompetitionService.php  Résout la compétition « active » (session)
 
@@ -140,9 +148,10 @@ php artisan migrate --seed
 npm run build
 ```
 
-`--seed` crée une compétition de démonstration complète (catégories de poids,
-catégories d'âge, 15 catégories de compétition, 20 athlètes fictifs) ainsi
-que le compte administrateur ci-dessous.
+`--seed` crée une compétition de démonstration complète (catégories de poids
+IPF par sexe, catégories d'âge, barres 40 / 50 kg pour les femmes et
+80 / 100 / 150 / 200 kg pour les hommes, 20 athlètes fictifs) ainsi que le
+compte administrateur ci-dessous.
 
 ## Comptes de démonstration
 
@@ -193,11 +202,13 @@ permissions de la régie, accès public de `/live` et `/classement`.
 - `competitions` — une compétition (nom, date, lieu, statut, athlète en cours).
 - `weight_categories` / `age_categories` — bornes configurables par compétition
   (jamais codées en dur).
-- `competition_categories` — la combinaison poids + âge + charge
-  (`DECIMAL(6,2)` pour autoriser des charges comme `102.5`), unique par
-  compétition.
-- `athletes` — un athlète inscrit à une compétition, rattaché à une
-  `competition_category` (nullable si aucune catégorie ne correspond).
+- `bars` — les barres proposées par compétition et par sexe
+  (`DECIMAL(6,2)` pour autoriser des charges comme `102.5`), uniques par
+  compétition et sexe. Une barre choisie par un athlète ne peut pas être
+  supprimée.
+- `athletes` — un athlète inscrit à une compétition, avec sa catégorie de
+  poids, sa catégorie d'âge (nullables si aucune ne correspond) et la barre
+  choisie.
 - `passages` — le passage d'un athlète (répétitions, statut, horodatage).
   Séparé de `athletes` pour permettre plus tard plusieurs manches.
 - `repetition_events` — historique de chaque modification du compteur, à des

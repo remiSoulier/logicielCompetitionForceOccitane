@@ -4,67 +4,95 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Live — {{ config('app.name') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/live.js'])
 </head>
-<body class="font-sans bg-force-black text-white overflow-hidden">
+<body class="fo-paper overflow-hidden">
 <div id="live-root"
      data-competition-id="{{ $competition?->id }}"
      data-live-url="{{ route('api.competition.live') }}"
-     class="min-h-screen flex flex-col items-center justify-center px-8 py-10 text-center">
+     class="h-screen flex flex-col">
 
-    <div class="mb-8">
-        <div class="font-display font-extrabold text-2xl sm:text-3xl tracking-widest text-force-red">FORCE OCCITANE</div>
-        <div class="font-display uppercase tracking-[0.3em] text-gray-400 text-sm sm:text-base mt-1">
-            Challenge développé couché
-        </div>
-    </div>
+    {{-- 1. Identité --}}
+    <header class="flex items-center justify-between px-[4vw] pt-[3vh]">
+        <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: 15vh" class="w-auto">
+        @if ($competition)
+            <div class="text-right">
+                <div class="font-display" style="font-size: 5vh">{{ $competition->nom }}</div>
+                <div class="fo-kicker mt-[1.2vh]" style="font-size: 1.7vh">
+                    {{ $competition->lieu }}@if ($competition->lieu && $competition->date) • @endif{{ $competition->date?->translatedFormat('d/m/Y') }}
+                </div>
+            </div>
+        @endif
+    </header>
 
-    {{-- No competition at all --}}
-    <div id="live-none" class="hidden text-gray-400 font-display text-2xl">
-        Aucune compétition n'est configurée.
-    </div>
-
-    {{-- Competition finished --}}
-    <div id="live-finished" class="hidden">
-        <div class="font-display text-5xl sm:text-6xl font-extrabold mb-4">COMPÉTITION TERMINÉE</div>
-        <div class="text-xl text-gray-300">Merci à tous les participants</div>
-        <a href="{{ route('classement') }}" class="inline-block mt-8 text-force-red font-display uppercase tracking-wide underline">
-            Voir le classement
-        </a>
-    </div>
-
-    {{-- Waiting: no athlete currently competing --}}
-    <div id="live-waiting" class="hidden">
-        <div class="font-display uppercase tracking-widest text-gray-400 text-lg mb-2">Prochain passage</div>
-        <div id="live-waiting-name" class="font-display text-5xl sm:text-7xl font-extrabold mb-3">—</div>
-        <div id="live-waiting-category" class="text-xl sm:text-2xl text-gray-300 mb-8">—</div>
-        <div class="inline-block bg-force-red rounded-2xl px-10 py-6">
-            <div class="text-sm font-display uppercase tracking-widest">Charge à la barre</div>
-            <div id="live-waiting-charge" class="font-display text-5xl sm:text-6xl font-extrabold">— KG</div>
-        </div>
-        <div class="mt-10 text-gray-500 font-display uppercase tracking-widest text-sm">En attente du passage</div>
-    </div>
-
-    {{-- Active passage --}}
-    <div id="live-active" class="hidden w-full">
-        <div id="live-category" class="font-display uppercase tracking-[0.3em] text-gray-400 text-lg sm:text-xl mb-3">—</div>
-        <div id="live-name" class="font-display text-5xl sm:text-7xl font-extrabold mb-4">—</div>
-        <div class="inline-block bg-force-red rounded-xl px-8 py-3 mb-8">
-            <span class="font-display uppercase tracking-widest text-sm sm:text-base">Charge</span>
-            <span id="live-charge" class="font-display text-2xl sm:text-3xl font-extrabold ml-3">— KG</span>
+    <main class="flex-1 flex items-center px-[4vw] min-h-0">
+        {{-- Aucune compétition --}}
+        <div id="live-none" class="hidden w-full text-center">
+            <div class="font-display text-gray-400" style="font-size: 6vh">Aucune compétition configurée</div>
         </div>
 
-        <div id="live-counter" class="font-display text-[9rem] sm:text-[14rem] leading-none font-extrabold">0</div>
-        <div class="font-display uppercase tracking-[0.4em] text-gray-400 text-xl sm:text-2xl -mt-2 mb-10">Reps</div>
-
-        <div class="font-display uppercase tracking-widest text-force-red text-lg sm:text-xl mb-10">Passage en cours</div>
-
-        <div class="border-t border-gray-700 pt-6 max-w-xl mx-auto">
-            <div class="text-gray-400 font-display uppercase tracking-widest text-sm mb-1">Prochain</div>
-            <div id="live-next-name" class="font-display text-xl sm:text-2xl font-bold">—</div>
-            <div id="live-next-category" class="text-gray-400">—</div>
+        {{-- Compétition terminée --}}
+        <div id="live-finished" class="hidden w-full text-center">
+            <div class="font-display" style="font-size: 11vh">Compétition</div>
+            <div class="font-display text-force-red fo-skew" style="font-size: 16vh">Terminée</div>
+            <div class="fo-kicker mt-6" style="font-size: 2vh">Merci à tous les participants</div>
+            <a href="{{ route('classement') }}" class="fo-band mt-8" style="font-size: 2.6vh">
+                <span class="font-bold uppercase tracking-[.2em]">Voir le classement</span>
+            </a>
         </div>
-    </div>
+
+        {{-- Attente : prochain athlète, barre en préparation --}}
+        <div id="live-waiting" class="hidden w-full">
+            <div class="fo-kicker !text-force-red" style="font-size: 2.2vh">Prochain passage</div>
+            <div class="mt-[2vh]">
+                <div id="live-waiting-firstname" class="font-display" style="font-size: 9vh">—</div>
+                <div id="live-waiting-lastname" class="font-display text-force-red fo-skew" style="font-size: 17vh">—</div>
+            </div>
+            <div id="live-waiting-category" class="fo-kicker !text-force-black mt-[2vh]" style="font-size: 2.4vh">—</div>
+            <div class="mt-[4vh] flex items-center gap-[2vw]">
+                <div class="fo-band" style="font-size: 3vh">
+                    <span class="font-bold uppercase tracking-[.2em]">Charge à la barre</span>
+                </div>
+                <div id="live-waiting-charge" class="font-display" style="font-size: 12vh">—</div>
+            </div>
+            <div class="fo-kicker mt-[4vh]" style="font-size: 1.8vh">Préparation de la barre</div>
+            <div class="fo-corner bottom-0 right-0" style="width: 34vh; height: 34vh"></div>
+        </div>
+
+        {{-- Passage en cours --}}
+        <div id="live-active" class="hidden w-full grid grid-cols-[1.25fr_1fr] items-center gap-[4vw]">
+            <div class="min-w-0">
+                <div class="flex items-center gap-3">
+                    <span class="inline-block bg-force-red" style="width: 1.4vh; height: 1.4vh"></span>
+                    <span class="fo-kicker !text-force-red" style="font-size: 2.2vh">Passage en cours</span>
+                </div>
+                <div class="mt-[2vh]">
+                    <div id="live-firstname" class="font-display truncate" style="font-size: 9vh">—</div>
+                    <div id="live-lastname" class="font-display text-force-red fo-skew max-w-full truncate" style="font-size: 17vh">—</div>
+                </div>
+                <div id="live-category" class="fo-kicker !text-force-black mt-[2vh]" style="font-size: 2.4vh">—</div>
+                <div class="mt-[4vh] flex items-center gap-[2vw]">
+                    <div class="fo-band" style="font-size: 3vh">
+                        <span class="font-bold uppercase tracking-[.2em]">Charge</span>
+                    </div>
+                    <div id="live-charge" class="font-display" style="font-size: 12vh">—</div>
+                </div>
+            </div>
+
+            <div class="text-center border-l-[3px] border-force-red pl-[4vw]">
+                <div id="live-counter" class="font-display leading-none" style="font-size: 42vh">0</div>
+                <div class="fo-kicker !text-force-black mt-[2vh]" style="font-size: 2.8vh">Répétitions</div>
+            </div>
+        </div>
+    </main>
+
+    {{-- Bandeau « prochain » : visible seulement pendant un passage --}}
+    <footer id="live-next-bar" class="hidden bg-force-charcoal text-white px-[4vw] py-[2.4vh] flex items-center gap-[3vw]">
+        <span class="fo-kicker !text-force-red" style="font-size: 1.9vh">Prochain</span>
+        <span id="live-next-name" class="font-display" style="font-size: 4.2vh">—</span>
+        <span id="live-next-category" class="fo-kicker !text-gray-300 ml-auto" style="font-size: 1.9vh">—</span>
+    </footer>
 </div>
 </body>
 </html>

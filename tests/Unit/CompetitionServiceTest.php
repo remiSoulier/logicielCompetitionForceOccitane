@@ -2,9 +2,12 @@
 
 namespace Tests\Unit;
 
+use App\Events\CompetitionUpdated;
 use App\Exceptions\DomainActionException;
+use App\Models\Athlete;
 use App\Models\Competition;
 use App\Services\CompetitionService;
+use App\Services\PassageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -51,5 +54,31 @@ class CompetitionServiceTest extends TestCase
 
         $this->expectException(DomainActionException::class);
         app(CompetitionService::class)->close($competition);
+    }
+
+    public function test_a_competition_cannot_be_closed_during_a_passage(): void
+    {
+        Event::fake();
+        $competition = Competition::factory()->create(['statut' => 'en_cours']);
+        $athlete = Athlete::factory()->create(['competition_id' => $competition->id]);
+        app(PassageService::class)->start($athlete);
+
+        try {
+            app(CompetitionService::class)->close($competition->fresh());
+            $this->fail('La clôture aurait dû être refusée.');
+        } catch (DomainActionException) {
+            $this->assertSame('en_cours', $competition->fresh()->statut);
+            $this->assertSame($athlete->id, $competition->fresh()->athlete_en_cours_id);
+        }
+    }
+
+    public function test_a_broadcast_failure_does_not_break_the_action(): void
+    {
+        Event::listen(CompetitionUpdated::class, fn () => throw new \RuntimeException('Reverb injoignable'));
+        $competition = Competition::factory()->create(['statut' => 'preparation']);
+
+        app(CompetitionService::class)->start($competition);
+
+        $this->assertSame('en_cours', $competition->fresh()->statut);
     }
 }

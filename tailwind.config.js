@@ -7,21 +7,33 @@ export default {
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
+        './resources/js/**/*.js',
     ],
 
     theme: {
         extend: {
+            // Charte Force Occitane : 2 polices maximum.
+            // Anton pour les titres et les chiffres, Montserrat pour tout le reste.
             fontFamily: {
-                sans: ['Inter', ...defaultTheme.fontFamily.sans],
-                display: ['Montserrat', ...defaultTheme.fontFamily.sans],
+                sans: ['Montserrat', 'Helvetica Neue', ...defaultTheme.fontFamily.sans],
+                display: ['Anton', 'Bebas Neue', 'Oswald', 'Arial Narrow', 'Impact', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 force: {
-                    red: '#E11D2E',
-                    black: '#0B0B0B',
-                    charcoal: '#1F1F1F',
-                    gray: '#E5E7EB',
+                    red: '#D71920',
+                    'red-dark': '#9E1117',
+                    black: '#0A0A0A',
+                    charcoal: '#1C1C1C',
+                    gray: '#E8E8E8',
                 },
+            },
+            // Angles francs : rendu sportif et premium plutôt que « template ».
+            borderRadius: {
+                DEFAULT: '2px',
+                md: '2px',
+                lg: '3px',
+                xl: '4px',
+                '2xl': '4px',
             },
         },
     },

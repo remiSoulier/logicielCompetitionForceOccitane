@@ -25,7 +25,7 @@ class OrdrePassageController extends Controller
             'competition' => $competition,
             'athletes' => $competition->athletes()
                 ->where('statut', '!=', 'forfait')
-                ->with(['competitionCategory.weightCategory', 'competitionCategory.ageCategory'])
+                ->with(['weightCategory', 'ageCategory', 'bar'])
                 ->orderBy('ordre_passage')
                 ->get(),
         ]);

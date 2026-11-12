@@ -2,14 +2,14 @@
     <x-slot name="title">Athlètes</x-slot>
 
     <div class="flex items-center justify-between mb-6">
-        <h1 class="font-display text-2xl font-bold">Athlètes — {{ $competition->nom }}</h1>
+        <h1 class="font-display text-4xl sm:text-5xl">Athlètes — {{ $competition->nom }}</h1>
         <a href="{{ route('admin.athletes.create') }}"
-           class="bg-force-red text-white font-display font-semibold uppercase text-sm px-4 py-2 rounded hover:bg-red-700">
+           class="bg-force-red text-white font-bold uppercase text-sm px-4 py-2 rounded hover:bg-force-red-dark">
             + Ajouter un athlète
         </a>
     </div>
 
-    <form method="GET" class="bg-white rounded-lg shadow p-4 mb-6 flex flex-wrap gap-3 items-end">
+    <form method="GET" class="bg-white shadow-sm p-4 mb-6 flex flex-wrap gap-3 items-end">
         <div>
             <label class="block text-xs text-gray-500">Recherche</label>
             <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Nom, prénom"
@@ -34,6 +34,15 @@
             </select>
         </div>
         <div>
+            <label class="block text-xs text-gray-500">Barre</label>
+            <select name="bar_id" class="rounded border-gray-300 text-sm">
+                <option value="">Toutes</option>
+                @foreach ($bars as $bar)
+                    <option value="{{ $bar->id }}" @selected(($filters['bar_id'] ?? null) == $bar->id)>{{ $bar->label() }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
             <label class="block text-xs text-gray-500">Statut</label>
             <select name="statut" class="rounded border-gray-300 text-sm">
                 <option value="">Tous</option>
@@ -42,13 +51,13 @@
                 @endforeach
             </select>
         </div>
-        <button class="bg-force-charcoal text-white text-sm font-display uppercase px-4 py-2 rounded">Filtrer</button>
+        <button class="font-bold bg-force-charcoal text-white text-sm uppercase px-4 py-2 rounded">Filtrer</button>
         <a href="{{ route('admin.athletes.index') }}" class="text-sm text-gray-500 px-2 py-2">Réinitialiser</a>
     </form>
 
-    <div class="bg-white rounded-lg shadow overflow-x-auto">
+    <div class="bg-white shadow-sm overflow-x-auto">
         <table class="w-full text-sm">
-            <thead class="bg-force-charcoal text-white font-display uppercase text-xs">
+            <thead class="font-bold bg-force-charcoal text-white uppercase text-xs">
                 <tr>
                     <th class="px-3 py-3 text-left">#</th>
                     <th class="px-3 py-3 text-left">Athlète</th>
@@ -56,7 +65,7 @@
                     <th class="px-3 py-3 text-left">Âge</th>
                     <th class="px-3 py-3 text-left">Poids</th>
                     <th class="px-3 py-3 text-left">Catégorie</th>
-                    <th class="px-3 py-3 text-left">Charge</th>
+                    <th class="px-3 py-3 text-left">Barre</th>
                     <th class="px-3 py-3 text-left">Club</th>
                     <th class="px-3 py-3 text-left">Statut</th>
                     <th class="px-3 py-3 text-left">Résultat</th>
@@ -72,20 +81,25 @@
                         <td class="px-3 py-2">{{ $athlete->ageAt($competition->date) }} ans</td>
                         <td class="px-3 py-2">{{ $athlete->poids }} kg</td>
                         <td class="px-3 py-2">
-                            @if ($athlete->competitionCategory)
-                                {{ $athlete->competitionCategory->ageCategory?->nom }} — {{ $athlete->competitionCategory->weightCategory?->nom }}
-                            @else
-                                <span class="text-red-600 text-xs">Non détectée</span>
+                            {{ $athlete->ageCategory?->nom ?? '' }}@if ($athlete->ageCategory && $athlete->weightCategory) — @endif{{ $athlete->weightCategory?->nom ?? '' }}
+                            @if (! $athlete->ageCategory || ! $athlete->weightCategory)
+                                <span class="block text-force-red text-xs">{{ $athlete->weightCategory ? 'Âge' : 'Poids' }} non détecté</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2">{{ $athlete->competitionCategory ? $athlete->competitionCategory->chargeFormatted().' kg' : '—' }}</td>
+                        <td class="px-3 py-2 font-semibold whitespace-nowrap">
+                            @if ($athlete->bar)
+                                {{ $athlete->bar->chargeFormatted() }} kg
+                            @else
+                                <span class="text-force-red text-xs font-normal">À choisir</span>
+                            @endif
+                        </td>
                         <td class="px-3 py-2">{{ $athlete->club ?? '—' }}</td>
                         <td class="px-3 py-2">
                             @php
                                 $statutLabels = ['a_venir' => 'À venir', 'en_cours' => 'En cours', 'termine' => 'Terminé', 'forfait' => 'Forfait'];
-                                $statutClasses = ['a_venir' => 'bg-gray-200 text-gray-700', 'en_cours' => 'bg-green-100 text-green-700', 'termine' => 'bg-blue-100 text-blue-700', 'forfait' => 'bg-red-100 text-red-700'];
+                                $statutClasses = ['a_venir' => 'bg-force-gray text-gray-700', 'en_cours' => 'bg-force-red text-white', 'termine' => 'bg-force-black text-white', 'forfait' => 'bg-white text-gray-400 border border-gray-300 line-through'];
                             @endphp
-                            <span class="px-2 py-0.5 rounded-full text-xs font-display font-semibold uppercase {{ $statutClasses[$athlete->statut] }}">
+                            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-[.12em] {{ $statutClasses[$athlete->statut] }}">
                                 {{ $statutLabels[$athlete->statut] }}
                             </span>
                         </td>
@@ -95,20 +109,20 @@
                             @if ($athlete->statut === 'forfait')
                                 <form action="{{ route('admin.athletes.restore', $athlete) }}" method="POST" class="inline">
                                     @csrf
-                                    <button class="text-green-700 hover:underline">Réactiver</button>
+                                    <button class="font-semibold text-force-black hover:text-force-red hover:underline">Réactiver</button>
                                 </form>
-                            @else
+                            @elseif ($athlete->statut === 'a_venir')
                                 <form action="{{ route('admin.athletes.forfait', $athlete) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Déclarer cet athlète forfait ?');">
                                     @csrf
-                                    <button class="text-orange-700 hover:underline">Forfait</button>
+                                    <button class="text-gray-600 hover:text-force-red hover:underline">Forfait</button>
                                 </form>
                             @endif
                             <form action="{{ route('admin.athletes.destroy', $athlete) }}" method="POST" class="inline"
                                   onsubmit="return confirm('Supprimer définitivement cet athlète ?');">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-red-600 hover:underline">Supprimer</button>
+                                <button class="text-force-red-dark hover:underline">Supprimer</button>
                             </form>
                         </td>
                     </tr>

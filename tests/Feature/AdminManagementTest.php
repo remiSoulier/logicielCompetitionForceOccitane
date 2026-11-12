@@ -25,51 +25,157 @@ class AdminManagementTest extends TestCase
         $this->assertDatabaseHas('competitions', ['nom' => 'Challenge Développé Couché']);
     }
 
-    public function test_creating_an_athlete_without_a_manual_category_auto_detects_it(): void
+    private function makeCompetitionWithCategories(): Competition
     {
-        $user = User::factory()->create();
         $competition = Competition::factory()->create(['date' => '2026-09-26']);
-        $weight = $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'poids_min' => 100, 'poids_max' => null, 'ordre' => 0]);
-        $age = $competition->ageCategories()->create(['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23, 'ordre' => 0]);
-        $category = $competition->competitionCategories()->create([
-            'weight_category_id' => $weight->id, 'age_category_id' => $age->id, 'charge' => 100, 'ordre' => 0,
-        ]);
-
+        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '-70 kg', 'poids_min' => null, 'poids_max' => 70, 'ordre' => 0]);
+        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '+100 kg', 'poids_min' => 100, 'poids_max' => null, 'ordre' => 1]);
+        $competition->ageCategories()->create(['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23, 'ordre' => 0]);
         session(['current_competition_id' => $competition->id]);
 
-        $this->actingAs($user)->post('/admin/athletes', [
+        return $competition;
+    }
+
+    private function athletePayload(array $overrides = []): array
+    {
+        return array_merge([
             'prenom' => 'Thomas',
             'nom' => 'Martin',
             'sexe' => 'M',
             'date_naissance' => '2006-03-10',
             'poids' => 104.2,
             'club' => 'Toulouse Force Club',
-        ])->assertRedirect(route('admin.athletes.index'));
-
-        $athlete = Athlete::where('nom', 'Martin')->firstOrFail();
-        $this->assertSame($category->id, $athlete->competition_category_id);
+        ], $overrides);
     }
 
-    public function test_an_athlete_without_a_matching_category_is_saved_without_one(): void
+    public function test_creating_an_athlete_stores_the_chosen_bar_and_detects_categories(): void
     {
         $user = User::factory()->create();
-        $competition = Competition::factory()->create(['date' => '2026-09-26']);
-        $competition->weightCategories()->create(['sexe' => 'M', 'nom' => '-70 kg', 'poids_min' => null, 'poids_max' => 70, 'ordre' => 0]);
-        $competition->ageCategories()->create(['nom' => 'Junior', 'age_min' => 18, 'age_max' => 23, 'ordre' => 0]);
-        // No competition_category for this combination.
+        $competition = $this->makeCompetitionWithCategories();
+        // A bar lighter than the "usual" one for the category: the choice is free.
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 60]);
 
-        session(['current_competition_id' => $competition->id]);
-
-        $this->actingAs($user)->post('/admin/athletes', [
-            'prenom' => 'Thomas',
-            'nom' => 'Martin',
-            'sexe' => 'M',
-            'date_naissance' => '2006-03-10',
-            'poids' => 104.2,
-        ])->assertRedirect(route('admin.athletes.index'));
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload(['bar_id' => $bar->id]))
+            ->assertRedirect(route('admin.athletes.index'));
 
         $athlete = Athlete::where('nom', 'Martin')->firstOrFail();
-        $this->assertNull($athlete->competition_category_id);
+        $this->assertSame($bar->id, $athlete->bar_id);
+        $this->assertSame('+100 kg', $athlete->weightCategory->nom);
+        $this->assertSame('Junior', $athlete->ageCategory->nom);
+    }
+
+    public function test_the_admin_can_override_a_detected_category(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $light = $competition->weightCategories()->where('nom', '-70 kg')->first();
+
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload([
+            'bar_id' => $bar->id,
+            'weight_category_id' => $light->id,
+        ]))->assertRedirect(route('admin.athletes.index'));
+
+        $athlete = Athlete::where('nom', 'Martin')->firstOrFail();
+        $this->assertSame($light->id, $athlete->weight_category_id);
+        $this->assertSame('Junior', $athlete->ageCategory->nom);
+    }
+
+    public function test_an_athlete_must_choose_a_bar_of_their_sex(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $womenBar = $competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
+
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload())
+            ->assertSessionHasErrors('bar_id');
+        $this->actingAs($user)->post('/admin/athletes', $this->athletePayload(['bar_id' => $womenBar->id]))
+            ->assertSessionHasErrors('bar_id');
+
+        $this->assertDatabaseMissing('athletes', ['nom' => 'Martin']);
+    }
+
+    public function test_the_admin_can_change_an_athletes_bar(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar60 = $competition->bars()->create(['sexe' => 'M', 'charge' => 60]);
+        $bar100 = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar60->id]);
+
+        $this->actingAs($user)->put("/admin/athletes/{$athlete->id}", $this->athletePayload(['bar_id' => $bar100->id]))
+            ->assertRedirect(route('admin.athletes.index'));
+
+        $this->assertSame($bar100->id, $athlete->fresh()->bar_id);
+    }
+
+    public function test_bars_are_unique_per_sex(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+
+        $this->actingAs($user)->post('/admin/categories/bars', ['sexe' => 'M', 'charge' => 100])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/admin/categories/bars', ['sexe' => 'F', 'charge' => 100])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/admin/categories/bars', ['sexe' => 'M', 'charge' => 100])->assertSessionHasErrors('charge');
+
+        $this->assertSame(2, $competition->bars()->count());
+    }
+
+    public function test_deleting_a_chosen_bar_transfers_its_athletes(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar80 = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $bar100 = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar80->id]);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$bar80->id}", ['transfer_to' => $bar100->id])
+            ->assertSessionHas('success');
+
+        $this->assertModelMissing($bar80);
+        $this->assertSame($bar100->id, $athlete->fresh()->bar_id);
+    }
+
+    public function test_deleting_a_chosen_bar_without_transfer_leaves_athletes_to_choose_again(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar->id]);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$bar->id}")->assertSessionHas('success');
+
+        $this->assertModelMissing($bar);
+        $this->assertNull($athlete->fresh()->bar_id);
+    }
+
+    public function test_a_bar_cannot_be_transferred_to_a_bar_of_the_other_sex(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $menBar = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $womenBar = $competition->bars()->create(['sexe' => 'F', 'charge' => 50]);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $menBar->id]);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$menBar->id}", ['transfer_to' => $womenBar->id])
+            ->assertSessionHasErrors('transfer_to');
+
+        $this->assertModelExists($menBar);
+    }
+
+    public function test_a_bar_already_used_in_a_passage_cannot_be_deleted(): void
+    {
+        $user = User::factory()->create();
+        $competition = $this->makeCompetitionWithCategories();
+        $bar = $competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
+        $other = $competition->bars()->create(['sexe' => 'M', 'charge' => 100]);
+        $finished = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'bar_id' => $bar->id, 'statut' => 'termine']);
+
+        $this->actingAs($user)->delete("/admin/categories/bars/{$bar->id}", ['transfer_to' => $other->id])
+            ->assertSessionHas('error');
+
+        $this->assertModelExists($bar);
+        $this->assertSame($bar->id, $finished->fresh()->bar_id);
     }
 
     public function test_a_forfait_athlete_is_excluded_from_the_ordre_de_passage_screen(): void
@@ -96,5 +202,28 @@ class AdminManagementTest extends TestCase
         $this->actingAs($user)->post("/admin/athletes/{$athlete->id}/forfait")->assertRedirect();
 
         $this->assertSame('forfait', $athlete->fresh()->statut);
+    }
+
+    public function test_only_an_upcoming_athlete_can_be_declared_forfait(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['en_cours', 'termine'] as $statut) {
+            $athlete = Athlete::factory()->create(['statut' => $statut]);
+
+            $this->actingAs($user)->post("/admin/athletes/{$athlete->id}/forfait")->assertSessionHas('error');
+
+            $this->assertSame($statut, $athlete->fresh()->statut);
+        }
+    }
+
+    public function test_restoring_a_finished_athlete_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $athlete = Athlete::factory()->create(['statut' => 'termine']);
+
+        $this->actingAs($user)->post("/admin/athletes/{$athlete->id}/restore")->assertSessionHas('error');
+
+        $this->assertSame('termine', $athlete->fresh()->statut);
     }
 }

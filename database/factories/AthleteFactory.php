@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Athlete;
 use App\Models\Competition;
-use App\Models\CompetitionCategory;
+use App\Models\Bar;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,7 +16,6 @@ class AthleteFactory extends Factory
     {
         return [
             'competition_id' => Competition::factory(),
-            'competition_category_id' => CompetitionCategory::factory(),
             'nom' => fake()->lastName(),
             'prenom' => fake()->firstName(),
             'sexe' => fake()->randomElement(['M', 'F']),
@@ -25,6 +24,12 @@ class AthleteFactory extends Factory
             'club' => fake()->company(),
             'ordre_passage' => fake()->numberBetween(1, 200),
             'statut' => 'a_venir',
+            // A bar of the athlete's own competition and sex.
+            'bar_id' => fn (array $attributes) => Bar::firstOrCreate([
+                'competition_id' => $attributes['competition_id'],
+                'sexe' => $attributes['sexe'],
+                'charge' => 100,
+            ])->id,
         ];
     }
 }

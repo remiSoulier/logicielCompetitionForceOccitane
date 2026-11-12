@@ -20,10 +20,11 @@ class CategoryController extends Controller
             'competition' => $competition,
             'weightCategories' => $competition->weightCategories()->orderBy('ordre')->get(),
             'ageCategories' => $competition->ageCategories()->orderBy('ordre')->get(),
-            'competitionCategories' => $competition->competitionCategories()
-                ->with(['weightCategory', 'ageCategory'])
-                ->orderBy('ordre')
-                ->get(),
+            'barsBySexe' => $competition->bars()
+                ->withCount('athletes')
+                ->orderBy('charge')
+                ->get()
+                ->groupBy('sexe'),
         ]);
     }
 }

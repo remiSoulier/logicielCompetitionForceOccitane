@@ -15,7 +15,9 @@ class Athlete extends Model
 
     protected $fillable = [
         'competition_id',
-        'competition_category_id',
+        'weight_category_id',
+        'age_category_id',
+        'bar_id',
         'nom',
         'prenom',
         'sexe',
@@ -39,9 +41,31 @@ class Athlete extends Model
         return $this->belongsTo(Competition::class);
     }
 
-    public function competitionCategory(): BelongsTo
+    public function weightCategory(): BelongsTo
     {
-        return $this->belongsTo(CompetitionCategory::class);
+        return $this->belongsTo(WeightCategory::class);
+    }
+
+    public function ageCategory(): BelongsTo
+    {
+        return $this->belongsTo(AgeCategory::class);
+    }
+
+    public function bar(): BelongsTo
+    {
+        return $this->belongsTo(Bar::class);
+    }
+
+    /**
+     * "Senior — -90 kg (M)", or null when a category is missing.
+     */
+    public function categoryLabel(): ?string
+    {
+        if (! $this->ageCategory || ! $this->weightCategory) {
+            return null;
+        }
+
+        return "{$this->ageCategory->nom} — {$this->weightCategory->displayName()}";
     }
 
     public function passages(): HasMany
@@ -61,7 +85,7 @@ class Athlete extends Model
 
     public function ageAt(Carbon $date): int
     {
-        return $this->date_naissance->diffInYears($date);
+        return (int) $this->date_naissance->diffInYears($date);
     }
 
     public function isForfait(): bool
