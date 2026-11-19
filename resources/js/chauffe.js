@@ -1,7 +1,7 @@
 import './bootstrap';
 
 // Écran de la salle de chauffe : l'athlète sur le banc, puis les prochains
-// dans l'ordre de passage, avec leur rang (1 = le prochain à passer).
+// dans l'ordre de passage, avec leur rang (1 = le prochain à passer) et leur barre.
 // Un intertitre marque chaque changement de groupe. La liste suit en direct
 // les passages, les forfaits et les changements d'ordre.
 const root = document.getElementById('chauffe-root');
@@ -11,8 +11,11 @@ if (root) {
     const chauffeUrl = root.dataset.chauffeUrl;
     const $ = (id) => document.getElementById(id);
 
-    function categoryLine(athlete) {
-        return [athlete.age_category, athlete.weight_category].filter(Boolean).join(' • ').toUpperCase();
+    // « 100 KG » : la barre de l'athlète ; un tiret si elle n'est pas encore choisie.
+    function barLabel(athlete) {
+        const n = parseFloat(athlete.charge);
+        if (athlete.charge === null || athlete.charge === undefined || Number.isNaN(n)) return '—';
+        return `${Number.isInteger(n) ? n : n.toFixed(1).replace('.', ',')} KG`;
     }
 
     function setState(text, red) {
@@ -56,17 +59,12 @@ if (root) {
         name.style.fontSize = soon ? '3.8vh' : '3.2vh';
         name.textContent = athlete.nom_complet;
 
-        const club = document.createElement('div');
-        club.className = 'text-gray-500 truncate min-w-0';
-        club.style.fontSize = '2vh';
-        club.textContent = athlete.club ?? '';
+        const bar = document.createElement('div');
+        bar.className = `font-display ml-auto shrink-0 text-right ${athlete.rang === 1 ? 'text-force-red' : ''}`;
+        bar.style.fontSize = soon ? '3.8vh' : '3.2vh';
+        bar.textContent = barLabel(athlete);
 
-        const category = document.createElement('div');
-        category.className = 'fo-kicker !text-force-black ml-auto shrink-0 text-right';
-        category.style.fontSize = '1.7vh';
-        category.textContent = categoryLine(athlete);
-
-        row.append(rank, name, club, category);
+        row.append(rank, name, bar);
         return row;
     }
 
@@ -102,7 +100,7 @@ if (root) {
         if (current) {
             $('cf-current').classList.remove('hidden');
             $('cf-current-name').textContent = current.nom_complet;
-            $('cf-current-category').textContent = categoryLine(current);
+            $('cf-current-bar').textContent = barLabel(current);
         }
 
         const paused = (state.competition.pause?.statut ?? 'aucune') !== 'aucune';
