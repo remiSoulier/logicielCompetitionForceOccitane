@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OrdrePassageController;
 use App\Http\Controllers\Admin\PeseeController;
 use App\Http\Controllers\Admin\WeightCategoryController;
 use App\Http\Controllers\Api\CompetitionStateController;
+use App\Http\Controllers\AppareilsController;
 use App\Http\Controllers\ClassementController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\PauseController;
@@ -94,6 +95,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
+
+    // Addresses and QR codes of every screen, to connect tablets and TVs.
+    Route::get('/appareils', [AppareilsController::class, 'show'])->name('appareils');
 
     // Break between groups: the table de marque (admin or régie) drives it.
     // The break is driven from the régie page (former address kept).

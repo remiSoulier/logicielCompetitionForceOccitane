@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Address of the server on the local network, for the QR codes of the
+    // « Connecter un appareil » page. Set by the launcher (detected address)
+    // or fixed in .env (address reserved on the router).
+    'reseau_local' => [
+        'adresse' => env('ADRESSE_RESEAU'),
+    ],
+
     // Online ranking page (Vercel), fed by this Mac during the competition.
     'classement_en_ligne' => [
         'url' => env('CLASSEMENT_EN_LIGNE_URL'),

@@ -34,6 +34,9 @@ connectent par le réseau local, avec l'IP fixe du serveur.
       l'IP du serveur) et ouvre l'administration ; sur Windows, l'écran salle
       et l'écran chargeurs s'ouvrent en plein écran. Fermer la fenêtre
       n'arrête pas le site.
+- [ ] **Appareils** : menu Écrans → « Connecter un appareil » (ou l'adresse
+      « QR codes » du lanceur) ; scanner les QR codes avec les tablettes et les
+      téléphones, ou imprimer la page pour la table de marque.
 - [ ] **Pesée** : dans l'administration, page « Pesée » : poids de corps,
       hauteur du rack et des sécurités de chaque athlète (Entrée passe à la case
       suivante, chaque ligne s'enregistre seule). Le compteur en haut indique

@@ -26,6 +26,7 @@
             ['route' => 'regie.index', 'routes' => ['regie.index'], 'label' => 'Régie', 'hint' => 'Passages, comptage, pause entre les groupes'],
         ]],
         ['label' => 'Écrans', 'items' => [
+            ['route' => 'appareils', 'routes' => ['appareils'], 'label' => 'Connecter un appareil', 'hint' => 'QR codes de toutes les adresses, à imprimer'],
             ['route' => 'live', 'routes' => ['live'], 'label' => 'Écran salle', 'hint' => 'Automatique : préparation, passage ou pause', 'ecran' => true],
             ['route' => 'ecran', 'params' => ['preparation'], 'routes' => [], 'label' => 'Préparation', 'hint' => 'Scène OBS : prochain athlète', 'ecran' => true],
             ['route' => 'ecran', 'params' => ['passage'], 'routes' => [], 'label' => 'Passage', 'hint' => 'Scène OBS : passage en cours, dernier résultat', 'ecran' => true],
@@ -37,7 +38,7 @@
 
     // Un compte régie ne voit que ce qu'il peut utiliser : régie (avec la pause) et écrans.
     if (! Auth::user()->isAdmin()) {
-        $allowed = ['regie.index', 'live', 'ecran', 'chargeurs', 'classement'];
+        $allowed = ['regie.index', 'appareils', 'live', 'ecran', 'chargeurs', 'classement'];
         $navGroups = collect($navGroups)
             ->map(fn ($group) => isset($group['items'])
                 ? ['items' => array_values(array_filter($group['items'], fn ($item) => in_array($item['route'], $allowed, true)))] + $group
@@ -51,7 +52,7 @@
 @endphp
 <div class="min-h-screen flex flex-col">
     {{-- En-tête clair : le logo (silhouette noire) doit rester lisible sans être recoloré. --}}
-    <header class="bg-white border-b-[3px] border-force-red relative z-40" x-data="{ mobile: false }">
+    <header class="bg-white border-b-[3px] border-force-red relative z-40 print:hidden" x-data="{ mobile: false }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between gap-6 h-20">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 shrink-0">
