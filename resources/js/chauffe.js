@@ -32,13 +32,13 @@ if (root) {
 
     function groupRow(name) {
         const row = document.createElement('li');
-        row.className = 'flex items-center gap-[1.5vw] mt-[.8vh] mb-[.4vh] first:mt-0';
+        row.className = 'flex items-center gap-2 md:gap-[1.5vw] mt-3 mb-1 md:mt-[.8vh] md:mb-[.4vh] first:mt-0';
         const label = document.createElement('div');
         label.className = 'fo-kicker !text-force-red shrink-0';
-        label.style.fontSize = '1.6vh';
+        label.style.fontSize = 'var(--cf-group)';
         label.textContent = name ?? 'Sans groupe';
         const rule = document.createElement('div');
-        rule.className = 'flex-1 h-[.25vh] bg-force-red/40';
+        rule.className = 'flex-1 h-px md:h-[.25vh] bg-force-red/40';
         row.append(label, rule);
         return row;
     }
@@ -47,21 +47,21 @@ if (root) {
     function athleteRow(athlete) {
         const soon = athlete.rang <= 3;
         const row = document.createElement('li');
-        row.className = `flex items-center gap-[2vw] px-[1.5vw] py-[.4vh] border-b border-black/10 ${soon ? 'bg-white shadow-sm' : ''}`;
+        row.className = `flex items-center gap-3 md:gap-[2vw] px-2 md:px-[1.5vw] py-1.5 md:py-[.4vh] border-b border-black/10 ${soon ? 'bg-white shadow-sm' : ''}`;
 
         const rank = document.createElement('div');
         rank.className = `fo-rank shrink-0 ${athlete.rang === 1 ? 'fo-rank-podium' : ''}`;
-        rank.style.fontSize = '2vh';
+        rank.style.fontSize = 'var(--cf-rank)';
         rank.textContent = athlete.rang;
 
         const name = document.createElement('div');
         name.className = 'font-display truncate min-w-0';
-        name.style.fontSize = soon ? '3.8vh' : '3.2vh';
+        name.style.fontSize = soon ? 'var(--cf-name-soon)' : 'var(--cf-name)';
         name.textContent = athlete.nom_complet;
 
         const bar = document.createElement('div');
         bar.className = `font-display ml-auto shrink-0 text-right ${athlete.rang === 1 ? 'text-force-red' : ''}`;
-        bar.style.fontSize = soon ? '3.8vh' : '3.2vh';
+        bar.style.fontSize = soon ? 'var(--cf-name-soon)' : 'var(--cf-name)';
         bar.textContent = barLabel(athlete);
 
         row.append(rank, name, bar);
