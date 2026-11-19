@@ -73,6 +73,15 @@ if (-not (DockerReady)) {
 }
 Ok 'Docker prêt'
 
+# Adresse du PC sur le réseau local (celle à réserver sur le routeur),
+# transmise au site pour les QR codes (sauf adresse fixe dans .env).
+$ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.InterfaceAlias -notmatch 'vEthernet|Loopback|VirtualBox|VMware|WSL|Docker' } |
+    Sort-Object { if ($_.InterfaceAlias -match 'Ethernet') { 0 } else { 1 } } |
+    Select-Object -First 1 -ExpandProperty IPAddress
+if (-not $ip) { $ip = 'localhost' }
+if (-not (EnvValue 'ADRESSE_RESEAU') -and $ip -ne 'localhost') { $env:ADRESSE_RESEAU = "${ip}:$WebPort" }
+
 $profiles = @()
 if (EnvValue 'CLASSEMENT_EN_LIGNE_URL') { $profiles = @('--profile', 'en-ligne') }
 
@@ -93,13 +102,6 @@ if ((AppHealth) -ne 'healthy') { Fail 'Le site ne répond pas : « docker compos
 Ok 'Base, site, temps réel et sauvegardes démarrés'
 if ($profiles) { Ok "Classement en ligne : $(EnvValue 'CLASSEMENT_EN_LIGNE_URL')" }
 
-# Adresse du PC sur le réseau local (celle à réserver sur le routeur).
-$ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-    Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.InterfaceAlias -notmatch 'vEthernet|Loopback|VirtualBox|VMware|WSL|Docker' } |
-    Sort-Object { if ($_.InterfaceAlias -match 'Ethernet') { 0 } else { 1 } } |
-    Select-Object -First 1 -ExpandProperty IPAddress
-if (-not $ip) { $ip = 'localhost' }
-
 $base = "http://${ip}:$WebPort"
 Write-Host ''
 Write-Host 'Adresses à ouvrir (tablettes, Mac de pesée / OBS : même réseau que ce PC)'
@@ -109,6 +111,7 @@ Write-Host "  Écran salle    $base/live"
 Write-Host "  Chargeurs      $base/chargeurs"
 Write-Host "  Classement     $base/classement"
 Write-Host "  Scènes OBS     $base/ecran/preparation · /ecran/passage · /ecran/pause"
+Write-Host "  QR codes       $base/appareils   (à scanner depuis les tablettes, à imprimer)"
 Write-Host ''
 
 # Écrans plein écran sur les sorties vidéo : une fenêtre Edge en mode kiosque

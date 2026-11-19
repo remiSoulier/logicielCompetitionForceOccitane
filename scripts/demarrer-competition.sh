@@ -65,6 +65,12 @@ if [ -n "${NATIVE_PIDS// /}" ]; then
   ok "Ancien site arrêté"
 fi
 
+# Adresse du poste sur le réseau : transmise au site pour les QR codes de la
+# page « Connecter un appareil » (sauf adresse fixe dans .env).
+IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+IP="${IP:-localhost}"
+[ -z "$(env_value ADRESSE_RESEAU)" ] && [ "$IP" != localhost ] && export ADRESSE_RESEAU="$IP:$WEB_PORT"
+
 PROFILES=()
 [ -n "$(env_value CLASSEMENT_EN_LIGNE_URL)" ] && PROFILES=(--profile en-ligne)
 
@@ -85,8 +91,6 @@ done
 ok "Base, site, temps réel et sauvegardes démarrés"
 [ -n "$(env_value CLASSEMENT_EN_LIGNE_URL)" ] && ok "Classement en ligne : $(env_value CLASSEMENT_EN_LIGNE_URL)"
 
-IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
-IP="${IP:-localhost}"
 BASE="http://$IP:$WEB_PORT"
 
 cat <<INFO
@@ -98,6 +102,7 @@ Adresses à ouvrir (tablettes, écrans et OBS sur le même réseau que ce poste)
   Chargeurs      $BASE/chargeurs
   Classement     $BASE/classement
   Scènes OBS     $BASE/ecran/preparation · /ecran/passage · /ecran/pause
+  QR codes       $BASE/appareils   (à scanner depuis les tablettes, à imprimer)
 
 Le site tourne en arrière-plan : fermer cette fenêtre ne l'arrête pas.
 Pour l'arrêter : « Arrêter la compétition.command ».

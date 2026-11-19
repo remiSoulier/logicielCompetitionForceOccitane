@@ -116,6 +116,7 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 | Menu | Pages |
 |---|---|
 | Préparation | Compétition (date, lieu, barre à vide et colliers) · Catégories et barres · Athlètes · **Importer les inscriptions** (CSV de la plateforme, aperçu avant import, sans doublons) · Ordre de passage (groupes) |
+| Écrans | **Connecter un appareil** (`/appareils`) : QR code de chaque adresse (régie, écrans, classement, administration, page publique), à scanner ou à imprimer |
 | Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier) · **Régie** (démarrer / compter / terminer, + bloc **pause** : durée, ± minutes, arrêter / reprendre, terminer) |
 
 **Écrans** (publics, sans connexion) :

@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Competition;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * « Connecter un appareil » : QR codes of every screen for the local network.
+ */
+class AppareilsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Competition::factory()->create();
+        config(['services.reseau_local.adresse' => null, 'services.classement_en_ligne.url' => null]);
+    }
+
+    public function test_the_page_needs_an_account_and_is_open_to_the_regie(): void
+    {
+        $this->get('/appareils')->assertRedirect('/login');
+        $this->actingAs(User::factory()->regie()->create())->get('/appareils')->assertOk();
+    }
+
+    public function test_opened_from_another_device_it_uses_the_address_of_the_request(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('http://192.168.1.32:8000/appareils')
+            ->assertOk()
+            ->assertSee('http://192.168.1.32:8000/regie')
+            ->assertSee('http://192.168.1.32:8000/ecran/passage')
+            ->assertSee('QR code de Régie');
+    }
+
+    public function test_opened_on_the_server_itself_it_uses_the_address_given_by_the_launcher(): void
+    {
+        config(['services.reseau_local.adresse' => '10.0.0.5:8000']);
+
+        $this->actingAs(User::factory()->create())
+            ->get('http://localhost:8000/appareils')
+            ->assertSee('http://10.0.0.5:8000/live');
+    }
+
+    public function test_without_any_network_address_it_explains_what_to_do(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('http://localhost:8000/appareils')
+            ->assertSee('Adresse du serveur sur le réseau inconnue')
+            ->assertDontSee('QR code de Régie');
+    }
+
+    public function test_it_offers_the_public_online_page_for_the_audience(): void
+    {
+        config(['services.classement_en_ligne.url' => 'https://classement-force-occitane.vercel.app/api/classement']);
+
+        $this->actingAs(User::factory()->create())
+            ->get('http://192.168.1.32:8000/appareils')
+            ->assertSee('Classement public')
+            ->assertSee('https://classement-force-occitane.vercel.app/');
+    }
+}
