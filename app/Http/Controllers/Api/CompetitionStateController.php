@@ -37,6 +37,22 @@ class CompetitionStateController extends Controller
         return response()->json($this->liveStateService->build($competition));
     }
 
+    /**
+     * Warm-up room: the next athletes waiting, « n » of them (12 by default).
+     */
+    public function warmUp(Request $request): JsonResponse
+    {
+        $competition = $this->currentCompetitionService->get();
+
+        if (! $competition) {
+            return response()->json(['competition' => null, 'currentAthlete' => null, 'attente' => []]);
+        }
+
+        $count = min(max((int) $request->query('n', 12), 1), 40);
+
+        return response()->json($this->liveStateService->warmUp($competition, $count));
+    }
+
     public function ranking(Request $request): JsonResponse
     {
         $competition = $this->currentCompetitionService->get();

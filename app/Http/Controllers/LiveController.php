@@ -38,4 +38,13 @@ class LiveController extends Controller
     {
         return view('live.chargeurs', ['competition' => $this->currentCompetitionService->get()]);
     }
+
+    /**
+     * Warm-up room screen: the list of the next athletes waiting, kept up to
+     * date live, so each one knows when to get ready.
+     */
+    public function chauffe(): View
+    {
+        return view('live.chauffe', ['competition' => $this->currentCompetitionService->get()]);
+    }
 }

@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/js/live.js',
                 'resources/js/classement.js',
                 'resources/js/chargeurs.js',
+                'resources/js/chauffe.js',
                 'resources/js/pause-gestion.js',
                 'resources/js/bandeau.js',
             ],

@@ -32,13 +32,14 @@
             ['route' => 'ecran', 'params' => ['passage'], 'routes' => [], 'label' => 'Passage', 'hint' => 'Scène OBS : passage en cours, dernier résultat', 'ecran' => true],
             ['route' => 'ecran', 'params' => ['pause'], 'routes' => [], 'label' => 'Pause', 'hint' => 'Scène OBS : « Retour dans … »', 'ecran' => true],
             ['route' => 'chargeurs', 'routes' => ['chargeurs'], 'label' => 'Chargeurs', 'hint' => 'Charge, disques, rack, sécurités', 'ecran' => true],
+            ['route' => 'chauffe', 'routes' => ['chauffe'], 'label' => 'Salle de chauffe', 'hint' => 'Ordre de passage : les prochains athlètes', 'ecran' => true],
             ['route' => 'classement', 'routes' => ['classement'], 'label' => 'Classement', 'hint' => 'Résultats par catégorie', 'ecran' => true],
         ]],
     ];
 
     // Un compte régie ne voit que ce qu'il peut utiliser : régie (avec la pause) et écrans.
     if (! Auth::user()->isAdmin()) {
-        $allowed = ['regie.index', 'appareils', 'live', 'ecran', 'chargeurs', 'classement'];
+        $allowed = ['regie.index', 'appareils', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
         $navGroups = collect($navGroups)
             ->map(fn ($group) => isset($group['items'])
                 ? ['items' => array_values(array_filter($group['items'], fn ($item) => in_array($item['route'], $allowed, true)))] + $group
