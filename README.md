@@ -128,7 +128,7 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 | Scène OBS « Passage » | `/ecran/passage` | **Bandeau bas d'écran** (format large ~5,5:1) : athlète, charge, répétitions, prochain ; entre deux passages, le dernier résultat |
 | Scène OBS « Pause » | `/ecran/pause` | Compte à rebours de la pause |
 | Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités, athlète suivant et alerte « Changement de charge » |
-| Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), club, catégorie et groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
+| Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), leur barre et leur groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
 | Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
 | Classement en ligne | page Vercel | Le même classement pour le public, sur téléphone, mis à jour par le serveur ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
 

@@ -34,7 +34,7 @@
     <section id="cf-current" class="hidden mx-[4vw] mt-[2vh] bg-force-charcoal text-white px-[2.5vw] py-[1.6vh] flex items-center gap-[2.5vw]">
         <div class="fo-band shrink-0" style="font-size: 2vh"><span class="font-bold uppercase tracking-[.15em]">Sur le banc</span></div>
         <div id="cf-current-name" class="font-display truncate" style="font-size: 4.6vh">—</div>
-        <div id="cf-current-category" class="fo-kicker !text-gray-300 ml-auto shrink-0" style="font-size: 1.7vh"></div>
+        <div id="cf-current-bar" class="font-display ml-auto shrink-0" style="font-size: 4.6vh"></div>
     </section>
 
     <main class="flex-1 flex flex-col px-[4vw] pt-[1.5vh] pb-[2vh] min-h-0">
