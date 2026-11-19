@@ -50,6 +50,8 @@ connectent par le réseau local, avec l'IP fixe du serveur.
       `/ecran/preparation`, `/ecran/passage`, `/ecran/pause`, en 1920 × 1080.
 - [ ] **Chargeurs-pareurs** : ouvrir l'adresse « Chargeurs » sur l'écran (ou la
       tablette) placé près du banc.
+- [ ] **Salle de chauffe** : ouvrir l'adresse « Salle de chauffe » sur l'écran
+      de la zone d'échauffement (ordre de passage des prochains athlètes).
 - [ ] **Classement** : ouvrir l'adresse « Classement » sur l'écran prévu.
 - [ ] **Tablettes** : ouvrir l'adresse « Régie » et se connecter avec un
       compte `regie`.

@@ -5,7 +5,7 @@ Application web qui gère en temps réel une compétition de développé couché
 
 - **préparation** : compétition, catégories, barres, athlètes, import des inscriptions, ordre de passage ;
 - **jour J** : pesée, régie de comptage, pause entre les groupes ;
-- **écrans** : écran de la salle, scènes OBS pour la diffusion, écran des chargeurs-pareurs, classement en direct, classement public en ligne.
+- **écrans** : écran de la salle, scènes OBS pour la diffusion, écran des chargeurs-pareurs, ordre de passage de la salle de chauffe, classement en direct, classement public en ligne.
 
 Elle tourne sur un poste serveur dans la salle, sous **Docker** (Mac ou PC
 Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
@@ -128,6 +128,7 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 | Scène OBS « Passage » | `/ecran/passage` | **Bandeau bas d'écran** (format large ~5,5:1) : athlète, charge, répétitions, prochain ; entre deux passages, le dernier résultat |
 | Scène OBS « Pause » | `/ecran/pause` | Compte à rebours de la pause |
 | Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités, athlète suivant et alerte « Changement de charge » |
+| Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), club, catégorie et groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
 | Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
 | Classement en ligne | page Vercel | Le même classement pour le public, sur téléphone, mis à jour par le serveur ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
 
@@ -369,7 +370,7 @@ app/
 │   │                      ordre de passage, pesée
 │   ├── Api/               État en direct et classement (lecture publique)
 │   ├── Regie/             Régie et actions (démarrer, +1, −1, terminer)
-│   ├── LiveController     Écran salle, scènes OBS, chargeurs
+│   ├── LiveController     Écran salle, scènes OBS, chargeurs, salle de chauffe
 │   └── PauseController    Pilotage de la pause
 ├── Models/                Competition, WeightCategory, AgeCategory, Bar, Athlete,
 │                          PassageGroup, PassageGroupCategory, Passage, RepetitionEvent, User
@@ -387,7 +388,7 @@ app/
     └── CurrentCompetitionService  Compétition active
 
 resources/js/              regie, live (écran salle et scènes), bandeau (OBS passage),
-                           chargeurs, classement, pause-gestion, pause-clock
+                           chargeurs, chauffe, classement, pause-gestion, pause-clock
 docker/, Dockerfile, docker-compose.yml   Déploiement
 scripts/                   Lanceurs (.sh / .ps1), tests navigateur, couverture
 ../classement-en-ligne/    Page publique et API Vercel (dépôt séparé)

@@ -25,6 +25,7 @@ class AppareilsController extends Controller
             ['titre' => 'Régie', 'pour' => 'Tablettes de comptage (connexion requise)', 'chemin' => '/regie'],
             ['titre' => 'Écran salle', 'pour' => 'TV face au public', 'chemin' => '/live'],
             ['titre' => 'Chargeurs', 'pour' => 'Écran près du banc', 'chemin' => '/chargeurs'],
+            ['titre' => 'Salle de chauffe', 'pour' => 'Ordre de passage des prochains athlètes', 'chemin' => '/chauffe'],
             ['titre' => 'Classement', 'pour' => 'Écran classement, zone d\'échauffement', 'chemin' => '/classement'],
             ['titre' => 'Administration', 'pour' => 'Pesée, table de marque (connexion requise)', 'chemin' => '/admin'],
         ];

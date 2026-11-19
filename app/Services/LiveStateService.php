@@ -12,6 +12,7 @@ class LiveStateService
         private CompetitionService $competitionService,
         private PlateLoadingService $plateLoadingService,
         private PauseService $pauseService,
+        private PassageOrderService $passageOrderService,
     ) {}
 
     /**
@@ -40,6 +41,28 @@ class LiveStateService
             'prochainGroupe' => $competition->hasPause() ? $this->pauseService->nextGroupName($competition) : null,
             // Screens count down from the end time: they correct their own clock with this one.
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
+        ];
+    }
+
+    /**
+     * Warm-up room screen: the athlete on the bench and the next ones still
+     * to lift, in passage order, each with their rank (1 = next) and group.
+     */
+    public function warmUp(Competition $competition, int $count): array
+    {
+        $current = $this->competitionService->getCurrentAthlete($competition);
+
+        $waiting = $this->passageOrderService->plan($competition)
+            ->flatMap(fn (array $entry) => $entry['athletes']->map(fn (Athlete $athlete) => [$athlete, $entry['group']?->nom]))
+            ->filter(fn (array $pair) => $pair[0]->statut === 'a_venir')
+            ->take($count)
+            ->values()
+            ->map(fn (array $pair, int $index) => $this->serializeAthlete($pair[0]) + ['rang' => $index + 1, 'groupe' => $pair[1]]);
+
+        return [
+            'competition' => $this->serializeCompetition($competition),
+            'currentAthlete' => $this->serializeAthlete($current),
+            'attente' => $waiting->all(),
         ];
     }
 
