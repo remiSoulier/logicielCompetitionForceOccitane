@@ -134,6 +134,14 @@
                             <input name="nom" value="{{ $group->nom }}" aria-label="Nom du groupe"
                                    class="font-display text-2xl bg-transparent border-0 border-b border-transparent hover:border-white/40 focus:border-white focus:ring-0 text-white p-0 w-56">
                         </form>
+                        {{-- Prime Time : classement général à part, toutes catégories confondues --}}
+                        <form action="{{ route('admin.ordre-passage.groups.separate', $group) }}" method="POST">
+                            @csrf
+                            <button title="{{ $group->classement_separe ? 'Ce groupe a son propre classement général (toutes catégories). Cliquer pour le remettre dans les classements femmes / hommes.' : 'Donner à ce groupe son propre classement général, toutes catégories confondues (Prime Time).' }}"
+                                    class="text-[10px] font-bold uppercase tracking-[.12em] px-2 py-1 {{ $group->classement_separe ? 'bg-force-red text-white' : 'border border-white/40 text-gray-300 hover:text-white hover:border-white' }}">
+                                {{ $group->classement_separe ? '✓ Classement à part' : 'Classement à part' }}
+                            </button>
+                        </form>
                     @else
                         <h2 class="font-display text-2xl">Sans groupe</h2>
                     @endif

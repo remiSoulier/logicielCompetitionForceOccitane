@@ -44,7 +44,7 @@
                             class="px-4 py-2.5 text-xs font-bold uppercase tracking-[.12em] text-gray-500 aria-pressed:bg-force-black aria-pressed:text-white">Général</button>
                 </div>
                 <p id="general-help" class="hidden text-xs text-gray-500 max-w-xl">
-                    Indice = points IPF GL (développé couché classique) du 1RM estimé (formule de Wathan) à partir de la barre et des répétitions, selon le poids de corps de la pesée.
+                    Groupes « classement à part » (Prime Time) toutes catégories confondues, puis femmes et hommes des autres groupes. Indice = points IPF GL (développé couché classique) du 1RM estimé (Wathan), selon le poids de corps de la pesée.
                 </p>
             </div>
 

@@ -105,22 +105,18 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
         }).join('');
     };
 
-    // Classement général : un seul tableau, trié par indice. Filtré par sexe,
-    // il affiche le rang parmi les athlètes de ce sexe.
+    // Classement général, par sections : chaque groupe « classement à part »
+    // (Prime Time, toutes catégories confondues), puis Femmes et Hommes des
+    // autres groupes. Le filtre de sexe garde les athlètes de ce sexe.
     const generalEl = document.getElementById('classement-general');
     let view = 'categories';
 
     const formatNumber = (value, decimals) => Number(value).toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
-    const renderGeneral = (entries) => {
-        const sexe = filterSexe.value;
-        const rows = entries
-            .filter((entry) => !sexe || entry.sexe === sexe)
-            .map((entry) => {
-                const rank = sexe ? entry.rank_sexe : entry.rank;
-                return `
-                <tr class="border-t border-gray-100 ${rank === null ? 'text-gray-400' : ''}">
-                    <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(rank)}</td>
+    const renderSection = (title, entries) => {
+        const rows = entries.map((entry) => `
+                <tr class="border-t border-gray-100 ${entry.rank === null ? 'text-gray-400' : ''}">
+                    <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(entry.rank)}</td>
                     <td class="px-3 py-2.5">
                         <span class="inline-flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0 ${entry.sexe === 'F' ? 'bg-pink-500' : 'bg-blue-600'}"></span>
@@ -132,17 +128,14 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
                     <td class="px-3 py-2.5 text-right whitespace-nowrap text-gray-600 hidden sm:table-cell">${formatNumber(entry.e1rm, 1)} kg</td>
                     <td class="pl-3 pr-4 py-2.5 text-right whitespace-nowrap">${entry.indice === null
                         ? '<span class="text-[11px] font-bold uppercase tracking-[.12em]">Non pesé</span>'
-                        : `<span class="font-display text-2xl ${rank !== null && rank <= 3 ? 'text-force-red' : ''}">${formatNumber(entry.indice, 2)}</span>`}</td>
-                </tr>`;
-            }).join('');
-
-        if (!rows) return '';
+                        : `<span class="font-display text-2xl ${entry.rank !== null && entry.rank <= 3 ? 'text-force-red' : ''}">${formatNumber(entry.indice, 2)}</span>`}</td>
+                </tr>`).join('');
 
         return `
             <article class="bg-white shadow-sm overflow-hidden">
                 <div class="bg-force-charcoal text-white px-4 flex items-center justify-between gap-4">
-                    <h3 class="font-display text-xl py-2.5">Classement général${sexe ? (sexe === 'F' ? ' — Femmes' : ' — Hommes') : ''}</h3>
-                    <span class="text-[11px] font-bold uppercase tracking-[.12em] text-gray-300">Indice e1RM × GL</span>
+                    <h3 class="font-display text-xl py-2.5">${escapeHtml(title)}</h3>
+                    <span class="text-[11px] font-bold uppercase tracking-[.12em] text-gray-300">${entries.length} athlète${entries.length > 1 ? 's' : ''} · indice e1RM × GL</span>
                 </div>
                 <table class="w-full text-sm">
                     <thead class="text-left text-[11px] font-bold uppercase tracking-[.15em] text-gray-400">
@@ -159,6 +152,18 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
             </article>`;
     };
 
+    const renderGeneral = (entries) => {
+        const sexe = filterSexe.value;
+        const sections = [];
+        entries.filter((entry) => !sexe || entry.sexe === sexe).forEach((entry) => {
+            let section = sections.find((s) => s.key === entry.section);
+            if (!section) sections.push(section = { key: entry.section, title: entry.section_titre, entries: [] });
+            section.entries.push(entry);
+        });
+
+        return sections.map((section) => renderSection(section.key.startsWith('groupe-') ? section.title : `Classement général — ${section.title}`, section.entries)).join('');
+    };
+
     const refresh = async () => {
         const response = await fetch(`${rankingUrl}?${currentFilters()}`, { headers: { Accept: 'application/json' } });
         const data = await response.json();
@@ -169,6 +174,7 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
         emptyEl.classList.toggle('hidden', !empty);
         groupsEl.innerHTML = view === 'categories' && !empty ? renderBySexeAndBar(data.groups) : '';
         generalEl.innerHTML = general;
+        generalEl.classList.add('space-y-6');
     };
 
     document.querySelectorAll('[data-view]').forEach((button) => {

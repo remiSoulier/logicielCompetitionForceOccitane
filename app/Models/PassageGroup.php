@@ -16,7 +16,13 @@ class PassageGroup extends Model
         'competition_id',
         'nom',
         'ordre',
+        'classement_separe',
     ];
+
+    protected function casts(): array
+    {
+        return ['classement_separe' => 'boolean'];
+    }
 
     public function competition(): BelongsTo
     {

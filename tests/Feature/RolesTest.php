@@ -37,7 +37,8 @@ class RolesTest extends TestCase
         $athlete = Athlete::factory()->create(['competition_id' => $this->competition->id]);
 
         // Counting works.
-        $this->actingAs($regie)->get('/regie')->assertOk()->assertDontSee('Ordre de passage');
+        // No link to the passage-order administration (the « Salle de chauffe » screen may mention the order).
+        $this->actingAs($regie)->get('/regie')->assertOk()->assertDontSee(route('admin.ordre-passage.index'));
         $this->actingAs($regie)->postJson('/api/regie/passage/start', ['athlete_id' => $athlete->id])->assertOk();
 
         // Administration is closed: pages send back to the régie, actions change nothing.
