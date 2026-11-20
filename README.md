@@ -66,8 +66,18 @@ se règlent par compétition ; rien n'est codé en dur.
 dans les mêmes catégories : un podium par combinaison barre × poids × âge,
 femmes puis hommes. Les ex æquo partagent le même rang.
 
-**Le classement général** met tout le monde ensemble, toutes barres,
-catégories et sexes confondus, grâce à un **indice** :
+**Le classement général** compare les athlètes toutes barres et catégories
+confondues, grâce à un **indice**. Il se lit en sections :
+
+- chaque groupe de passage marqué **« Classement à part »** (le Prime Time) a
+  son propre classement, femmes et hommes ensemble ;
+- les athlètes des autres groupes sont classés **femmes** d'un côté et
+  **hommes** de l'autre.
+
+Le réglage se fait sur la page Ordre de passage, avec le bouton « Classement à
+part » de chaque groupe. Les groupes nommés « Prime Time » l'ont déjà.
+
+L'indice se calcule ainsi :
 
 ```
 1RM estimé (Wathan) : e1RM   = 100 × charge / (48,8 + 53,8 × e^(−0,075 × reps))
@@ -90,8 +100,8 @@ Indice (IPF GL)     : indice = 100 × e1RM / (A − B × e^(−C × poids de cor
   - 0 rep donne un indice de 0 ;
   - un athlète pas encore pesé apparaît sans rang ;
   - deux indices égaux au centième partagent le rang ;
-  - filtré par sexe, le classement affiche le rang parmi les athlètes de ce
-    sexe.
+  - le rang se compte à l'intérieur de chaque section (Prime Time, Femmes,
+    Hommes).
 - **Où le voir** : page Classement, onglet **« Général »**, et sur la page
   publique en ligne.
 - **Où c'est calculé** : `app/Services/GeneralRankingService.php`.

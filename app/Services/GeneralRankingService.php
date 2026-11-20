@@ -7,8 +7,9 @@ use App\Models\Competition;
 use Illuminate\Support\Collection;
 
 /**
- * General ranking, all bars, categories and sexes together. Each result is
- * turned into an index comparable between athletes:
+ * General ranking, all bars and categories together: the athletes of the
+ * « classement à part » groups (Prime Time) are ranked together, the others
+ * by sex. Each result is turned into an index comparable between athletes:
  *
  * 1. Estimated 1RM (Wathan formula) from the bar and the repetitions:
  *      e1RM = 100 × charge / (48.8 + 53.8 × e^(−0.075 × reps))
@@ -21,6 +22,8 @@ use Illuminate\Support\Collection;
  */
 class GeneralRankingService
 {
+    public function __construct(private PassageOrderService $passageOrderService) {}
+
     /**
      * IPF GL coefficients, classic (raw) bench press: [A, B, C].
      * Source: IPF GL formula (in force since 2020), checked against the
@@ -64,38 +67,58 @@ class GeneralRankingService
     }
 
     /**
-     * Athletes who finished their passage, best index first. Each entry:
-     * athlete, repetitions, e1rm, index (rounded to 2 decimals, as published),
-     * rank (all together) and rank_sexe. Equal indexes share the same rank;
-     * athletes not weighed come last, without a rank.
+     * Athletes who finished their passage, best index first, in sections:
+     * one per group with its own ranking (« Prime Time », all categories and
+     * sexes mixed), then the women and the men of the other groups. Each
+     * entry: athlete, repetitions, e1rm, index (rounded to 2 decimals, as
+     * published), section, section_titre and rank within the section. Equal
+     * indexes share the same rank; athletes not weighed come last, unranked.
      */
     public function ranking(Competition $competition): Collection
     {
+        // Effective group of each athlete (category or individual assignment).
+        $separateGroup = [];
+        $sectionOrder = [];
+        foreach ($this->passageOrderService->plan($competition) as $entry) {
+            if ($entry['group']?->classement_separe) {
+                $sectionOrder['groupe-'.$entry['group']->id] = count($sectionOrder);
+                foreach ($entry['athletes'] as $athlete) {
+                    $separateGroup[$athlete->id] = $entry['group'];
+                }
+            }
+        }
+        $sectionOrder += ['F' => count($sectionOrder), 'M' => count($sectionOrder) + 1];
+
         $entries = $competition->athletes()
             ->with(['bar', 'weightCategory', 'ageCategory', 'passages'])
             ->where('statut', 'termine')
             ->whereNotNull('bar_id')
             ->get()
-            ->map(function (Athlete $athlete) {
+            ->map(function (Athlete $athlete) use ($separateGroup) {
                 $repetitions = (int) ($athlete->passages->sortByDesc('id')->first()?->repetitions ?? 0);
                 $charge = (float) $athlete->bar->charge;
                 $index = self::index($charge, $repetitions, $athlete->poids === null ? null : (float) $athlete->poids, $athlete->sexe);
+
+                $group = $separateGroup[$athlete->id] ?? null;
 
                 return [
                     'athlete' => $athlete,
                     'repetitions' => $repetitions,
                     'e1rm' => round(self::estimatedOneRepMax($charge, $repetitions), 1),
                     'index' => $index === null ? null : round($index, 2),
+                    'section' => $group ? 'groupe-'.$group->id : $athlete->sexe,
+                    'section_titre' => $group ? $group->nom : ($athlete->sexe === 'F' ? 'Femmes' : 'Hommes'),
                 ];
             })
             ->sortBy([
+                fn ($a, $b) => $sectionOrder[$a['section']] <=> $sectionOrder[$b['section']],
                 fn ($a, $b) => ($a['index'] === null) <=> ($b['index'] === null),
                 fn ($a, $b) => $b['index'] <=> $a['index'],
                 fn ($a, $b) => $a['athlete']->nom <=> $b['athlete']->nom,
             ])
             ->values();
 
-        return $this->withRanks($this->withRanks($entries, 'rank', fn () => 'all'), 'rank_sexe', fn (array $entry) => $entry['athlete']->sexe);
+        return $this->withRanks($entries, 'rank', fn (array $entry) => $entry['section']);
     }
 
     /**
@@ -131,8 +154,9 @@ class GeneralRankingService
     {
         return $ranking->map(fn (array $entry) => [
             'id' => $entry['athlete']->id,
+            'section' => $entry['section'],
+            'section_titre' => $entry['section_titre'],
             'rank' => $entry['rank'],
-            'rank_sexe' => $entry['rank_sexe'],
             'prenom' => $entry['athlete']->prenom,
             'nom' => $entry['athlete']->nom,
             'nom_complet' => $entry['athlete']->nomComplet(),

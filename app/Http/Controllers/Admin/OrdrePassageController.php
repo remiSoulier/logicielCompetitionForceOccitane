@@ -81,6 +81,20 @@ class OrdrePassageController extends Controller
         return back()->with('success', 'Groupe renommé.');
     }
 
+    /**
+     * « Classement à part » (Prime Time): the group gets its own general
+     * ranking, all categories mixed.
+     */
+    public function toggleSeparateRanking(PassageGroup $group): RedirectResponse
+    {
+        $this->ensureCurrent($group->competition_id);
+        $group->update(['classement_separe' => ! $group->classement_separe]);
+
+        return back()->with('success', $group->classement_separe
+            ? "« {$group->nom} » a désormais son propre classement général, toutes catégories confondues."
+            : "« {$group->nom} » rejoint les classements généraux femmes et hommes.");
+    }
+
     public function destroyGroup(PassageGroup $group): RedirectResponse
     {
         $this->ensureCurrent($group->competition_id);

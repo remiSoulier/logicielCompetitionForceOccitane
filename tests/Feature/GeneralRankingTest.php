@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Athlete;
 use App\Models\Competition;
+use App\Models\User;
 use App\Services\OnlineRankingPublisher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -51,12 +52,13 @@ class GeneralRankingTest extends TestCase
 
         $general = $this->general();
 
-        // Une barre plus lourde ne suffit pas : c'est l'indice qui classe.
-        $this->assertSame(['Homme100', 'Homme150', 'Femme40'], array_column($general, 'nom'));
-        $this->assertSame([1, 2, 3], array_column($general, 'rank'));
-        $this->assertSame([1, 2, 1], array_column($general, 'rank_sexe'));
-        $this->assertSame([90.03, 88.6, 63.09], array_column($general, 'indice'));
-        $this->assertSame(191.7, $general[0]['e1rm']);
+        // Femmes puis hommes ; une barre plus lourde ne suffit pas : c'est l'indice qui classe.
+        $this->assertSame(['Femme40', 'Homme100', 'Homme150'], array_column($general, 'nom'));
+        $this->assertSame(['F', 'M', 'M'], array_column($general, 'section'));
+        $this->assertSame(['Femmes', 'Hommes', 'Hommes'], array_column($general, 'section_titre'));
+        $this->assertSame([1, 1, 2], array_column($general, 'rank'));
+        $this->assertSame([63.09, 90.03, 88.6], array_column($general, 'indice'));
+        $this->assertSame(191.7, $general[1]['e1rm']);
     }
 
     public function test_equal_indexes_share_a_rank_and_athletes_not_weighed_come_last(): void
@@ -71,6 +73,36 @@ class GeneralRankingTest extends TestCase
         $this->assertSame(['Alpha', 'Bravo', 'Charlie', 'SansPoids'], array_column($general, 'nom'));
         $this->assertSame([1, 1, 3, null], array_column($general, 'rank'));
         $this->assertNull($general[3]['indice']);
+    }
+
+    public function test_a_prime_time_group_is_ranked_apart_all_categories_and_sexes_mixed(): void
+    {
+        $primeTime = $this->competition->passageGroups()->create(['nom' => 'Prime Time', 'ordre' => 2, 'classement_separe' => true]);
+        $this->finished('Homme100', 'M', 100, 37, 95);                                    // 90,03
+        $this->finished('Femme40', 'F', 40, 30, 60);                                      // 63,09
+        $this->finished('StarHomme', 'M', 150, 10, 110)->update(['passage_group_id' => $primeTime->id]);  // 88,60
+        $this->finished('StarFemme', 'F', 100, 5, 70)->update(['passage_group_id' => $primeTime->id]);     // 92,38
+
+        $general = $this->general();
+
+        // Prime Time first, everybody together; then women and men of the other groups.
+        $this->assertSame(['StarFemme', 'StarHomme', 'Femme40', 'Homme100'], array_column($general, 'nom'));
+        $this->assertSame(['Prime Time', 'Prime Time', 'Femmes', 'Hommes'], array_column($general, 'section_titre'));
+        $this->assertSame([1, 2, 1, 1], array_column($general, 'rank'));
+    }
+
+    public function test_the_admin_switches_the_separate_ranking_of_a_group(): void
+    {
+        $group = $this->competition->passageGroups()->create(['nom' => 'Groupe 3', 'ordre' => 1]);
+        session(['current_competition_id' => $this->competition->id]);
+        $admin = User::factory()->create();
+
+        $this->actingAs($admin)->get('/admin/ordre-passage')->assertSee('Classement à part');
+        $this->actingAs($admin)->post("/admin/ordre-passage/groupes/{$group->id}/classement-separe")->assertSessionHas('success');
+        $this->assertTrue($group->fresh()->classement_separe);
+
+        $this->actingAs(User::factory()->regie()->create())->post("/admin/ordre-passage/groupes/{$group->id}/classement-separe");
+        $this->assertTrue($group->fresh()->classement_separe);
     }
 
     public function test_the_online_page_gets_the_general_ranking_without_bodyweight(): void
