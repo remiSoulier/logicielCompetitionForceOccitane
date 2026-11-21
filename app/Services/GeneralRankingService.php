@@ -170,6 +170,35 @@ class GeneralRankingService
     }
 
     /**
+     * The passage groups in passage order, each with all its athletes (those
+     * still to lift included), for the online « Par groupe » tab: it shows
+     * the ranked results of a group, then who is still to come. « ordre »
+     * matches the « groupe_ordre » of the ranking entries. Empty groups and
+     * forfaits are left out.
+     */
+    public function passageGroups(Competition $competition): array
+    {
+        return $this->passageOrderService->plan($competition)->values()
+            ->map(fn (array $entry, int $position) => [
+                'nom' => $entry['group']?->nom,
+                'ordre' => $position,
+                'athletes' => $entry['athletes']->map(fn (Athlete $athlete) => [
+                    'id' => $athlete->id,
+                    'prenom' => $athlete->prenom,
+                    'nom' => $athlete->nom,
+                    'nom_complet' => $athlete->nomComplet(),
+                    'club' => $athlete->club,
+                    'sexe' => $athlete->sexe,
+                    'categorie' => trim(($athlete->ageCategory?->nom ?? '').' '.($athlete->weightCategory?->nom ?? '')) ?: null,
+                    'charge' => $athlete->bar ? (float) $athlete->bar->charge : null,
+                    'statut' => $athlete->statut,
+                ])->values()->all(),
+            ])
+            ->filter(fn (array $group) => $group['athletes'] !== [])
+            ->values()->all();
+    }
+
+    /**
      * As sent to the ranking screens (local and online). No bodyweight nor
      * birth date: only what a published result sheet contains.
      */

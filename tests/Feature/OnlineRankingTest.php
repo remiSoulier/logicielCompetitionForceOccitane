@@ -56,6 +56,30 @@ class OnlineRankingTest extends TestCase
         });
     }
 
+    public function test_it_sends_every_passage_group_with_the_athletes_still_to_come(): void
+    {
+        Http::fake([self::URL => Http::response(['ok' => true])]);
+        $group = $this->athlete->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
+        $this->athlete->update(['passage_group_id' => $group->id]);
+        Athlete::factory()->create([
+            'competition_id' => $this->athlete->competition_id, 'sexe' => 'M', 'prenom' => 'Tom', 'nom' => 'Arnal',
+            'passage_group_id' => $group->id, 'statut' => 'a_venir',
+        ]);
+
+        app(OnlineRankingPublisher::class)->tick();
+
+        Http::assertSent(function (Request $request) {
+            $groups = $request['passage_groupes'];
+
+            return count($groups) === 1
+                && $groups[0]['nom'] === 'Groupe 1'
+                && $groups[0]['ordre'] === 0
+                && collect($groups[0]['athletes'])->pluck('statut', 'nom')->sortKeys()->all() === ['Arnal' => 'a_venir', 'Garcia' => 'termine']
+                // The ranking entry points to the same group.
+                && $request['general'][0]['groupe_ordre'] === 0;
+        });
+    }
+
     public function test_it_sends_again_only_when_the_ranking_changes_or_every_minute(): void
     {
         Http::fake([self::URL => Http::response(['ok' => true])]);
