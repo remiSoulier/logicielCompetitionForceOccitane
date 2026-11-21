@@ -103,7 +103,8 @@ Indice (IPF GL)     : indice = 100 × e1RM / (A − B × e^(−C × poids de cor
   - le rang se compte à l'intérieur de chaque section (Prime Time, Femmes,
     Hommes).
 - **Où le voir** : page Classement, onglet **« Général »**, et sur la page
-  publique en ligne.
+  publique en ligne. La page en ligne a aussi un onglet **« Par groupe »** :
+  un classement à l'indice par groupe de passage, femmes et hommes ensemble.
 - **Où c'est calculé** : `app/Services/GeneralRankingService.php`.
 
 **L'ordre de passage** se fait par **groupes** d'une vingtaine d'athlètes.

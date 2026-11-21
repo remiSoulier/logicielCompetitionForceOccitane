@@ -91,6 +91,23 @@ class GeneralRankingTest extends TestCase
         $this->assertSame([1, 2, 1, 1], array_column($general, 'rank'));
     }
 
+    public function test_each_athlete_is_also_ranked_within_their_passage_group_all_sexes_mixed(): void
+    {
+        $first = $this->competition->passageGroups()->create(['nom' => 'Groupe 1', 'ordre' => 1]);
+        $second = $this->competition->passageGroups()->create(['nom' => 'Groupe 2', 'ordre' => 2]);
+        $this->finished('Homme100', 'M', 100, 37, 95)->update(['passage_group_id' => $first->id]);   // 90,03
+        $this->finished('Femme40', 'F', 40, 30, 60)->update(['passage_group_id' => $first->id]);     // 63,09
+        $this->finished('StarHomme', 'M', 150, 10, 110)->update(['passage_group_id' => $second->id]); // 88,60
+        $this->finished('SansGroupe', 'F', 100, 5, 70);                                              // 92,38
+
+        $byName = collect($this->general())->keyBy('nom');
+
+        $this->assertSame(['Groupe 1', 1, 0], [$byName['Homme100']['groupe'], $byName['Homme100']['rank_groupe'], $byName['Homme100']['groupe_ordre']]);
+        $this->assertSame(['Groupe 1', 2, 0], [$byName['Femme40']['groupe'], $byName['Femme40']['rank_groupe'], $byName['Femme40']['groupe_ordre']]);
+        $this->assertSame(['Groupe 2', 1, 1], [$byName['StarHomme']['groupe'], $byName['StarHomme']['rank_groupe'], $byName['StarHomme']['groupe_ordre']]);
+        $this->assertSame([null, 1, 2], [$byName['SansGroupe']['groupe'], $byName['SansGroupe']['rank_groupe'], $byName['SansGroupe']['groupe_ordre']]);
+    }
+
     public function test_the_admin_switches_the_separate_ranking_of_a_group(): void
     {
         $group = $this->competition->passageGroups()->create(['nom' => 'Groupe 3', 'ordre' => 1]);
