@@ -65,7 +65,7 @@ class PublicAccessTest extends TestCase
             ->assertOk()
             ->assertJsonPath('groups.0.groupe.charge', 50)
             ->assertJsonPath('groups.0.groupe.sexe', 'F')
-            ->assertJsonPath('groups.0.groupe.titre', 'Senior — Femmes -70 kg')
+            ->assertJsonPath('groups.0.groupe.titre', 'Femmes -70 kg')
             ->assertJsonPath('groups.0.athletes.0.nom', 'Garcia');
     }
 

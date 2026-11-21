@@ -85,27 +85,28 @@ class RankingServiceTest extends TestCase
         $this->assertSame(3, $ranked[2]['rank']);
     }
 
-    public function test_athletes_are_grouped_by_bar_and_by_category(): void
+    public function test_athletes_are_grouped_by_bar_and_by_bodyweight_all_ages_together(): void
     {
         $bar80 = $this->competition->bars()->create(['sexe' => 'M', 'charge' => 80]);
         $senior = $this->competition->ageCategories()->create(['nom' => 'Senior', 'ordre' => 1]);
+        $lighter = $this->competition->weightCategories()->create(['sexe' => 'M', 'nom' => '-83 kg', 'ordre' => 1, 'poids_max' => 83]);
 
-        $this->athlete([], 20);                                    // 100 kg, Junior
-        $this->athlete([], 25);                                    // 100 kg, Junior (same group)
-        $this->athlete(['bar_id' => $bar80->id], 40);              // 80 kg, Junior
-        $this->athlete(['age_category_id' => $senior->id], 30);    // 100 kg, Senior
+        $this->athlete([], 20);                                    // 100 kg, +100 kg, Junior
+        $this->athlete(['age_category_id' => $senior->id], 30);    // 100 kg, +100 kg, Senior (same group)
+        $this->athlete(['bar_id' => $bar80->id], 40);              // 80 kg, +100 kg
+        $this->athlete(['weight_category_id' => $lighter->id], 25); // 100 kg, -83 kg
 
         $groups = $this->ranking();
 
         $this->assertCount(3, $groups);
-        // Sorted by bar charge, then weight category, then age category.
+        // Sorted by bar charge, then weight category.
         $this->assertSame($bar80->id, $groups[0]['bar']->id);
-        $this->assertSame([$this->bar100->id, $this->junior->id], [$groups[1]['bar']->id, $groups[1]['age_category']->id]);
-        $this->assertSame([$this->bar100->id, $senior->id], [$groups[2]['bar']->id, $groups[2]['age_category']->id]);
-        $this->assertCount(2, $groups[1]['athletes']);
-        // Each group has its own podium.
+        $this->assertSame([$this->bar100->id, $lighter->id], [$groups[1]['bar']->id, $groups[1]['weight_category']->id]);
+        $this->assertSame([$this->bar100->id, $this->weight->id], [$groups[2]['bar']->id, $groups[2]['weight_category']->id]);
+        // Junior and Senior share one podium.
+        $this->assertCount(2, $groups[2]['athletes']);
+        $this->assertSame([1, 2], collect($groups[2]['athletes'])->pluck('rank')->all());
         $this->assertSame(1, $groups[0]['athletes'][0]['rank']);
-        $this->assertSame(1, $groups[2]['athletes'][0]['rank']);
     }
 
     public function test_ranking_can_be_filtered_by_bar(): void
