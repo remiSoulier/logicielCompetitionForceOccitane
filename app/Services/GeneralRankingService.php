@@ -71,15 +71,22 @@ class GeneralRankingService
      * one per group with its own ranking (« Prime Time », all categories and
      * sexes mixed), then the women and the men of the other groups. Each
      * entry: athlete, repetitions, e1rm, index (rounded to 2 decimals, as
-     * published), section, section_titre and rank within the section. Equal
-     * indexes share the same rank; athletes not weighed come last, unranked.
+     * published), section, section_titre and rank within the section; and
+     * the passage group (groupe, groupe_ordre) with rank_groupe, the rank
+     * within that group, all sexes mixed. Equal indexes share the same rank;
+     * athletes not weighed come last, unranked.
      */
     public function ranking(Competition $competition): Collection
     {
         // Effective group of each athlete (category or individual assignment).
         $separateGroup = [];
         $sectionOrder = [];
-        foreach ($this->passageOrderService->plan($competition) as $entry) {
+        $passageGroup = [];
+        foreach ($this->passageOrderService->plan($competition)->values() as $position => $entry) {
+            foreach ($entry['athletes'] as $athlete) {
+                $passageGroup[$athlete->id] = ['nom' => $entry['group']?->nom, 'ordre' => $position];
+            }
+
             if ($entry['group']?->classement_separe) {
                 $sectionOrder['groupe-'.$entry['group']->id] = count($sectionOrder);
                 foreach ($entry['athletes'] as $athlete) {
@@ -94,7 +101,7 @@ class GeneralRankingService
             ->where('statut', 'termine')
             ->whereNotNull('bar_id')
             ->get()
-            ->map(function (Athlete $athlete) use ($separateGroup) {
+            ->map(function (Athlete $athlete) use ($separateGroup, $passageGroup) {
                 $repetitions = (int) ($athlete->passages->sortByDesc('id')->first()?->repetitions ?? 0);
                 $charge = (float) $athlete->bar->charge;
                 $index = self::index($charge, $repetitions, $athlete->poids === null ? null : (float) $athlete->poids, $athlete->sexe);
@@ -108,6 +115,9 @@ class GeneralRankingService
                     'index' => $index === null ? null : round($index, 2),
                     'section' => $group ? 'groupe-'.$group->id : $athlete->sexe,
                     'section_titre' => $group ? $group->nom : ($athlete->sexe === 'F' ? 'Femmes' : 'Hommes'),
+                    // Passage group, for the ranking by group (null: without group).
+                    'groupe' => $passageGroup[$athlete->id]['nom'] ?? null,
+                    'groupe_ordre' => $passageGroup[$athlete->id]['ordre'] ?? PHP_INT_MAX,
                 ];
             })
             ->sortBy([
@@ -118,7 +128,20 @@ class GeneralRankingService
             ])
             ->values();
 
-        return $this->withRanks($entries, 'rank', fn (array $entry) => $entry['section']);
+        $entries = $this->withRanks($entries, 'rank', fn (array $entry) => $entry['section']);
+
+        // Rank within the passage group, all sexes mixed: counted on the
+        // entries in index order, then reported on each entry.
+        $groupRanks = $this->withRanks(
+            $entries->sortBy([
+                fn ($a, $b) => ($a['index'] === null) <=> ($b['index'] === null),
+                fn ($a, $b) => $b['index'] <=> $a['index'],
+            ])->values(),
+            'rank_groupe',
+            fn (array $entry) => $entry['groupe_ordre'],
+        )->mapWithKeys(fn (array $entry) => [$entry['athlete']->id => $entry['rank_groupe']]);
+
+        return $entries->map(fn (array $entry) => $entry + ['rank_groupe' => $groupRanks[$entry['athlete']->id]]);
     }
 
     /**
@@ -157,6 +180,9 @@ class GeneralRankingService
             'section' => $entry['section'],
             'section_titre' => $entry['section_titre'],
             'rank' => $entry['rank'],
+            'groupe' => $entry['groupe'],
+            'groupe_ordre' => $entry['groupe_ordre'] === PHP_INT_MAX ? null : $entry['groupe_ordre'],
+            'rank_groupe' => $entry['rank_groupe'],
             'prenom' => $entry['athlete']->prenom,
             'nom' => $entry['athlete']->nom,
             'nom_complet' => $entry['athlete']->nomComplet(),
