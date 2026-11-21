@@ -63,8 +63,9 @@ l'application le signale au lieu d'en choisir une au hasard. Toutes les bornes
 se règlent par compétition ; rien n'est codé en dur.
 
 **Le classement** compare uniquement les athlètes qui ont poussé la même barre
-dans les mêmes catégories : un podium par combinaison barre × poids × âge,
-femmes puis hommes. Les ex æquo partagent le même rang.
+dans la même catégorie de poids de corps : un podium par combinaison
+barre × poids de corps, tous âges confondus, femmes puis hommes. Les ex æquo
+partagent le même rang.
 
 **Le classement général** compare les athlètes toutes barres et catégories
 confondues, grâce à un **indice**. Il se lit en sections :
