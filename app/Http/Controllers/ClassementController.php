@@ -13,6 +13,10 @@ class ClassementController extends Controller
     {
         $competition = $this->currentCompetitionService->get();
 
+        if ($competition?->isIpf()) {
+            return view('classement.ipf', ['competition' => $competition]);
+        }
+
         return view('classement.index', [
             'competition' => $competition,
             'weightCategories' => $competition?->weightCategories()->ordered()->get() ?? collect(),
