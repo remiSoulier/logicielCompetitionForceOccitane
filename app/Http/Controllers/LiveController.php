@@ -22,6 +22,11 @@ class LiveController extends Controller
     {
         $competition = $this->currentCompetitionService->get();
 
+        // IPF: attempts, lights and clock instead of repetitions.
+        if ($competition?->isIpf()) {
+            return view($mode === 'passage' ? 'live.ipf-bandeau' : 'live.ipf', ['competition' => $competition, 'mode' => $mode]);
+        }
+
         // « passage » is a lower-third banner, made for an OBS overlay.
         if ($mode === 'passage') {
             return view('live.bandeau', ['competition' => $competition]);
@@ -36,7 +41,9 @@ class LiveController extends Controller
      */
     public function chargeurs(): View
     {
-        return view('live.chargeurs', ['competition' => $this->currentCompetitionService->get()]);
+        $competition = $this->currentCompetitionService->get();
+
+        return view($competition?->isIpf() ? 'live.ipf-chargeurs' : 'live.chargeurs', ['competition' => $competition]);
     }
 
     /**
@@ -45,6 +52,8 @@ class LiveController extends Controller
      */
     public function chauffe(): View
     {
-        return view('live.chauffe', ['competition' => $this->currentCompetitionService->get()]);
+        $competition = $this->currentCompetitionService->get();
+
+        return view($competition?->isIpf() ? 'live.ipf-chauffe' : 'live.chauffe', ['competition' => $competition]);
     }
 }

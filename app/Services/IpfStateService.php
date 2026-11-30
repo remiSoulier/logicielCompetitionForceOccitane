@@ -24,7 +24,8 @@ class IpfStateService
     {
         $queue = $this->attemptService->queue($competition);
         $current = $queue ? $queue['attempts']->firstWhere('statut', 'en_cours') : null;
-        $next = $queue ? $queue['attempts']->firstWhere('statut', 'a_venir') : null;
+        $waiting = $queue ? $queue['attempts']->where('statut', 'a_venir')->values() : collect();
+        $next = $waiting->first();
 
         $last = Attempt::query()
             ->whereIn('statut', ['valide', 'refuse'])
@@ -44,11 +45,17 @@ class IpfStateService
             'tour' => $queue['round'] ?? null,
             'en_cours' => $current ? $this->serializeAttempt($current, $competition) : null,
             'prochain' => $next ? $this->serializeAttempt($next, $competition) : null,
+            // The attempts after the next one in this round (loaders, warm-up room).
+            'suivants' => $waiting->slice(1, 3)->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all(),
+            // Announced during a break: the flight about to lift.
+            'prochainGroupe' => $queue ? ($queue['group']?->nom ?? 'Sans groupe') : null,
+            'lifts' => $competition->lifts(),
             'ordre' => $queue ? $queue['attempts']->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all() : [],
             'feuille' => $queue ? $this->sheet($queue) : [],
             'dernier' => $last ? $this->serializeAttempt($last, $competition) + [
                 'lumieres' => $this->refereeService->lights($last, $competition),
                 'decide_par' => $last->decide_par,
+                'decide_le' => $last->decide_le?->toIso8601ZuluString('millisecond'),
             ] : null,
             // Referees' tablets: positions, and which ones voted on the
             // attempt on the platform (the colours stay hidden until all are in).
@@ -88,6 +95,26 @@ class IpfStateService
         ];
     }
 
+    /**
+     * Best good lift of each lift, the provisional total (sum of the best
+     * lifts so far) and « sans total » once a lift is over without a good
+     * attempt (bomb out).
+     */
+    private function provisional(Athlete $athlete): array
+    {
+        $best = $this->attemptService->results($athlete)['best'];
+        $bombOut = collect($best)->contains(fn (?float $kg, string $lift) => $kg === null
+            && $athlete->attempts->where('mouvement', $lift)->whereIn('statut', ['a_venir', 'en_cours'])->isEmpty()
+            && $athlete->attempts->where('mouvement', $lift)->isNotEmpty());
+        $sum = collect($best)->filter()->sum();
+
+        return [
+            'meilleurs' => $best,
+            'total' => $bombOut || $sum == 0 ? null : (float) $sum,
+            'sans_total' => $bombOut,
+        ];
+    }
+
     /** Rack settings of the lift: squat and bench press only. */
     private function rack(Athlete $athlete, string $lift): ?array
     {
@@ -111,11 +138,15 @@ class IpfStateService
             ->map(fn (Athlete $athlete) => [
                 'id' => $athlete->id,
                 'nom_complet' => $athlete->nomComplet(),
+                'prenom' => $athlete->prenom,
+                'nom' => $athlete->nom,
                 'lot' => $athlete->numero_tirage,
                 'categorie' => $athlete->categoryLabel(),
                 'essais' => $queue['sheet']->get($athlete->id, collect())
                     ->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))
                     ->values()->all(),
+                // Best lifts so far and the provisional total (null: a lift without a good attempt).
+                ...$this->provisional($athlete),
             ])
             ->values()->all();
     }

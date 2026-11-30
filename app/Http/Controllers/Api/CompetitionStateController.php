@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\CurrentCompetitionService;
 use App\Services\GeneralRankingService;
+use App\Services\IpfStateService;
 use App\Services\LiveStateService;
 use App\Services\RankingService;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,23 @@ class CompetitionStateController extends Controller
         private LiveStateService $liveStateService,
         private RankingService $rankingService,
         private GeneralRankingService $generalRankingService,
+        private IpfStateService $ipfStateService,
     ) {}
+
+    /**
+     * IPF screens (room, OBS banner, loaders, warm-up room): the attempt on
+     * the platform, its lights and clock, the round and the flight sheet.
+     */
+    public function ipf(): JsonResponse
+    {
+        $competition = $this->currentCompetitionService->get();
+
+        if (! $competition?->isIpf()) {
+            return response()->json(['competition' => $competition ? $this->liveStateService->serializeCompetition($competition) : null, 'ipf' => false]);
+        }
+
+        return response()->json($this->ipfStateService->build($competition) + ['ipf' => true]);
+    }
 
     public function live(): JsonResponse
     {

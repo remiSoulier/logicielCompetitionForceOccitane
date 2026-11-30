@@ -47,6 +47,7 @@ Route::prefix('api/arbitre')->name('api.arbitre.')->group(function () {
 Route::prefix('api/competition')->name('api.competition.')->group(function () {
     Route::get('live', [CompetitionStateController::class, 'live'])->name('live');
     Route::get('chauffe', [CompetitionStateController::class, 'warmUp'])->name('chauffe');
+    Route::get('ipf', [CompetitionStateController::class, 'ipf'])->name('ipf');
     Route::get('ranking', [CompetitionStateController::class, 'ranking'])->name('ranking');
 });
 
