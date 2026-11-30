@@ -20,7 +20,7 @@ Docker Desktop se relance (réglage « Start Docker Desktop when you sign in »)
 1. **Docker Desktop** : <https://www.docker.com/products/docker-desktop/>.
    Sous Windows, accepter l'installation de WSL 2 quand il la propose. Dans
    les réglages : cocher **« Start Docker Desktop when you sign in »**.
-2. **Le projet** : `git clone` du dépôt (privé : se connecter à GitHub), ou
+2. **Le projet** : `git clone https://github.com/remiSoulier/logicielCompetitionForceOccitane.git`, ou
    copie du dossier depuis le Mac.
 3. **Le fichier `.env`** : copier `.env.example` en `.env`, puis :
    - `APP_KEY` : reprendre celui du Mac (ou `docker compose run --rm app php artisan key:generate --show`) ;

@@ -361,15 +361,19 @@ npm run dev                     # styles et scripts (Vite)
 
 **Jeux de données** :
 
-- `php artisan migrate --seed` crée la compétition de démonstration :
-  - la grille IPF, Junior / Senior / Master, les barres ;
-  - 90 athlètes des Championnats de France de développé couché FFForce
-    2026, publiés par OpenPowerlifting, en 5 groupes ;
-  - les comptes de démonstration.
+Toutes les données de démonstration sont **fictives** : aucune personne
+réelle.
+
+- `php artisan migrate --seed` crée les comptes de démonstration et une
+  compétition de test (max reps, développé couché).
 - `php artisan db:seed --class=TestCompetitionSeeder` ajoute une
-  **compétition de test** sur une base existante :
-  - 30 athlètes fictifs en 2 groupes ;
+  **compétition de test** max reps sur une base existante :
+  - la grille IPF, Junior / Senior / Master, les barres ;
+  - 30 athlètes fictifs en groupes de passage ;
   - quelques athlètes non pesés ou sans réglages de banc.
+- `php artisan db:seed --class=IpfTestCompetitionSeeder` ajoute deux
+  **compétitions IPF de test** (3 mouvements et bench only), athlètes
+  fictifs pesés, en deux vagues.
 
 ## Comptes et rôles
 
@@ -397,8 +401,9 @@ Comptes de **démonstration** du seeder, à n'utiliser qu'en local :
 
 ## Données personnelles
 
-- Le **dépôt est privé** : les données de démonstration contiennent des
-  résultats réels publiés.
+- Le **dépôt est public** : il ne contient aucune donnée réelle (athlètes de
+  démonstration fictifs) ni aucun secret (`.env` n'est jamais commité, les
+  mots de passe de la base sont générés par les lanceurs).
 - L'**import** des inscriptions ne garde ni l'e-mail ni le paiement.
 - La **page en ligne** ne reçoit pas les dates de naissance. Elle ne reçoit
   pas le poids de corps en max reps ; en IPF, il est publié, comme sur une

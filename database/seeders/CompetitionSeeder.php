@@ -3,15 +3,18 @@
 namespace Database\Seeders;
 
 use App\Models\Athlete;
-use App\Models\Bar;
 use App\Models\Competition;
 use App\Models\User;
-use App\Services\CategoryService;
-use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * Local demo: the two demo accounts and a fictitious competition. Also the
+ * base of the test seeders (categories, bars, passage groups).
+ *
+ *   php artisan db:seed
+ */
 class CompetitionSeeder extends Seeder
 {
     public function run(): void
@@ -37,130 +40,14 @@ class CompetitionSeeder extends Seeder
             ]
         );
 
-        $competition = Competition::create([
-            'nom' => 'Challenge Développé Couché',
-            'date' => now()->addMonths(2)->toDateString(),
-            'lieu' => 'Toulouse',
-            'statut' => 'preparation',
-        ]);
-
-        // Catégories de poids officielles (IPF), propres à chaque sexe :
-        // "-63 kg" = jusqu'à 63 kg inclus, "+84 kg" = au-delà de 84 kg.
-        $this->seedCategoriesAndBars($competition);
-        $this->seedAthletes($competition);
-        $this->seedPassageGroups($competition);
+        // Une compétition entièrement fictive (aucune personne réelle).
+        $this->call(TestCompetitionSeeder::class);
     }
-
-    /**
-     * 90 athletes of the 2026 French bench press championships (FFForce,
-     * Le Crès, 26/02/2026), exported from OpenPowerlifting and reduced to
-     * the columns needed here. The 16 Open champions (one per weight class
-     * and sex) are all included; the others were picked evenly across the
-     * weight classes, in the proportion of the original results (33 women,
-     * 57 men).
-     */
-    private const ATHLETES_CSV = __DIR__.'/data/ffforce_2616_dc.csv';
-
-    /**
-     * OpenPowerlifting division → age category of the challenge.
-     */
-    private const DIVISION_CATEGORIES = [
-        'Sub-Juniors' => 'Junior',
-        'Juniors' => 'Junior',
-        'Open' => 'Senior',
-        'Masters 1' => 'Master',
-        'Masters 2' => 'Master',
-        'Masters 3' => 'Master',
-        'Masters 4' => 'Master',
-    ];
-
-    /**
-     * OpenPowerlifting division → age reached in the calendar year.
-     */
-    private const DIVISION_AGES = [
-        'Sub-Juniors' => [14, 18],
-        'Juniors' => [19, 23],
-        'Open' => [24, 39],
-        'Masters 1' => [40, 49],
-        'Masters 2' => [50, 59],
-        'Masters 3' => [60, 69],
-        'Masters 4' => [70, 150],
-    ];
 
     /**
      * Target size of a passage group.
      */
-    private const GROUP_SIZE = 20;
-
-    private function seedAthletes(Competition $competition): void
-    {
-        $categoryService = app(CategoryService::class);
-        $competitionYear = Carbon::parse($competition->date)->year;
-        $bars = $competition->bars()->orderBy('charge')->get()->groupBy('sexe');
-        $ageCategories = $competition->ageCategories()->get()->keyBy('nom');
-
-        $rows = array_map('str_getcsv', file(self::ATHLETES_CSV, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
-        $header = array_shift($rows);
-
-        foreach ($rows as $index => $row) {
-            $data = array_combine($header, $row);
-            [$prenom, $nom] = array_pad(explode(' ', trim($data['nom_complet']), 2), 2, '');
-            $sexe = $data['sexe'];
-
-            // Only the birth year counts for the categories (age reached in
-            // the year); the source has no exact date, so 1 January is used.
-            $birthDate = Carbon::create($competitionYear - $this->yearAge($data), 1, 1);
-            $detected = $categoryService->tryDetectCategory((float) $data['poids'], $sexe, $birthDate, $competition);
-
-            // The real division wins (a Master may compete in the Open): it
-            // then counts as a manual choice, kept by any recalculation.
-            $ageCategoryId = $ageCategories->get(self::DIVISION_CATEGORIES[$data['division']] ?? '')?->id
-                ?? $detected['age_category']?->id;
-
-            Athlete::create([
-                'competition_id' => $competition->id,
-                'prenom' => $prenom,
-                'nom' => $nom,
-                'sexe' => $sexe,
-                'date_naissance' => $birthDate->toDateString(),
-                'poids' => $data['poids'],
-                'club' => null,
-                'weight_category_id' => $detected['weight_category']?->id,
-                'age_category_id' => $ageCategoryId,
-                'age_category_manual' => $ageCategoryId !== $detected['age_category']?->id,
-                'bar_id' => $this->chosenBar($bars->get($sexe, collect()), (float) $data['best_dc'])?->id,
-                'ordre_passage' => $index + 1,
-                'statut' => 'a_venir',
-            ]);
-        }
-    }
-
-    /**
-     * Age reached in the calendar year. OpenPowerlifting writes "38.5" when
-     * only the birth year is known (39 in the year); for an exact age, the
-     * division tells whether the birthday had already passed.
-     */
-    private function yearAge(array $data): int
-    {
-        $age = (float) $data['age'];
-
-        if (fmod($age, 1.0) !== 0.0) {
-            return (int) ceil($age);
-        }
-
-        [$min, $max] = self::DIVISION_AGES[$data['division']] ?? [0, 150];
-
-        return ($age >= $min && $age <= $max) ? (int) $age : (int) $age + 1;
-    }
-
-    /**
-     * Bar for a repetition challenge: the heaviest bar of their sex that does
-     * not exceed 70 % of their best bench press, or else the lightest one.
-     */
-    private function chosenBar(Collection $bars, float $bestBench): ?Bar
-    {
-        return $bars->filter(fn (Bar $bar) => (float) $bar->charge <= 0.7 * $bestBench)->last() ?? $bars->first();
-    }
+    protected const GROUP_SIZE = 20;
 
     /**
      * Groups of about twenty athletes, women first: ranking categories
