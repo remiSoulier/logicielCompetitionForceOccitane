@@ -165,6 +165,8 @@
                         <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
                             @if ($athlete->bar)
                                 {{ $athlete->bar->chargeFormatted() }} kg
+                            @elseif (! $competition->usesBars())
+                                <span class="text-gray-400 font-normal">—</span>
                             @else
                                 <span class="text-force-red text-xs font-normal">À choisir</span>
                             @endif

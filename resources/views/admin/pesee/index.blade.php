@@ -5,7 +5,10 @@
         <div>
             <h1 class="font-display text-4xl sm:text-5xl">Pesée</h1>
             <p class="text-sm text-gray-500 mt-2 max-w-2xl">
-                @if ($competition->usesRack())
+                @if ($competition->isIpf())
+                    Poids de corps, n° de tirage, premières barres (multiples de 2,5 kg) et réglages du rack de chaque athlète ; la catégorie de poids se calcule au poids saisi.
+                    Chaque ligne s'enregistre seule (Entrée passe à la case suivante).
+                @elseif ($competition->usesRack())
                     Poids de corps et réglages du rack donnés par chaque athlète ; la catégorie de poids se calcule au poids saisi. Chaque ligne s'enregistre seule
                     (Entrée passe à la case suivante) ; le rack et les sécurités s'affichent sur l'écran des chargeurs-pareurs.
                 @else
@@ -13,6 +16,14 @@
                     (Entrée passe à la case suivante).
                 @endif
             </p>
+            @if ($competition->isIpf())
+                <form method="POST" action="{{ route('admin.pesee.lots') }}" class="mt-3">
+                    @csrf
+                    <button type="submit" class="bg-force-black text-white text-xs font-bold uppercase tracking-[.12em] px-4 py-2 hover:bg-force-red">
+                        Tirer au sort les numéros manquants
+                    </button>
+                </form>
+            @endif
         </div>
         <div class="flex items-end gap-4">
             <label class="block">
@@ -44,13 +55,19 @@
                             <tr>
                                 <th class="px-4 py-2 w-12">#</th>
                                 <th class="px-4 py-2">Athlète</th>
-                                <th class="px-4 py-2 text-right">Barre</th>
+                                @if ($competition->usesBars())
+                                    <th class="px-4 py-2 text-right">Barre</th>
+                                @else
+                                    <th class="px-4 py-2">Lot</th>
+                                @endif
                                 <th class="px-4 py-2">Poids de corps</th>
                                 <th class="px-4 py-2">Catégorie</th>
-                                @if ($competition->usesRack())
-                                    <th class="px-4 py-2">Rack</th>
-                                    <th class="px-4 py-2">Sécurités</th>
-                                @endif
+                                @foreach ($lifts as $lift)
+                                    <th class="px-4 py-2 whitespace-nowrap">1re barre {{ \App\Models\Competition::LIFT_SHORT[$lift] }}</th>
+                                @endforeach
+                                @foreach ($rackFields as $label)
+                                    <th class="px-4 py-2 whitespace-nowrap">{{ $label }}</th>
+                                @endforeach
                                 <th class="px-4 py-2 w-28"><span class="sr-only">État</span></th>
                             </tr>
                         </thead>
@@ -70,25 +87,36 @@
                                             <span class="block text-xs text-gray-500 ml-[18px]">{{ $athlete->club }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
+                                    @if ($competition->usesBars())
+                                        <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
+                                    @else
+                                        <td class="px-4 py-2">
+                                            <input type="number" min="1" max="999" step="1" data-field="numero_tirage" value="{{ $athlete->numero_tirage }}" placeholder="—"
+                                                   aria-label="Numéro de tirage de {{ $athlete->nomComplet() }}"
+                                                   class="w-16 border-gray-300 text-sm py-1 tabular-nums font-semibold">
+                                        </td>
+                                    @endif
                                     <td class="px-4 py-2">
                                         <input type="number" step="0.01" min="0" data-field="poids" value="{{ $athlete->poids }}" placeholder="—"
                                                aria-label="Poids de corps de {{ $athlete->nomComplet() }}"
                                                class="w-24 border-gray-300 text-sm py-1 tabular-nums">
                                     </td>
                                     <td class="px-4 py-2 whitespace-nowrap text-gray-600" data-category>{{ $athlete->weightCategory?->displayName() ?? ($athlete->poids === null ? 'À peser' : 'Sans catégorie') }}</td>
-                                    @if ($competition->usesRack())
-                                    <td class="px-4 py-2">
-                                        <input type="text" maxlength="10" data-field="hauteur_rack" value="{{ $athlete->hauteur_rack }}"
-                                               aria-label="Hauteur du rack de {{ $athlete->nomComplet() }}"
-                                               class="w-20 border-gray-300 text-sm py-1 font-semibold">
-                                    </td>
-                                    <td class="px-4 py-2">
-                                        <input type="text" maxlength="10" data-field="hauteur_securites" value="{{ $athlete->hauteur_securites }}"
-                                               aria-label="Hauteur des sécurités de {{ $athlete->nomComplet() }}"
-                                               class="w-20 border-gray-300 text-sm py-1 font-semibold">
-                                    </td>
-                                    @endif
+                                    @php $openers = $competition->isIpf() ? $athlete->openers() : []; @endphp
+                                    @foreach ($lifts as $lift)
+                                        <td class="px-4 py-2">
+                                            <input type="number" step="2.5" min="0" data-field="premiere_{{ $lift }}" value="{{ isset($openers[$lift]) ? $openers[$lift] + 0 : '' }}" placeholder="kg"
+                                                   aria-label="Première barre {{ \App\Models\Competition::LIFTS[$lift] }} de {{ $athlete->nomComplet() }}"
+                                                   class="w-20 border-gray-300 text-sm py-1 tabular-nums font-semibold">
+                                        </td>
+                                    @endforeach
+                                    @foreach ($rackFields as $field => $label)
+                                        <td class="px-4 py-2">
+                                            <input type="text" maxlength="10" data-field="{{ $field }}" value="{{ $athlete->{$field} }}"
+                                                   aria-label="{{ $label }} de {{ $athlete->nomComplet() }}"
+                                                   class="w-16 border-gray-300 text-sm py-1 font-semibold">
+                                        </td>
+                                    @endforeach
                                     <td class="px-4 py-2 text-xs font-semibold whitespace-nowrap" data-status role="status">
                                         @if ($complete)<span class="text-green-700">✓ Pesé</span>@endif
                                     </td>
