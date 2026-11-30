@@ -31,6 +31,32 @@
                     {{ ['preparation' => 'En préparation', 'en_cours' => 'En cours', 'terminee' => 'Terminée'][$competition->statut] }}
                 </span>
             </div>
+
+            {{-- Actions sur la compétition (auparavant dans la liste) --}}
+            <div class="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-[.12em]">
+                @if ($competition->isEnPreparation())
+                    <form action="{{ route('admin.competitions.start', $competition) }}" method="POST"
+                          onsubmit="return confirm('Démarrer cette compétition ?');">
+                        @csrf
+                        <button class="bg-force-black text-white px-4 py-2 hover:bg-force-red">Démarrer la compétition</button>
+                    </form>
+                @elseif ($competition->isEnCours())
+                    <form action="{{ route('admin.competitions.close', $competition) }}" method="POST"
+                          onsubmit="return confirm('Clôturer cette compétition ?');">
+                        @csrf
+                        <button class="bg-force-black text-white px-4 py-2 hover:bg-force-red">Clôturer la compétition</button>
+                    </form>
+                @endif
+                @unless ($competition->isTerminee())
+                    <a href="{{ route('admin.competitions.edit', $competition) }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Réglages</a>
+                @endunless
+                <form action="{{ route('admin.competitions.destroy', $competition) }}" method="POST" class="ml-auto"
+                      onsubmit="return confirm('Supprimer définitivement cette compétition, ses athlètes et ses résultats ?');">
+                    @csrf
+                    @method('DELETE')
+                    <button class="text-force-red-dark hover:underline">Supprimer</button>
+                </form>
+            </div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

@@ -31,7 +31,7 @@ class CompetitionLifecycleTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/admin/competitions/create')->assertOk();
         $this->actingAs($this->admin)->post('/admin/competitions', ['nom' => 'Challenge 2027', 'date' => '2027-03-14', 'lieu' => 'Toulouse'])
-            ->assertRedirect(route('admin.competitions.index'));
+            ->assertRedirect(route('admin.dashboard'));
 
         $competition = Competition::where('nom', 'Challenge 2027')->firstOrFail();
         $this->assertSame('preparation', $competition->statut);
@@ -69,7 +69,7 @@ class CompetitionLifecycleTest extends TestCase
         $this->assertSame('Édition 2025', $competition->fresh()->nom);
     }
 
-    public function test_an_upcoming_competition_can_be_edited_activated_and_deleted(): void
+    public function test_an_upcoming_competition_can_be_edited_entered_and_deleted(): void
     {
         $competition = Competition::factory()->create(['statut' => 'preparation']);
 
@@ -77,12 +77,14 @@ class CompetitionLifecycleTest extends TestCase
             ->assertRedirect(route('admin.competitions.index'));
         $this->assertSame('Nouveau nom', $competition->fresh()->nom);
 
-        $this->actingAs($this->admin)->post("/admin/competitions/{$competition->id}/activate")
+        $this->actingAs($this->admin)->post("/admin/competitions/{$competition->id}/entrer")
             ->assertRedirect(route('admin.dashboard'))
             ->assertSessionHas('current_competition_id', $competition->id);
 
+        // Deleting the competition one is in: back to the list, outside.
         $this->actingAs($this->admin)->delete("/admin/competitions/{$competition->id}")->assertRedirect(route('admin.competitions.index'));
         $this->assertModelMissing($competition);
+        $this->assertNull(session('current_competition_id'));
     }
 
     public function test_weight_categories_are_created_and_deleted(): void

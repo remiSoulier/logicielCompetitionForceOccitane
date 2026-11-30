@@ -20,9 +20,11 @@ class AdminManagementTest extends TestCase
             'nom' => 'Challenge Développé Couché',
             'date' => '2026-11-14',
             'lieu' => 'Toulouse',
-        ])->assertRedirect(route('admin.competitions.index'));
+        ])->assertRedirect(route('admin.dashboard'));
 
-        $this->assertDatabaseHas('competitions', ['nom' => 'Challenge Développé Couché']);
+        // The creator owns it and is inside it.
+        $this->assertDatabaseHas('competitions', ['nom' => 'Challenge Développé Couché', 'user_id' => $user->id]);
+        $this->assertSame(Competition::first()->id, session('current_competition_id'));
     }
 
     private function makeCompetitionWithCategories(): Competition
@@ -198,6 +200,7 @@ class AdminManagementTest extends TestCase
     {
         $user = User::factory()->create();
         $athlete = Athlete::factory()->create(['statut' => 'a_venir']);
+        session(['current_competition_id' => $athlete->competition_id]);
 
         $this->actingAs($user)->post("/admin/athletes/{$athlete->id}/forfait")->assertRedirect();
 

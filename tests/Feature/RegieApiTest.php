@@ -27,7 +27,7 @@ class RegieApiTest extends TestCase
 
     public function test_an_authenticated_user_can_run_a_full_passage_through_the_api(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->regie()->create();
         $competition = Competition::factory()->create(['statut' => 'en_cours']);
         $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'statut' => 'a_venir']);
 
@@ -63,7 +63,7 @@ class RegieApiTest extends TestCase
 
     public function test_starting_two_passages_at_once_returns_a_clean_error(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->regie()->create();
         $competition = Competition::factory()->create(['statut' => 'en_cours']);
         $first = Athlete::factory()->create(['competition_id' => $competition->id]);
         $second = Athlete::factory()->create(['competition_id' => $competition->id]);
@@ -78,7 +78,7 @@ class RegieApiTest extends TestCase
 
     public function test_the_counter_never_goes_negative_through_the_api(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->regie()->create();
         $competition = Competition::factory()->create(['statut' => 'en_cours']);
         $athlete = Athlete::factory()->create(['competition_id' => $competition->id]);
 

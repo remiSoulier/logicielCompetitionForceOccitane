@@ -7,10 +7,10 @@ ses propres adresses d'écrans.
 
 ## Étapes
 
-1. **Propriétaire** : chaque compétition est rattachée à l'admin qui l'a créée
+1. **Propriétaire** — *fait* : chaque compétition est rattachée à l'admin qui l'a créée
    (les compétitions existantes à ton compte). Un admin ne voit, n'ouvre et
    ne modifie que les siennes.
-2. **Liste, entrer, sortir** : la liste des compétitions est l'accueil de
+2. **Liste, entrer, sortir** — *fait* : la liste des compétitions est l'accueil de
    l'administration (statut Préparation / En cours / Terminée, bouton **→**
    pour entrer). Dans une compétition : bandeau avec son nom, son format, son
    statut et **← Sortir** ; menu Préparation / Jour J / Écrans seulement à

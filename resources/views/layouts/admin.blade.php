@@ -10,12 +10,16 @@
 </head>
 <body class="font-sans antialiased fo-paper text-force-black">
 @php
+    // Compétition ouverte (« → » sur la liste) : le menu travaille sur elle.
+    $menuCompetition = app(\App\Services\CurrentCompetitionService::class)->get();
+    $isAdmin = Auth::user()->isAdmin();
+
     // Menu groupé par moment de la compétition. « routes » : pages qui
     // allument l'entrée ; « ecran » : écran public, ouvert dans un nouvel onglet.
     $navGroups = [
         ['label' => 'Tableau de bord', 'route' => 'admin.dashboard', 'routes' => ['admin.dashboard']],
         ['label' => 'Préparation', 'items' => [
-            ['route' => 'admin.competitions.index', 'routes' => ['admin.competitions.*'], 'label' => 'Compétition', 'hint' => 'Date, lieu, chargement de la barre'],
+            ['route' => 'admin.competitions.edit', 'params' => ['competition' => $menuCompetition?->id ?? 0], 'routes' => ['admin.competitions.edit'], 'label' => 'Réglages de la compétition', 'hint' => 'Date, lieu, format, chargement de la barre'],
             ['route' => 'admin.categories.index', 'routes' => ['admin.categories.*'], 'label' => 'Catégories et barres', 'hint' => 'Poids, âge, barres proposées'],
             ['route' => 'admin.athletes.index', 'routes' => ['admin.athletes.index', 'admin.athletes.create', 'admin.athletes.edit'], 'label' => 'Athlètes', 'hint' => 'Liste, ajout, forfaits'],
             ['route' => 'admin.athletes.import.create', 'routes' => ['admin.athletes.import.*'], 'label' => 'Importer les inscriptions', 'hint' => 'Fichier CSV de la plateforme'],
@@ -48,8 +52,12 @@
             ->values()->all();
     }
 
+    // Admin hors de toute compétition : seulement la liste.
+    if ($isAdmin && ! $menuCompetition) {
+        $navGroups = [['label' => 'Mes compétitions', 'route' => 'admin.competitions.index', 'routes' => ['admin.competitions.*']]];
+    }
+
     // Écrans : l'adresse propre à la compétition ouverte (/c/{code}/live…).
-    $menuCompetition = app(\App\Services\CurrentCompetitionService::class)->get();
     $itemUrl = fn (array $item) => ($item['ecran'] ?? false) && $menuCompetition
         ? $menuCompetition->publicRoute($item['route'], $item['params'] ?? [])
         : route($item['route'], $item['params'] ?? []);
@@ -74,7 +82,7 @@
                 <nav class="hidden lg:flex items-center gap-1 text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap" aria-label="Menu principal">
                     @foreach ($navGroups as $group)
                         @if (! isset($group['items']))
-                            <a href="{{ route($group['route']) }}"
+                            <a href="{{ route($group['route'], $group['params'] ?? []) }}"
                                class="px-3 py-2 transition {{ $isActive($group) ? 'bg-force-black text-white' : 'text-gray-600 hover:text-force-red' }}">
                                 {{ $group['label'] }}
                             </a>
@@ -128,7 +136,7 @@
                 @foreach ($navGroups as $group)
                     <div>
                         @if (! isset($group['items']))
-                            <a href="{{ route($group['route']) }}" class="block py-2 text-xs font-bold uppercase tracking-[.1em] {{ $isActive($group) ? 'text-force-red' : 'text-force-black' }}">{{ $group['label'] }}</a>
+                            <a href="{{ route($group['route'], $group['params'] ?? []) }}" class="block py-2 text-xs font-bold uppercase tracking-[.1em] {{ $isActive($group) ? 'text-force-red' : 'text-force-black' }}">{{ $group['label'] }}</a>
                         @else
                             <div class="fo-kicker mb-1">{{ $group['label'] }}</div>
                             @foreach ($group['items'] as $item)
@@ -150,6 +158,30 @@
             </div>
         </nav>
     </header>
+
+    {{-- Compétition ouverte : son nom, son statut, et la sortie vers la liste --}}
+    @if ($isAdmin && $menuCompetition)
+        <div class="bg-force-charcoal text-white print:hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <form method="POST" action="{{ route('admin.competitions.leave') }}">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-2 border border-gray-500 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.12em] hover:bg-white hover:text-force-black transition">
+                        <span aria-hidden="true">←</span> Sortir
+                    </button>
+                </form>
+                <div class="min-w-0">
+                    <span class="font-display text-xl">{{ $menuCompetition->nom }}</span>
+                    <span class="ml-2 text-xs text-gray-300">{{ $menuCompetition->formatLabel() }} — {{ $menuCompetition->mouvementLabel() }}</span>
+                </div>
+                <span @class([
+                    'ml-auto px-2.5 py-1 text-[11px] font-bold uppercase tracking-[.12em]',
+                    'bg-gray-200 text-gray-700' => $menuCompetition->statut === 'preparation',
+                    'bg-force-red text-white' => $menuCompetition->statut === 'en_cours',
+                    'bg-white text-force-black' => $menuCompetition->statut === 'terminee',
+                ])>{{ ['preparation' => 'Préparation', 'en_cours' => 'En cours', 'terminee' => 'Terminée'][$menuCompetition->statut] }}</span>
+            </div>
+        </div>
+    @endif
 
     @if ($header ?? false)
         <div class="bg-white border-b border-gray-200">

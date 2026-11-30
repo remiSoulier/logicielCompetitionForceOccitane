@@ -77,7 +77,12 @@ class ParcoursCompetitionTest extends DuskTestCase
         $this->athlete(['passage_group_id' => $second->id]);
 
         $this->browse(function (Browser $browser) {
+            // The admin enters the competition from the list (« → »).
             $browser->loginAs(User::factory()->create())
+                ->visit('/admin/competitions')
+                ->screenshot('liste-competitions')
+                ->click('button[aria-label="Entrer dans Challenge Dusk"]')
+                ->waitFor('form[action$="competitions/sortir"]')
                 ->visit('/admin/ordre-passage')
                 ->waitFor('section[data-group-section]')
                 ->script('window.__sansRechargement = true;');
@@ -110,7 +115,11 @@ class ParcoursCompetitionTest extends DuskTestCase
         );
 
         $this->browse(function (Browser $browser) use ($offered) {
+            // The admin enters the competition from the list (« → »).
             $browser->loginAs(User::factory()->create())
+                ->visit('/admin/competitions')
+                ->click('button[aria-label="Entrer dans Challenge Dusk"]')
+                ->waitFor('form[action$="competitions/sortir"]')
                 ->visit('/admin/athletes/create')
                 ->waitFor('select[name=sexe]')
                 ->select('sexe', 'F')

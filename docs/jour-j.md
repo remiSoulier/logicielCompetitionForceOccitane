@@ -58,7 +58,8 @@ connectent par le réseau local, avec l'IP fixe du serveur.
 - [ ] **Classement** : ouvrir l'adresse « Classement » sur l'écran prévu.
 - [ ] **Tablettes** : ouvrir l'adresse « Régie » et se connecter avec un
       compte `regie`.
-- [ ] Dans l'administration, **démarrer la compétition**.
+- [ ] Dans l'administration, **entrer dans la compétition** (flèche → sur
+      « Mes compétitions ») puis **la démarrer** depuis son tableau de bord.
 - [ ] **Test à blanc** sur le premier athlète : démarrer le passage, +1, −1 sur
       une tablette ; vérifier que l'écran TV suit immédiatement ; terminer le
       passage puis le corriger si besoin (ou recharger la base de la veille).

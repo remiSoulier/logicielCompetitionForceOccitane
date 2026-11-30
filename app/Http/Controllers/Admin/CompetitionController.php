@@ -10,6 +10,7 @@ use App\Models\Competition;
 use App\Services\CompetitionService;
 use App\Services\CurrentCompetitionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CompetitionController extends Controller
@@ -19,11 +20,13 @@ class CompetitionController extends Controller
         private CurrentCompetitionService $currentCompetitionService,
     ) {}
 
-    public function index(): View
+    /** The admin's competitions: the home of the administration. */
+    public function index(Request $request): View
     {
         return view('admin.competitions.index', [
-            'competitions' => Competition::orderByDesc('date')->get(),
-            'current' => $this->currentCompetitionService->get(),
+            'competitions' => Competition::managedBy($request->user())
+                ->withCount(['athletes' => fn ($q) => $q->where('statut', '!=', 'forfait')])
+                ->orderByDesc('date')->orderByDesc('id')->get(),
         ]);
     }
 
@@ -34,10 +37,10 @@ class CompetitionController extends Controller
 
     public function store(StoreCompetitionRequest $request): RedirectResponse
     {
-        $competition = Competition::create($this->normalizeFormat($request->validated()));
+        $competition = Competition::create($this->normalizeFormat($request->validated()) + ['user_id' => $request->user()->id]);
         $this->currentCompetitionService->set($competition);
 
-        return redirect()->route('admin.competitions.index')->with('success', 'Compétition créée.');
+        return redirect()->route('admin.dashboard')->with('success', "« {$competition->nom} » créée : vous êtes dans la compétition.");
     }
 
     /**
@@ -82,21 +85,40 @@ class CompetitionController extends Controller
 
         $competition->update($data);
 
-        return redirect()->route('admin.competitions.index')->with('success', 'Compétition mise à jour.');
+        return redirect()->route($this->isOpened($competition) ? 'admin.dashboard' : 'admin.competitions.index')
+            ->with('success', 'Compétition mise à jour.');
     }
 
     public function destroy(Competition $competition): RedirectResponse
     {
+        if ($this->isOpened($competition)) {
+            $this->currentCompetitionService->leave();
+        }
+
         $competition->delete();
 
         return redirect()->route('admin.competitions.index')->with('success', 'Compétition supprimée.');
     }
 
-    public function activate(Competition $competition): RedirectResponse
+    /** « → » : enter the competition; the menu then works on it. */
+    public function enter(Competition $competition): RedirectResponse
     {
         $this->currentCompetitionService->set($competition);
 
-        return redirect()->route('admin.dashboard')->with('success', "« {$competition->nom} » est maintenant la compétition active.");
+        return redirect()->route('admin.dashboard');
+    }
+
+    /** « ← Sortir » : back to the list of competitions. */
+    public function leave(): RedirectResponse
+    {
+        $this->currentCompetitionService->leave();
+
+        return redirect()->route('admin.competitions.index');
+    }
+
+    private function isOpened(Competition $competition): bool
+    {
+        return $this->currentCompetitionService->opened()?->id === $competition->id;
     }
 
     public function start(Competition $competition): RedirectResponse

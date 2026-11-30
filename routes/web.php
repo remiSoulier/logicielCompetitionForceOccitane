@@ -22,6 +22,7 @@ use App\Http\Controllers\Regie\RegieController;
 use App\Http\Controllers\Regie\RegieIpfController;
 use App\Http\Middleware\BroadcastOrderChange;
 use App\Models\Competition;
+use App\Services\CurrentCompetitionService;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('live'));
@@ -71,92 +72,106 @@ Route::prefix('api/competition')->name('api.competition.')->group(function () {
     Route::get('ranking', [CompetitionStateController::class, 'ranking'])->name('ranking');
 });
 
-// Home after login: the administration, or the régie for a counting-only account.
-Route::get('/dashboard', fn () => redirect()->route(auth()->user()->isAdmin() ? 'admin.dashboard' : 'regie.index'))
+// Home after login: an admin's list of competitions (or the competition
+// they opened), the régie for a counting-only account.
+Route::get('/dashboard', fn () => redirect()->route(match (true) {
+    ! auth()->user()->isAdmin() => 'regie.index',
+    app(CurrentCompetitionService::class)->opened() !== null => 'admin.dashboard',
+    default => 'admin.competitions.index',
+}))
     ->middleware('auth')
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     // Reserved to "admin" accounts; a régie account is sent back to the régie.
     Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
-        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
+        // The admin's competitions: the list, « → » to enter one, « ← Sortir ».
         Route::resource('competitions', CompetitionController::class)->except(['show']);
-        Route::post('competitions/{competition}/activate', [CompetitionController::class, 'activate'])->name('competitions.activate');
+        Route::post('competitions/{competition}/entrer', [CompetitionController::class, 'enter'])->name('competitions.enter');
+        Route::post('competitions/sortir', [CompetitionController::class, 'leave'])->name('competitions.leave');
         Route::post('competitions/{competition}/start', [CompetitionController::class, 'start'])->name('competitions.start');
         Route::post('competitions/{competition}/close', [CompetitionController::class, 'close'])->name('competitions.close');
 
-        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
-        Route::post('categories/recalculer', [CategoryController::class, 'recalculate'])->name('categories.recalculate');
+        // Pages of the competition the admin opened.
+        Route::middleware('competition.ouverte')->group(function () {
+            Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-        Route::post('categories/weight', [WeightCategoryController::class, 'store'])->name('categories.weight.store');
-        Route::put('categories/weight/{weightCategory}', [WeightCategoryController::class, 'update'])->name('categories.weight.update');
-        Route::delete('categories/weight/{weightCategory}', [WeightCategoryController::class, 'destroy'])->name('categories.weight.destroy');
+            Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+            Route::post('categories/recalculer', [CategoryController::class, 'recalculate'])->name('categories.recalculate');
 
-        Route::post('categories/age', [AgeCategoryController::class, 'store'])->name('categories.age.store');
-        Route::put('categories/age/{ageCategory}', [AgeCategoryController::class, 'update'])->name('categories.age.update');
-        Route::delete('categories/age/{ageCategory}', [AgeCategoryController::class, 'destroy'])->name('categories.age.destroy');
+            Route::post('categories/weight', [WeightCategoryController::class, 'store'])->name('categories.weight.store');
+            Route::put('categories/weight/{weightCategory}', [WeightCategoryController::class, 'update'])->name('categories.weight.update');
+            Route::delete('categories/weight/{weightCategory}', [WeightCategoryController::class, 'destroy'])->name('categories.weight.destroy');
 
-        Route::post('categories/bars', [BarController::class, 'store'])->name('categories.bars.store');
-        Route::put('categories/bars/{bar}', [BarController::class, 'update'])->name('categories.bars.update');
-        Route::delete('categories/bars/{bar}', [BarController::class, 'destroy'])->name('categories.bars.destroy');
+            Route::post('categories/age', [AgeCategoryController::class, 'store'])->name('categories.age.store');
+            Route::put('categories/age/{ageCategory}', [AgeCategoryController::class, 'update'])->name('categories.age.update');
+            Route::delete('categories/age/{ageCategory}', [AgeCategoryController::class, 'destroy'])->name('categories.age.destroy');
 
-        Route::get('athletes/detect-category', [AthleteController::class, 'detectCategory'])->name('athletes.detect-category');
-        Route::get('athletes/import', [AthleteImportController::class, 'create'])->name('athletes.import.create');
-        Route::post('athletes/import/apercu', [AthleteImportController::class, 'preview'])->name('athletes.import.preview');
-        Route::post('athletes/import', [AthleteImportController::class, 'store'])->name('athletes.import.store');
-        Route::resource('athletes', AthleteController::class)->except(['show']);
-        Route::post('athletes/{athlete}/forfait', [AthleteController::class, 'forfait'])->middleware(BroadcastOrderChange::class)->name('athletes.forfait');
-        Route::post('athletes/{athlete}/restore', [AthleteController::class, 'restore'])->middleware(BroadcastOrderChange::class)->name('athletes.restore');
+            Route::post('categories/bars', [BarController::class, 'store'])->name('categories.bars.store');
+            Route::put('categories/bars/{bar}', [BarController::class, 'update'])->name('categories.bars.update');
+            Route::delete('categories/bars/{bar}', [BarController::class, 'destroy'])->name('categories.bars.destroy');
 
-        Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
-        Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
-        Route::post('pesee/tirage', [PeseeController::class, 'drawLots'])->name('pesee.lots');
+            Route::get('athletes/detect-category', [AthleteController::class, 'detectCategory'])->name('athletes.detect-category');
+            Route::get('athletes/import', [AthleteImportController::class, 'create'])->name('athletes.import.create');
+            Route::post('athletes/import/apercu', [AthleteImportController::class, 'preview'])->name('athletes.import.preview');
+            Route::post('athletes/import', [AthleteImportController::class, 'store'])->name('athletes.import.store');
+            Route::resource('athletes', AthleteController::class)->except(['show']);
+            Route::post('athletes/{athlete}/forfait', [AthleteController::class, 'forfait'])->middleware(BroadcastOrderChange::class)->name('athletes.forfait');
+            Route::post('athletes/{athlete}/restore', [AthleteController::class, 'restore'])->middleware(BroadcastOrderChange::class)->name('athletes.restore');
 
-        Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
-        // The warm-up room and loaders' screens follow the new order at once.
-        Route::middleware(BroadcastOrderChange::class)->group(function () {
-            Route::post('ordre-passage/reorder', [OrdrePassageController::class, 'reorder'])->name('ordre-passage.reorder');
-            Route::post('ordre-passage/groupes', [OrdrePassageController::class, 'storeGroup'])->name('ordre-passage.groups.store');
-            Route::put('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'updateGroup'])->name('ordre-passage.groups.update');
-            Route::delete('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'destroyGroup'])->name('ordre-passage.groups.destroy');
-            Route::post('ordre-passage/groupes/{group}/classement-separe', [OrdrePassageController::class, 'toggleSeparateRanking'])->name('ordre-passage.groups.separate');
-            Route::post('ordre-passage/groupes/{group}/{direction}', [OrdrePassageController::class, 'moveGroup'])
-                ->whereIn('direction', ['up', 'down'])->name('ordre-passage.groups.move');
-            Route::delete('ordre-passage/categories/{groupCategory}', [OrdrePassageController::class, 'unassignCategory'])->name('ordre-passage.categories.destroy');
-            Route::post('ordre-passage/categories/affecter', [OrdrePassageController::class, 'assignCategories'])->name('ordre-passage.categories.assign');
-            Route::post('ordre-passage/{athlete}/groupe', [OrdrePassageController::class, 'assignAthlete'])->name('ordre-passage.athletes.group');
-            Route::post('ordre-passage/{athlete}/up', [OrdrePassageController::class, 'up'])->name('ordre-passage.up');
-            Route::post('ordre-passage/{athlete}/down', [OrdrePassageController::class, 'down'])->name('ordre-passage.down');
+            Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
+            Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
+            Route::post('pesee/tirage', [PeseeController::class, 'drawLots'])->name('pesee.lots');
+
+            Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
+            // The warm-up room and loaders' screens follow the new order at once.
+            Route::middleware(BroadcastOrderChange::class)->group(function () {
+                Route::post('ordre-passage/reorder', [OrdrePassageController::class, 'reorder'])->name('ordre-passage.reorder');
+                Route::post('ordre-passage/groupes', [OrdrePassageController::class, 'storeGroup'])->name('ordre-passage.groups.store');
+                Route::put('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'updateGroup'])->name('ordre-passage.groups.update');
+                Route::delete('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'destroyGroup'])->name('ordre-passage.groups.destroy');
+                Route::post('ordre-passage/groupes/{group}/classement-separe', [OrdrePassageController::class, 'toggleSeparateRanking'])->name('ordre-passage.groups.separate');
+                Route::post('ordre-passage/groupes/{group}/{direction}', [OrdrePassageController::class, 'moveGroup'])
+                    ->whereIn('direction', ['up', 'down'])->name('ordre-passage.groups.move');
+                Route::delete('ordre-passage/categories/{groupCategory}', [OrdrePassageController::class, 'unassignCategory'])->name('ordre-passage.categories.destroy');
+                Route::post('ordre-passage/categories/affecter', [OrdrePassageController::class, 'assignCategories'])->name('ordre-passage.categories.assign');
+                Route::post('ordre-passage/{athlete}/groupe', [OrdrePassageController::class, 'assignAthlete'])->name('ordre-passage.athletes.group');
+                Route::post('ordre-passage/{athlete}/up', [OrdrePassageController::class, 'up'])->name('ordre-passage.up');
+                Route::post('ordre-passage/{athlete}/down', [OrdrePassageController::class, 'down'])->name('ordre-passage.down');
+            });
         });
     });
 
-    Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
+    // Jour J pages: in the competition the admin opened (the régie account
+    // works on the competition in progress).
+    Route::middleware('competition.ouverte')->group(function () {
+        Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
 
-    // Addresses and QR codes of every screen, to connect tablets and TVs.
-    Route::get('/appareils', [AppareilsController::class, 'show'])->name('appareils');
+        // Addresses and QR codes of every screen, to connect tablets and TVs.
+        Route::get('/appareils', [AppareilsController::class, 'show'])->name('appareils');
 
-    // Break between groups: the table de marque (admin or régie) drives it.
-    // The break is driven from the régie page (former address kept).
-    Route::get('/pause/gestion', fn () => redirect(route('regie.index').'#pause'))->name('pause.gestion');
-    Route::post('/pause/gestion', [PauseController::class, 'update'])->name('pause.update');
+        // Break between groups: the table de marque (admin or régie) drives it.
+        // The break is driven from the régie page (former address kept).
+        Route::get('/pause/gestion', fn () => redirect(route('regie.index').'#pause'))->name('pause.gestion');
+        Route::post('/pause/gestion', [PauseController::class, 'update'])->name('pause.update');
 
-    Route::prefix('api/regie')->name('api.regie.')->group(function () {
-        Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
-        Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
-        Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
-        Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+        Route::prefix('api/regie')->name('api.regie.')->group(function () {
+            Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
+            Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
+            Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
+            Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
 
-        // IPF: attempts declared, loaded, judged and corrected.
-        Route::prefix('ipf')->name('ipf.')->group(function () {
-            Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
-            Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
-            Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
-            Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
-            Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+            // IPF: attempts declared, loaded, judged and corrected.
+            Route::prefix('ipf')->name('ipf.')->group(function () {
+                Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
+                Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
+                Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
+                Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
+                Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+            });
         });
     });
 });

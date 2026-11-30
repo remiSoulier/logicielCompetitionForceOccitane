@@ -381,9 +381,17 @@ réelle.
 
 ## Comptes et rôles
 
+Chaque compétition appartient à l'admin qui l'a créée : un admin ne voit et
+ne modifie que ses compétitions (les données de démonstration, sans
+propriétaire, restent ouvertes à tous). Après la connexion, l'admin arrive
+sur **Mes compétitions** ; la flèche **→** fait entrer dans une compétition
+(le menu Préparation / Jour J / Écrans travaille alors sur elle), **← Sortir**
+ramène à la liste. Démarrer, clôturer, régler ou supprimer se fait depuis le
+tableau de bord de la compétition.
+
 | Rôle | Accès |
 |---|---|
-| `admin` | Tout : préparation, pesée, régie, écrans |
+| `admin` | Ses compétitions : préparation, pesée, régie, écrans |
 | `regie` | Régie (avec la pause) et écrans ; toute page `/admin` renvoie vers la régie |
 
 Créer un compte, ou changer le rôle ou le mot de passe d'un compte :

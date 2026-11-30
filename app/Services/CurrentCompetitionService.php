@@ -11,11 +11,14 @@ class CurrentCompetitionService
     private const SESSION_KEY = 'current_competition_id';
 
     /**
-     * Resolve the competition that admin/régie/live/classement screens should
-     * operate on: the one named by a public screen address (/c/{code}/…),
-     * else the one explicitly selected in session if it still exists,
-     * otherwise the competition currently "en_cours", otherwise the most
-     * recently created one.
+     * Resolve the competition a page works on:
+     *
+     * - a public screen address (/c/{code}/…) names it;
+     * - an admin works in the competition they opened (« → » on the list),
+     *   and only if they manage it: none otherwise;
+     * - others (régie accounts, former screen addresses, background
+     *   commands): the one in session, else the competition in progress,
+     *   else the most recently created one.
      */
     public function get(): ?Competition
     {
@@ -23,6 +26,10 @@ class CurrentCompetitionService
         $public = request()?->route('competitionPublique');
         if ($public instanceof Competition) {
             return $public;
+        }
+
+        if (auth()->user()?->isAdmin()) {
+            return $this->opened();
         }
 
         $id = Session::get(self::SESSION_KEY);
@@ -35,12 +42,23 @@ class CurrentCompetitionService
             ?? Competition::latest('id')->first();
     }
 
+    /** The competition the logged-in admin opened, if they still manage it. */
+    public function opened(): ?Competition
+    {
+        $id = Session::get(self::SESSION_KEY);
+        $competition = $id ? Competition::find($id) : null;
+
+        return $competition?->isManagedBy(auth()->user()) ? $competition : null;
+    }
+
     public function getOrFail(): Competition
     {
         $competition = $this->get();
 
         if (! $competition) {
-            throw new DomainActionException('Aucune compétition n\'a encore été créée.');
+            throw new DomainActionException(auth()->user()?->isAdmin()
+                ? 'Ouvrez d\'abord une compétition dans la liste des compétitions.'
+                : 'Aucune compétition n\'a encore été créée.');
         }
 
         return $competition;
@@ -49,5 +67,11 @@ class CurrentCompetitionService
     public function set(Competition $competition): void
     {
         Session::put(self::SESSION_KEY, $competition->id);
+    }
+
+    /** « ← Sortir » : back to the list of competitions. */
+    public function leave(): void
+    {
+        Session::forget(self::SESSION_KEY);
     }
 }

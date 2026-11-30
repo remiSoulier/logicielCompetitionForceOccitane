@@ -17,6 +17,7 @@ class Competition extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'nom',
         'date',
         'lieu',
@@ -223,6 +224,27 @@ class Competition extends Model
     public function enPlaceLabel(): string
     {
         return ($this->mouvement ?? 'bench') === 'bench' ? 'Sur le banc' : 'Sur le plateau';
+    }
+
+    /** The admin who created the competition and manages it. */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * An admin manages their own competitions. A competition without an owner
+     * (demo or test data) can be opened by any admin.
+     */
+    public function isManagedBy(?User $user): bool
+    {
+        return $user !== null && $user->isAdmin() && ($this->user_id === null || $this->user_id === $user->id);
+    }
+
+    /** Competitions an admin can see in their list. */
+    public function scopeManagedBy(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->where('user_id', $user->id)->orWhereNull('user_id'));
     }
 
     public function weightCategories(): HasMany

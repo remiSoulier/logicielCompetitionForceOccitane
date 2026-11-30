@@ -17,7 +17,7 @@ class AppareilsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Competition::factory()->create();
+        session(['current_competition_id' => Competition::factory()->create()->id]);
         config(['services.reseau_local.adresse' => null, 'services.classement_en_ligne.url' => null]);
     }
 
