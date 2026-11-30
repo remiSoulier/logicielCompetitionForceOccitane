@@ -136,7 +136,8 @@ class OrdrePassageController extends Controller
         $request->validate([
             'assignments' => ['required', 'array'],
             'assignments.*.passage_group_id' => ['nullable', 'integer', $exists('passage_groups')],
-            'assignments.*.bar_id' => ['required', 'integer', $exists('bars')],
+            // No bar in IPF: weight × age categories.
+            'assignments.*.bar_id' => [$competition->usesBars() ? 'required' : 'nullable', 'integer', $exists('bars')],
             'assignments.*.weight_category_id' => ['required', 'integer', $exists('weight_categories')],
             'assignments.*.age_category_id' => ['required', 'integer', $exists('age_categories')],
         ]);
@@ -304,11 +305,11 @@ class OrdrePassageController extends Controller
                     'bar' => $first->bar,
                     'weight_category' => $first->weightCategory,
                     'age_category' => $first->ageCategory,
-                    'sexe' => $first->bar->sexe,
-                    'label' => "{$first->categoryLabel()} · {$first->bar->chargeFormatted()} kg",
+                    'sexe' => $first->weightCategory->sexe,
+                    'label' => $first->bar ? "{$first->categoryLabel()} · {$first->bar->chargeFormatted()} kg" : $first->categoryLabel(),
                     'count' => $athletes->count(),
                     // Default order: sex, bar, weight, age.
-                    'sort' => [$first->bar->sexe === 'F' ? 0 : 1, (float) $first->bar->charge, ...$first->weightCategory->sortKey(), $first->ageCategory->ordre],
+                    'sort' => [$first->weightCategory->sexe === 'F' ? 0 : 1, (float) ($first->bar?->charge ?? 0), ...$first->weightCategory->sortKey(), $first->ageCategory->ordre],
                 ];
             })
             ->pipe(function (Collection $categories) use ($sort, $direction) {
@@ -317,7 +318,7 @@ class OrdrePassageController extends Controller
                     'sexe' => fn (array $c) => $c['sexe'] === 'F' ? 0 : 1,
                     'poids' => fn (array $c) => $c['weight_category']->sortKey(),
                     'athletes' => fn (array $c) => $c['count'],
-                    default => fn (array $c) => [$c['sexe'] === 'F' ? 0 : 1, (float) $c['bar']->charge],
+                    default => fn (array $c) => [$c['sexe'] === 'F' ? 0 : 1, (float) ($c['bar']?->charge ?? 0)],
                 };
                 $sign = $direction === 'desc' ? -1 : 1;
 

@@ -21,6 +21,8 @@ class Attempt extends Model
         'charge',
         'changements',
         'statut',
+        'decide_le',
+        'corrige',
     ];
 
     protected function casts(): array
@@ -29,6 +31,8 @@ class Attempt extends Model
             'numero' => 'integer',
             'charge' => 'decimal:2',
             'changements' => 'integer',
+            'decide_le' => 'datetime',
+            'corrige' => 'boolean',
         ];
     }
 
