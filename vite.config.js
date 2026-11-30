@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/js/regie-ipf.js',
                 'resources/js/arbitre.js',
                 'resources/js/ecrans-ipf.js',
+                'resources/js/classement-ipf.js',
                 'resources/js/live.js',
                 'resources/js/classement.js',
                 'resources/js/chargeurs.js',

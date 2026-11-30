@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\CurrentCompetitionService;
 use App\Services\GeneralRankingService;
+use App\Services\IpfRankingService;
 use App\Services\IpfStateService;
 use App\Services\LiveStateService;
 use App\Services\RankingService;
@@ -19,6 +20,7 @@ class CompetitionStateController extends Controller
         private RankingService $rankingService,
         private GeneralRankingService $generalRankingService,
         private IpfStateService $ipfStateService,
+        private IpfRankingService $ipfRankingService,
     ) {}
 
     /**
@@ -76,6 +78,11 @@ class CompetitionStateController extends Controller
 
         if (! $competition) {
             return response()->json(['groups' => [], 'general' => []]);
+        }
+
+        // IPF: by weight × age category on the total, and best lifter (GL points).
+        if ($competition->isIpf()) {
+            return response()->json(['groups' => [], 'general' => [], 'ipf' => $this->ipfRankingService->serialize($competition)]);
         }
 
         $groups = $this->rankingService->rankingForCompetition($competition, $request->only([
