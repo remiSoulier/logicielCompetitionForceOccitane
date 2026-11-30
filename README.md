@@ -196,7 +196,11 @@ règlement technique IPF / FFForce en vigueur.
 | Écrans | **Connecter un appareil** (`/appareils`) : QR code de chaque adresse (régie, écrans, classement, administration, page publique), à scanner ou à imprimer |
 | Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier ; en IPF : n° de tirage, premières barres, racks squat et bench) · **Régie** (max reps : démarrer / compter / terminer ; IPF : barre chargée et chrono, décision de secours, ordre du tour, feuille de vague et annonces, correction jury ; + bloc **pause**) |
 
-**Écrans** (publics, sans connexion) :
+**Écrans** (publics, sans connexion). Chaque compétition a ses propres
+adresses, avec son code public de 6 caractères : `/c/{code}/live`,
+`/c/{code}/chargeurs`… Les adresses courtes ci-dessous (`/live`…) mènent à la
+compétition en cours ; la page **Connecter un appareil** donne les adresses
+exactes et leurs QR codes.
 
 | Écran | Adresse | Contenu |
 |---|---|---|
@@ -534,6 +538,7 @@ calculs) vit dans `app/Services`.
 |---|---|
 | [docs/jour-j.md](docs/jour-j.md) | Check-list de la veille à la clôture (avec la partie IPF) |
 | [docs/plan-formats-competition.md](docs/plan-formats-competition.md) | Plan et choix des formats max reps et IPF |
+| [docs/plan-espace-competitions.md](docs/plan-espace-competitions.md) | Plan : compétitions par admin, codes d'accès, adresses par compétition |
 | [docs/docker.md](docs/docker.md) | Installation et déploiement sous Docker (Mac, Windows), données, réseau |
 | [docs/classement-en-ligne.md](docs/classement-en-ligne.md) | Mise en place du classement public sur Vercel |
 | [docs/couverture.md](docs/couverture.md) | Mesure de la couverture de code |

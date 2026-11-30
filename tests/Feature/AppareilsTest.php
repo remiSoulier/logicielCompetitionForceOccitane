@@ -33,7 +33,7 @@ class AppareilsTest extends TestCase
             ->get('http://192.168.1.32:8000/appareils')
             ->assertOk()
             ->assertSee('http://192.168.1.32:8000/regie')
-            ->assertSee('http://192.168.1.32:8000/ecran/passage')
+            ->assertSee('http://192.168.1.32:8000/c/'.Competition::first()->code_public.'/ecran/passage')
             ->assertSee('QR code de Régie');
     }
 
@@ -43,7 +43,7 @@ class AppareilsTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->get('http://localhost:8000/appareils')
-            ->assertSee('http://10.0.0.5:8000/live');
+            ->assertSee('http://10.0.0.5:8000/c/'.Competition::first()->code_public.'/live');
     }
 
     public function test_without_any_network_address_it_explains_what_to_do(): void

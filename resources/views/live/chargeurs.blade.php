@@ -23,7 +23,7 @@
 {{-- Écran des chargeurs-pareurs : lisible de loin, uniquement ce qu'il faut pour charger et régler le banc. --}}
 <div id="chargeurs-root"
      data-competition-id="{{ $competition?->id }}"
-     data-live-url="{{ route('api.competition.live') }}"
+     data-live-url="{{ $competition ? $competition->publicRoute('api.live') : route('api.competition.live') }}"
      class="h-screen flex flex-col">
 
     <header class="flex items-center justify-between gap-[3vw] px-[4vw] pt-[2.5vh]">

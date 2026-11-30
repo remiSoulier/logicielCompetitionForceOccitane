@@ -24,7 +24,7 @@
      « ?n=15 » dans l'adresse change le nombre d'athlètes affichés (12 par défaut). --}}
 <div id="chauffe-root"
      data-competition-id="{{ $competition?->id }}"
-     data-chauffe-url="{{ route('api.competition.chauffe', ['n' => min(max((int) request('n', 12), 1), 40)]) }}"
+     data-chauffe-url="{{ $competition ? $competition->publicRoute('api.chauffe', ['n' => min(max((int) request('n', 12), 1), 40)]) : route('api.competition.chauffe') }}"
      class="min-h-screen md:h-screen flex flex-col">
 
     <header class="flex items-center justify-between gap-3 md:gap-[3vw] px-4 md:px-[4vw] pt-3 md:pt-[2.5vh]">

@@ -148,7 +148,7 @@ class IpfRankingTest extends TestCase
             ->assertJsonPath('ipf.categories.0.athletes.0.essais.squat.0', ['charge' => 260, 'statut' => 'valide'])
             ->assertJsonPath('ipf.meilleurs_athletes.M.0.nom', 'Fort');
 
-        $this->get('/classement')->assertOk()->assertSee('classement-ipf-root');
+        $this->followingRedirects()->get('/classement')->assertOk()->assertSee('classement-ipf-root');
 
         $payload = app(OnlineRankingPublisher::class)->payload($this->competition);
         $this->assertSame([], $payload['groups']);

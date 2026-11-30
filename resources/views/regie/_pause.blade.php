@@ -4,7 +4,7 @@
          aria-labelledby="pause-title">
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
         <h2 id="pause-title" class="font-display text-2xl">Pause entre deux groupes</h2>
-        <a href="{{ route('ecran', 'pause') }}" target="_blank" rel="noopener" class="fo-kicker hover:text-force-red">Écran pause ↗</a>
+        <a href="{{ $competition->publicRoute('ecran', ['mode' => 'pause']) }}" target="_blank" rel="noopener" class="fo-kicker hover:text-force-red">Écran pause ↗</a>
     </div>
 
     <div id="pause-gestion"

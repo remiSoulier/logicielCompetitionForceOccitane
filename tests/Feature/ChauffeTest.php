@@ -39,7 +39,7 @@ class ChauffeTest extends TestCase
 
     public function test_the_warm_up_screen_is_public(): void
     {
-        $this->get('/chauffe')->assertOk()->assertSee('Salle de chauffe');
+        $this->followingRedirects()->get('/chauffe')->assertOk()->assertSee('Salle de chauffe');
     }
 
     public function test_it_lists_the_waiting_athletes_in_passage_order_with_their_rank(): void

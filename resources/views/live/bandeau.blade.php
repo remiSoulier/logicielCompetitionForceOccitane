@@ -20,7 +20,7 @@
 <body class="bg-white overflow-hidden">
 <div id="bandeau-root"
      data-competition-id="{{ $competition?->id }}"
-     data-live-url="{{ route('api.competition.live') }}"
+     data-live-url="{{ $competition ? $competition->publicRoute('api.live') : route('api.competition.live') }}"
      data-mode="passage"
      class="h-screen w-screen flex flex-col">
 

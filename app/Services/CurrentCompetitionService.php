@@ -12,12 +12,19 @@ class CurrentCompetitionService
 
     /**
      * Resolve the competition that admin/régie/live/classement screens should
-     * operate on: the one explicitly selected in session if it still exists,
+     * operate on: the one named by a public screen address (/c/{code}/…),
+     * else the one explicitly selected in session if it still exists,
      * otherwise the competition currently "en_cours", otherwise the most
      * recently created one.
      */
     public function get(): ?Competition
     {
+        // A competition's own screen address (/c/{code}/…) names it.
+        $public = request()?->route('competitionPublique');
+        if ($public instanceof Competition) {
+            return $public;
+        }
+
         $id = Session::get(self::SESSION_KEY);
 
         if ($id && $competition = Competition::find($id)) {

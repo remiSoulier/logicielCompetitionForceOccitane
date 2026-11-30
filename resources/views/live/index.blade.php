@@ -10,7 +10,7 @@
 <body class="fo-paper overflow-hidden">
 <div id="live-root"
      data-competition-id="{{ $competition?->id }}"
-     data-live-url="{{ route('api.competition.live') }}"
+     data-live-url="{{ $competition ? $competition->publicRoute('api.live') : route('api.competition.live') }}"
      data-mode="{{ $mode }}"
      class="h-screen flex flex-col">
 
@@ -43,7 +43,7 @@
             <div class="font-display" style="font-size: 11vh">Compétition</div>
             <div class="font-display text-force-red fo-skew" style="font-size: 16vh">Terminée</div>
             <div class="fo-kicker mt-6" style="font-size: 2vh">Merci à tous les participants</div>
-            <a href="{{ route('classement') }}" class="fo-band mt-8" style="font-size: 2.6vh">
+            <a href="{{ $competition ? $competition->publicRoute('classement') : route('classement') }}" class="fo-band mt-8" style="font-size: 2.6vh">
                 <span class="font-bold uppercase tracking-[.2em]">Voir le classement</span>
             </a>
         </div>

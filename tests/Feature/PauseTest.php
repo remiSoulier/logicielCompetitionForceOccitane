@@ -56,7 +56,7 @@ class PauseTest extends TestCase
     public function test_the_screens_are_public_one_per_scene(): void
     {
         foreach (['/live' => 'salle', '/ecran/preparation' => 'preparation', '/ecran/passage' => 'passage', '/ecran/pause' => 'pause'] as $url => $mode) {
-            $this->get($url)->assertOk()->assertSee("data-mode=\"{$mode}\"", false);
+            $this->followingRedirects()->get($url)->assertOk()->assertSee("data-mode=\"{$mode}\"", false);
         }
 
         $this->get('/ecran/autre')->assertNotFound();

@@ -8,7 +8,7 @@
 {{-- Salle de chauffe IPF : l'essai sur le plateau, puis l'ordre du tour avec les charges annoncées. --}}
 <div id="ipf-chauffe-root"
      data-competition-id="{{ $competition?->id }}"
-     data-state-url="{{ route('api.competition.ipf') }}"
+     data-state-url="{{ $competition->publicRoute('api.ipf') }}"
      class="min-h-screen md:h-screen flex flex-col">
 
     <header class="flex items-center justify-between gap-3 md:gap-[3vw] px-4 md:px-[4vw] pt-3 md:pt-[2.5vh]">

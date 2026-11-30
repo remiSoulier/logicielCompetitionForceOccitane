@@ -11,7 +11,7 @@
 {{-- Classement IPF : par catégorie (poids × âge) sur le total, et meilleur athlète en points IPF GL. --}}
 <div id="classement-ipf-root"
      data-competition-id="{{ $competition->id }}"
-     data-ranking-url="{{ route('api.competition.ranking') }}"
+     data-ranking-url="{{ $competition->publicRoute('api.ranking') }}"
      class="min-h-screen">
 
     <header class="bg-white border-b-[3px] border-force-red">

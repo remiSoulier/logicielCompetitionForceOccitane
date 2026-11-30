@@ -28,9 +28,9 @@
         ['label' => 'Écrans', 'items' => [
             ['route' => 'appareils', 'routes' => ['appareils'], 'label' => 'Connecter un appareil', 'hint' => 'QR codes de toutes les adresses, à imprimer'],
             ['route' => 'live', 'routes' => ['live'], 'label' => 'Écran salle', 'hint' => 'Automatique : préparation, passage ou pause', 'ecran' => true],
-            ['route' => 'ecran', 'params' => ['preparation'], 'routes' => [], 'label' => 'Préparation', 'hint' => 'Scène OBS : prochain athlète', 'ecran' => true],
-            ['route' => 'ecran', 'params' => ['passage'], 'routes' => [], 'label' => 'Passage', 'hint' => 'Scène OBS : passage en cours, dernier résultat', 'ecran' => true],
-            ['route' => 'ecran', 'params' => ['pause'], 'routes' => [], 'label' => 'Pause', 'hint' => 'Scène OBS : « Retour dans … »', 'ecran' => true],
+            ['route' => 'ecran', 'params' => ['mode' => 'preparation'], 'routes' => [], 'label' => 'Préparation', 'hint' => 'Scène OBS : prochain athlète', 'ecran' => true],
+            ['route' => 'ecran', 'params' => ['mode' => 'passage'], 'routes' => [], 'label' => 'Passage', 'hint' => 'Scène OBS : passage en cours, dernier résultat', 'ecran' => true],
+            ['route' => 'ecran', 'params' => ['mode' => 'pause'], 'routes' => [], 'label' => 'Pause', 'hint' => 'Scène OBS : « Retour dans … »', 'ecran' => true],
             ['route' => 'chargeurs', 'routes' => ['chargeurs'], 'label' => 'Chargeurs', 'hint' => 'Charge, disques, rack, sécurités', 'ecran' => true],
             ['route' => 'chauffe', 'routes' => ['chauffe'], 'label' => 'Salle de chauffe', 'hint' => 'Ordre de passage : les prochains athlètes', 'ecran' => true],
             ['route' => 'classement', 'routes' => ['classement'], 'label' => 'Classement', 'hint' => 'Résultats par catégorie', 'ecran' => true],
@@ -47,6 +47,12 @@
             ->filter(fn ($group) => $group && (! isset($group['items']) || $group['items']))
             ->values()->all();
     }
+
+    // Écrans : l'adresse propre à la compétition ouverte (/c/{code}/live…).
+    $menuCompetition = app(\App\Services\CurrentCompetitionService::class)->get();
+    $itemUrl = fn (array $item) => ($item['ecran'] ?? false) && $menuCompetition
+        ? $menuCompetition->publicRoute($item['route'], $item['params'] ?? [])
+        : route($item['route'], $item['params'] ?? []);
 
     $isActive = fn (array $entry) => ($routes = $entry['routes'] ?? collect($entry['items'] ?? [])->flatMap(fn ($item) => $item['routes'])->all())
         && request()->routeIs(...$routes);
@@ -82,7 +88,7 @@
                                 <div x-show="open" x-cloak x-transition.opacity.duration.100ms
                                      class="absolute left-0 top-full mt-2 w-72 bg-white shadow-lg border-t-[3px] border-force-red py-2 normal-case tracking-normal whitespace-normal">
                                     @foreach ($group['items'] as $item)
-                                        <a href="{{ route($item['route'], $item['params'] ?? []) }}" @if ($item['ecran'] ?? false) target="_blank" rel="noopener" @endif
+                                        <a href="{{ $itemUrl($item) }}" @if ($item['ecran'] ?? false) target="_blank" rel="noopener" @endif
                                            class="block px-4 py-2.5 border-l-4 {{ $isActive($item) ? 'border-force-red bg-force-gray/50' : 'border-transparent hover:bg-force-gray/50 hover:border-force-black' }}">
                                             <span class="block text-xs font-bold uppercase tracking-[.1em] {{ $isActive($item) ? 'text-force-red' : 'text-force-black' }}">
                                                 {{ $item['label'] }}@if ($item['ecran'] ?? false) <span aria-hidden="true" class="text-gray-400">↗</span>@endif
@@ -126,7 +132,7 @@
                         @else
                             <div class="fo-kicker mb-1">{{ $group['label'] }}</div>
                             @foreach ($group['items'] as $item)
-                                <a href="{{ route($item['route'], $item['params'] ?? []) }}" @if ($item['ecran'] ?? false) target="_blank" rel="noopener" @endif
+                                <a href="{{ $itemUrl($item) }}" @if ($item['ecran'] ?? false) target="_blank" rel="noopener" @endif
                                    class="block py-2 pl-3 border-l-4 text-sm font-semibold {{ $isActive($item) ? 'border-force-red text-force-red' : 'border-transparent text-force-black hover:border-force-black' }}">
                                     {{ $item['label'] }}@if ($item['ecran'] ?? false) <span aria-hidden="true" class="text-gray-400">↗</span>@endif
                                 </a>

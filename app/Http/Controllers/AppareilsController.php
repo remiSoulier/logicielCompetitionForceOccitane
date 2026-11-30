@@ -24,23 +24,28 @@ class AppareilsController extends Controller
     {
         $base = $this->networkBase($request);
 
+        // The screens of the competition, at its own addresses (/c/{code}/…).
+        $competition = $this->currentCompetitionService->get();
+        $screen = fn (string $name, array $parameters = []) => $competition
+            ? parse_url($competition->publicRoute($name, $parameters), PHP_URL_PATH)
+            : '/'.$name;
+
         $pages = [
             ['titre' => 'Régie', 'pour' => 'Tablettes de comptage (connexion requise)', 'chemin' => '/regie'],
-            ['titre' => 'Écran salle', 'pour' => 'TV face au public', 'chemin' => '/live'],
-            ['titre' => 'Chargeurs', 'pour' => 'Écran près du banc', 'chemin' => '/chargeurs'],
-            ['titre' => 'Salle de chauffe', 'pour' => 'Ordre de passage des prochains athlètes', 'chemin' => '/chauffe'],
-            ['titre' => 'Classement', 'pour' => 'Écran classement, zone d\'échauffement', 'chemin' => '/classement'],
+            ['titre' => 'Écran salle', 'pour' => 'TV face au public', 'chemin' => $screen('live')],
+            ['titre' => 'Chargeurs', 'pour' => 'Écran près du banc', 'chemin' => $screen('chargeurs')],
+            ['titre' => 'Salle de chauffe', 'pour' => 'Ordre de passage des prochains athlètes', 'chemin' => $screen('chauffe')],
+            ['titre' => 'Classement', 'pour' => 'Écran classement, zone d\'échauffement', 'chemin' => $screen('classement')],
             ['titre' => 'Administration', 'pour' => 'Pesée, table de marque (connexion requise)', 'chemin' => '/admin'],
         ];
         $obs = [
-            ['titre' => 'Préparation', 'chemin' => '/ecran/preparation'],
-            ['titre' => 'Passage (bandeau)', 'chemin' => '/ecran/passage'],
-            ['titre' => 'Pause', 'chemin' => '/ecran/pause'],
+            ['titre' => 'Préparation', 'chemin' => $screen('ecran', ['mode' => 'preparation'])],
+            ['titre' => 'Passage (bandeau)', 'chemin' => $screen('ecran', ['mode' => 'passage'])],
+            ['titre' => 'Pause', 'chemin' => $screen('ecran', ['mode' => 'pause'])],
         ];
 
         // IPF: the referees' page, opened without an account through a
         // secret link (keep this QR code for the referees only).
-        $competition = $this->currentCompetitionService->get();
         if ($competition?->isIpf()) {
             $pages[] = [
                 'titre' => 'Arbitres',

@@ -37,6 +37,9 @@ connectent par le réseau local, avec l'IP fixe du serveur.
 - [ ] **Appareils** : menu Écrans → « Connecter un appareil » (ou l'adresse
       « QR codes » du lanceur) ; scanner les QR codes avec les tablettes et les
       téléphones, ou imprimer la page pour la table de marque.
+      Les écrans de chaque compétition ont leur adresse propre
+      (`…/c/{code}/live`) : régler OBS et les écrans avec ces adresses-là. Les
+      adresses courtes du lanceur (`/live`…) mènent à la compétition en cours.
 - [ ] **Pesée** : dans l'administration, page « Pesée » : poids de corps,
       hauteur du rack et des sécurités de chaque athlète (Entrée passe à la case
       suivante, chaque ligne s'enregistre seule). Le compteur en haut indique

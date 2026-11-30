@@ -9,7 +9,7 @@
      Pages fixes pour OBS : « preparation » (prochain essai) et « pause ». --}}
 <div id="ipf-salle-root"
      data-competition-id="{{ $competition?->id }}"
-     data-state-url="{{ route('api.competition.ipf') }}"
+     data-state-url="{{ $competition->publicRoute('api.ipf') }}"
      data-mode="{{ $mode }}"
      class="h-screen flex flex-col">
 

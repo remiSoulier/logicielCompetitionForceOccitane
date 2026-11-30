@@ -10,7 +10,7 @@
 <body class="fo-paper">
 <div id="classement-root"
      data-competition-id="{{ $competition?->id }}"
-     data-ranking-url="{{ route('api.competition.ranking') }}"
+     data-ranking-url="{{ $competition ? $competition->publicRoute('api.ranking') : route('api.competition.ranking') }}"
      class="min-h-screen">
 
     <header class="bg-white border-b-[3px] border-force-red">

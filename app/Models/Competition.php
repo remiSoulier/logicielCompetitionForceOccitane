@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\CompetitionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Competition extends Model
@@ -45,6 +47,42 @@ class Competition extends Model
             'poids_barre' => 'decimal:2',
             'poids_collier' => 'decimal:2',
         ];
+    }
+
+    /** Letters and digits of a public code, without the ones easy to mix up (0/o, 1/l/i). */
+    private const PUBLIC_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    /**
+     * Every new competition gets its public code. Done at insertion rather
+     * than in a « creating » listener, which faked events would skip.
+     */
+    protected function performInsert(Builder $query)
+    {
+        $this->code_public ??= self::newPublicCode();
+
+        return parent::performInsert($query);
+    }
+
+    /** A free public code: 6 characters, not guessable. */
+    public static function newPublicCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < 6; $i++) {
+                $code .= self::PUBLIC_CODE_ALPHABET[random_int(0, strlen(self::PUBLIC_CODE_ALPHABET) - 1)];
+            }
+        } while (DB::table('competitions')->where('code_public', $code)->exists());
+
+        return $code;
+    }
+
+    /**
+     * Address of one of the competition's public screens or APIs (routes
+     * « c.* »): /c/{code}/live, /c/{code}/api/ipf…
+     */
+    public function publicRoute(string $name, array $parameters = []): string
+    {
+        return route("c.{$name}", ['competitionPublique' => $this->code_public] + $parameters);
     }
 
     /** Formats: key => label. */

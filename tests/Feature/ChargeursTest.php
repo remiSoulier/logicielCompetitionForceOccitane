@@ -42,7 +42,7 @@ class ChargeursTest extends TestCase
 
     public function test_the_loaders_screen_is_public(): void
     {
-        $this->get('/chargeurs')->assertOk()->assertSee('Chargeurs');
+        $this->followingRedirects()->get('/chargeurs')->assertOk()->assertSee('Chargeurs');
     }
 
     public function test_the_live_state_gives_the_bench_settings_of_the_next_two_athletes(): void

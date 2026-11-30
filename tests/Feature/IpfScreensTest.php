@@ -45,14 +45,14 @@ class IpfScreensTest extends TestCase
 
     public function test_the_screens_switch_to_their_ipf_version(): void
     {
-        $this->get('/live')->assertOk()->assertSee('ipf-salle-root');
-        $this->get('/ecran/preparation')->assertOk()->assertSee('ipf-salle-root');
-        $this->get('/ecran/passage')->assertOk()->assertSee('ipf-bandeau-root');
-        $this->get('/chargeurs')->assertOk()->assertSee('ipf-chargeurs-root');
-        $this->get('/chauffe')->assertOk()->assertSee('ipf-chauffe-root');
+        $this->followingRedirects()->get('/live')->assertOk()->assertSee('ipf-salle-root');
+        $this->followingRedirects()->get('/ecran/preparation')->assertOk()->assertSee('ipf-salle-root');
+        $this->followingRedirects()->get('/ecran/passage')->assertOk()->assertSee('ipf-bandeau-root');
+        $this->followingRedirects()->get('/chargeurs')->assertOk()->assertSee('ipf-chargeurs-root');
+        $this->followingRedirects()->get('/chauffe')->assertOk()->assertSee('ipf-chauffe-root');
 
         $this->competition->update(['format' => 'max_reps']);
-        $this->get('/live')->assertOk()->assertDontSee('ipf-salle-root')->assertSee('live-root');
+        $this->followingRedirects()->get('/live')->assertOk()->assertDontSee('ipf-salle-root')->assertSee('live-root');
         $this->getJson('/api/competition/ipf')->assertOk()->assertJsonPath('ipf', false);
     }
 

@@ -21,11 +21,31 @@ use App\Http\Controllers\Regie\RegieActionController;
 use App\Http\Controllers\Regie\RegieController;
 use App\Http\Controllers\Regie\RegieIpfController;
 use App\Http\Middleware\BroadcastOrderChange;
+use App\Models\Competition;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('live'));
 
-// Public screens: no auth, safe to leave open on a TV / projector.
+// Public screens of one competition, by its public code (/c/x8k2m/live):
+// no auth, safe to leave open on a TV / projector.
+Route::bind('competitionPublique', fn (string $code) => Competition::where('code_public', $code)->firstOrFail());
+Route::prefix('c/{competitionPublique}')->name('c.')->group(function () {
+    Route::get('live', [LiveController::class, 'show'])->name('live');
+    Route::get('chargeurs', [LiveController::class, 'chargeurs'])->name('chargeurs');
+    Route::get('chauffe', [LiveController::class, 'chauffe'])->name('chauffe');
+    Route::get('ecran/{mode}', [LiveController::class, 'ecran'])->whereIn('mode', ['preparation', 'passage', 'pause'])->name('ecran');
+    Route::get('classement', [ClassementController::class, 'show'])->name('classement');
+
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('live', [CompetitionStateController::class, 'live'])->name('live');
+        Route::get('chauffe', [CompetitionStateController::class, 'warmUp'])->name('chauffe');
+        Route::get('ranking', [CompetitionStateController::class, 'ranking'])->name('ranking');
+        Route::get('ipf', [CompetitionStateController::class, 'ipf'])->name('ipf');
+    });
+});
+
+// Former screen addresses: they redirect to the competition in progress
+// (or the last one), so screens already set up keep working.
 Route::get('/live', [LiveController::class, 'show'])->name('live');
 Route::get('/chargeurs', [LiveController::class, 'chargeurs'])->name('chargeurs');
 Route::get('/chauffe', [LiveController::class, 'chauffe'])->name('chauffe');
