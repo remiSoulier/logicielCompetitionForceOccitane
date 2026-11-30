@@ -11,8 +11,8 @@
     <div class="max-w-md text-center">
         <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="h-20 w-auto mx-auto">
         <h1 class="font-display text-4xl mt-6">Accès arbitre</h1>
-        <p class="mt-4 text-gray-300">Scannez le QR code « Arbitres » de la page <strong>Connecter un appareil</strong> (table de marque), ou connectez-vous avec un compte du staff.</p>
-        <a href="{{ route('login') }}" class="inline-block mt-8 bg-force-red px-6 py-3 font-bold uppercase tracking-[.15em] text-sm">Se connecter</a>
+        <p class="mt-4 text-gray-300">Demandez votre <strong>code d'accès arbitre</strong> à la table de marque (ou scannez son QR code), puis saisissez-le.</p>
+        <a href="{{ route('acces') }}" class="inline-block mt-8 bg-force-red px-6 py-3 font-bold uppercase tracking-[.15em] text-sm">J'ai un code</a>
     </div>
 </body>
 </html>

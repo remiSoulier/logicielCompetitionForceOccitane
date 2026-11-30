@@ -6,6 +6,7 @@ use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
 use App\Models\User;
+use App\Services\AccessCodeService;
 use App\Services\CompetitionService;
 use Database\Seeders\IpfTestCompetitionSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -40,10 +41,10 @@ class DerouleIpfTest extends DuskTestCase
                 ->click('#ipf-start')
                 ->waitFor('#ipf-decision:not(.hidden)');
 
+            $code = app(AccessCodeService::class)->generate($competition, 'arbitre', 'centre', null);
             $arbitre->resize(390, 844)
-                ->visit('/arbitre/acces/'.$competition->refereeToken())
-                ->waitFor('#ab-posts button')
-                ->click('#ab-posts button')
+                ->visit('/acces/'.$code->code)
+                ->click('form button[type=submit]')
                 ->waitFor('#ab-white:not(.hidden)', 10)
                 ->click('#ab-white')
                 ->waitUntil('document.querySelector("#ab-result-text").textContent.includes("valide")', 10);

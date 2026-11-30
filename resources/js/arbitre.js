@@ -20,7 +20,10 @@ if (root) {
         device = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).slice(0, 64);
         storage.set('arbitre-appareil', device);
     }
-    let post = storage.get(`arbitre-poste-${competitionId}`);
+    // Connecté avec un code d'arbitre : le code fixe le poste.
+    const imposed = root.dataset.posteImpose || null;
+    let post = imposed ?? storage.get(`arbitre-poste-${competitionId}`);
+    let autoClaimed = false;
     let state = null;
     let busy = false;
     let editing = false; // choix des cartons ou modification du vote en cours
@@ -111,10 +114,17 @@ if (root) {
     }
 
     function render() {
+        // Poste imposé par le code et pas encore tenu : on le prend tout seul.
+        if (imposed && !state.poste_tenu && !busy && !autoClaimed) {
+            autoClaimed = true;
+            claim(imposed, true);
+            return;
+        }
+
         const choosing = !post || !state.poste_tenu;
         show('ab-choose', choosing);
         show('ab-main', !choosing);
-        show('ab-change-post', !choosing);
+        show('ab-change-post', !choosing && !imposed);
         $('ab-post').textContent = choosing ? state.competition.nom : postLabel(post);
 
         if (choosing) {

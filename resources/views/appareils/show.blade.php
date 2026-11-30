@@ -50,6 +50,13 @@
             @endif
         </div>
 
+        @if (auth()->user()?->isAdmin())
+            <p class="mt-6 bg-white shadow-sm p-4 text-sm print:hidden">
+                <strong>Tablettes de régie et téléphones des arbitres</strong> : ils se connectent avec un code à usage unique,
+                à créer sur la page <a href="{{ route('admin.acces.index') }}" class="underline hover:text-force-red">Accès régie et arbitres</a>.
+            </p>
+        @endif
+
         <section class="mt-6 bg-white shadow-sm p-4 break-inside-avoid">
             <h2 class="fo-kicker !text-force-black">Scènes OBS (sources « Navigateur »)</h2>
             <ul class="mt-2 text-sm space-y-1">

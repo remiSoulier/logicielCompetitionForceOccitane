@@ -6,9 +6,13 @@ connectent par le réseau local, avec l'IP fixe du serveur.
 
 ## La veille
 
-- [ ] **Comptes** : un compte `regie` par tablette, un compte `admin` pour la
-      table de marque (`docker compose exec app php artisan fo:compte`). Mot de passe de démo changé ou
-      compte démo supprimé.
+- [ ] **Comptes** : un compte `admin` pour la table de marque
+      (`docker compose exec app php artisan fo:compte`). Mot de passe de démo
+      changé ou compte démo supprimé.
+- [ ] **Codes d'accès** : dans la compétition, Jour J → « Accès régie et
+      arbitres » : un code par tablette de régie et, en IPF, « Codes des
+      arbitres ». Imprimer la page ou la garder ouverte : chaque code (ou son
+      QR code) ne sert qu'une fois.
 - [ ] **Données** : compétition « en préparation », athlètes, barres, catégories
       et groupes de passage vérifiés dans l'administration.
 - [ ] **Chargement** : dans la fiche de la compétition, poids de la barre à vide
@@ -56,8 +60,9 @@ connectent par le réseau local, avec l'IP fixe du serveur.
 - [ ] **Salle de chauffe** : ouvrir l'adresse « Salle de chauffe » sur l'écran
       de la zone d'échauffement (ordre de passage des prochains athlètes).
 - [ ] **Classement** : ouvrir l'adresse « Classement » sur l'écran prévu.
-- [ ] **Tablettes** : ouvrir l'adresse « Régie » et se connecter avec un
-      compte `regie`.
+- [ ] **Tablettes** : scanner un code « Régie » (ou ouvrir `…/acces` et le
+      saisir), puis « Se connecter avec ce code » : la tablette arrive sur la
+      régie. En cas de panne : « Remplacer » sur la page Accès.
 - [ ] Dans l'administration, **entrer dans la compétition** (flèche → sur
       « Mes compétitions ») puis **la démarrer** depuis son tableau de bord.
 - [ ] **Test à blanc** sur le premier athlète : démarrer le passage, +1, −1 sur
@@ -109,8 +114,8 @@ du `.env`) devant la commande.
       (poids × âge, sans barre). Chaque vague fait ses 3 essais d'un mouvement
       avant la suivante, puis on passe au mouvement suivant.
 - [ ] **Arbitres** : prévoir une tablette ou un téléphone par arbitre. Pas de
-      compte : ils scannent le QR code **« Arbitres »** de la page Connecter un
-      appareil. Ne le donner qu'à eux (il ouvre le vote).
+      compte : chacun reçoit le **code de son poste** (page Accès régie et
+      arbitres, « Codes des arbitres »).
 
 **À la pesée** (page Pesée)
 
@@ -121,8 +126,9 @@ du `.env`) devant la commande.
 
 **Avant le début**
 
-- [ ] Chaque arbitre ouvre le QR code, choisit son poste (gauche, central,
-      droite). « Prendre quand même » si une tablette doit remplacer une autre.
+- [ ] Chaque arbitre scanne le QR code de son code et valide : il arrive
+      directement sur son poste. Tablette en panne : « Remplacer » sur la page
+      Accès, puis le nouveau code sur l'autre appareil.
 - [ ] La page **Régie** montre les postes connectés.
 
 **Pendant la compétition** (page Régie)

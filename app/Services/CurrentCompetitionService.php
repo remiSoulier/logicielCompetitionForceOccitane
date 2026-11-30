@@ -16,6 +16,7 @@ class CurrentCompetitionService
      * - a public screen address (/c/{code}/…) names it;
      * - an admin works in the competition they opened (« → » on the list),
      *   and only if they manage it: none otherwise;
+     * - a device connected with an access code: the code's competition;
      * - others (régie accounts, former screen addresses, background
      *   commands): the one in session, else the competition in progress,
      *   else the most recently created one.
@@ -30,6 +31,11 @@ class CurrentCompetitionService
 
         if (auth()->user()?->isAdmin()) {
             return $this->opened();
+        }
+
+        // A device connected with an access code (régie, referee): its competition.
+        if (! auth()->check() && $code = app(AccessCodeService::class)->current()) {
+            return $code->competition;
         }
 
         $id = Session::get(self::SESSION_KEY);

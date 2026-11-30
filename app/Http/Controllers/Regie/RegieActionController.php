@@ -25,6 +25,7 @@ class RegieActionController extends Controller
         $request->validate(['athlete_id' => ['required', 'integer', 'exists:athletes,id']]);
 
         $athlete = Athlete::findOrFail($request->input('athlete_id'));
+        $this->ensureCurrent($athlete->competition_id);
 
         try {
             $passage = $this->passageService->start($athlete);
@@ -40,6 +41,7 @@ class RegieActionController extends Controller
         $request->validate(['passage_id' => ['required', 'integer', 'exists:passages,id']]);
 
         $passage = Passage::findOrFail($request->input('passage_id'));
+        $this->ensureCurrent($passage->athlete->competition_id);
 
         try {
             $passage = $this->passageService->finish($passage);
@@ -65,6 +67,7 @@ class RegieActionController extends Controller
         $request->validate(['passage_id' => ['required', 'integer', 'exists:passages,id']]);
 
         $passage = Passage::findOrFail($request->input('passage_id'));
+        $this->ensureCurrent($passage->athlete->competition_id);
 
         try {
             $passage = $direction === 'increment'
@@ -75,5 +78,11 @@ class RegieActionController extends Controller
         }
 
         return response()->json(['repetitions' => $passage->repetitions]);
+    }
+
+    /** Only the competition of this régie (account or access code). */
+    private function ensureCurrent(int $competitionId): void
+    {
+        abort_unless($competitionId === $this->currentCompetitionService->get()?->id, 404);
     }
 }

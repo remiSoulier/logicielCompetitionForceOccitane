@@ -14,7 +14,7 @@ class RegieApiTest extends TestCase
 
     public function test_guests_cannot_reach_the_regie_screen(): void
     {
-        $this->get('/regie')->assertRedirect('/login');
+        $this->get('/regie')->assertRedirect('/acces');
     }
 
     public function test_guests_cannot_start_a_passage(): void

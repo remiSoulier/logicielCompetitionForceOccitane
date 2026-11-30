@@ -12,7 +12,9 @@
 @php
     // Compétition ouverte (« → » sur la liste) : le menu travaille sur elle.
     $menuCompetition = app(\App\Services\CurrentCompetitionService::class)->get();
-    $isAdmin = Auth::user()->isAdmin();
+    $isAdmin = Auth::user()?->isAdmin() ?? false;
+    // Tablette connectée avec un code d'accès (pas de compte).
+    $accessCode = Auth::check() ? null : app(\App\Services\AccessCodeService::class)->current();
 
     // Menu groupé par moment de la compétition. « routes » : pages qui
     // allument l'entrée ; « ecran » : écran public, ouvert dans un nouvel onglet.
@@ -28,6 +30,7 @@
         ['label' => 'Jour J', 'items' => [
             ['route' => 'admin.pesee.index', 'routes' => ['admin.pesee.*'], 'label' => 'Pesée', 'hint' => 'Poids, rack, sécurités'],
             ['route' => 'regie.index', 'routes' => ['regie.index'], 'label' => 'Régie', 'hint' => 'Passages, comptage, pause entre les groupes'],
+            ['route' => 'admin.acces.index', 'routes' => ['admin.acces.*'], 'label' => 'Accès régie et arbitres', 'hint' => 'Codes à usage unique, appareils connectés'],
         ]],
         ['label' => 'Écrans', 'items' => [
             ['route' => 'appareils', 'routes' => ['appareils'], 'label' => 'Connecter un appareil', 'hint' => 'QR codes de toutes les adresses, à imprimer'],
@@ -42,8 +45,10 @@
     ];
 
     // Un compte régie ne voit que ce qu'il peut utiliser : régie (avec la pause) et écrans.
-    if (! Auth::user()->isAdmin()) {
-        $allowed = ['regie.index', 'appareils', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
+    if (! $isAdmin) {
+        $allowed = $accessCode
+            ? ['regie.index', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement']
+            : ['regie.index', 'appareils', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
         $navGroups = collect($navGroups)
             ->map(fn ($group) => isset($group['items'])
                 ? ['items' => array_values(array_filter($group['items'], fn ($item) => in_array($item['route'], $allowed, true)))] + $group
@@ -70,11 +75,11 @@
     <header class="bg-white border-b-[3px] border-force-red relative z-40 print:hidden" x-data="{ mobile: false }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between gap-6 h-20">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 shrink-0">
+                <a href="{{ $accessCode ? route('regie.index') : route('dashboard') }}" class="flex items-center gap-3 shrink-0">
                     <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="h-14 w-auto">
                     <span class="hidden sm:block leading-tight">
                         <span class="block font-display text-xl">Force <span class="text-force-red">Occitane</span></span>
-                        <span class="block fo-kicker !text-[10px]">{{ Auth::user()->isAdmin() ? 'Administration' : 'Régie' }}</span>
+                        <span class="block fo-kicker !text-[10px]">{{ $isAdmin ? 'Administration' : 'Régie' }}</span>
                     </span>
                 </a>
 
@@ -111,6 +116,15 @@
                 </nav>
 
                 <div class="flex items-center gap-4 shrink-0">
+                    @if ($accessCode)
+                        <span class="hidden sm:inline text-xs text-gray-500">Code {{ $accessCode->formatted() }}</span>
+                        <form method="POST" action="{{ route('acces.leave') }}" class="hidden sm:block">
+                            @csrf
+                            <button type="submit" class="text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap text-gray-600 hover:text-force-red">
+                                Déconnecter l'appareil
+                            </button>
+                        </form>
+                    @else
                     <a href="{{ route('profile.edit') }}" title="Mon compte"
                        class="hidden sm:inline text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap {{ request()->routeIs('profile.*') ? 'text-force-red' : 'text-gray-600 hover:text-force-red' }}">
                         <span class="hidden xl:inline normal-case tracking-normal text-sm font-normal text-gray-500 mr-1">{{ Auth::user()->name }} ·</span>Mon compte
@@ -121,6 +135,7 @@
                             Déconnexion
                         </button>
                     </form>
+                    @endif
                     <button type="button" @click="mobile = ! mobile" :aria-expanded="mobile.toString()" aria-controls="menu-mobile"
                             class="lg:hidden inline-flex items-center gap-2 bg-force-black text-white text-[11px] font-bold uppercase tracking-[.1em] px-3 py-2">
                         <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
@@ -149,26 +164,36 @@
                     </div>
                 @endforeach
                 <div class="sm:hidden border-t border-gray-200 pt-4 flex items-center justify-between">
+                    @if ($accessCode)
+                    <span class="text-xs text-gray-500">Code {{ $accessCode->formatted() }}</span>
+                    <form method="POST" action="{{ route('acces.leave') }}">
+                        @csrf
+                        <button type="submit" class="text-xs font-bold uppercase tracking-[.1em] text-gray-600">Déconnecter l'appareil</button>
+                    </form>
+                    @else
                     <a href="{{ route('profile.edit') }}" class="text-xs font-bold uppercase tracking-[.1em]">Mon compte</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="text-xs font-bold uppercase tracking-[.1em] text-gray-600">Déconnexion</button>
                     </form>
+                    @endif
                 </div>
             </div>
         </nav>
     </header>
 
     {{-- Compétition ouverte : son nom, son statut, et la sortie vers la liste --}}
-    @if ($isAdmin && $menuCompetition)
+    @if (($isAdmin || $accessCode) && $menuCompetition)
         <div class="bg-force-charcoal text-white print:hidden">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                @if ($isAdmin)
                 <form method="POST" action="{{ route('admin.competitions.leave') }}">
                     @csrf
                     <button type="submit" class="inline-flex items-center gap-2 border border-gray-500 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.12em] hover:bg-white hover:text-force-black transition">
                         <span aria-hidden="true">←</span> Sortir
                     </button>
                 </form>
+                @endif
                 <div class="min-w-0">
                     <span class="font-display text-xl">{{ $menuCompetition->nom }}</span>
                     <span class="ml-2 text-xs text-gray-300">{{ $menuCompetition->formatLabel() }} — {{ $menuCompetition->mouvementLabel() }}</span>

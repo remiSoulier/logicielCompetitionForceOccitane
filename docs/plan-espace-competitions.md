@@ -16,7 +16,7 @@ ses propres adresses d'écrans.
    statut et **← Sortir** ; menu Préparation / Jour J / Écrans seulement à
    l'intérieur ; Démarrer, Clôturer, Modifier, Supprimer de l'intérieur.
    Plus de bouton « Activer ».
-3. **Codes à usage unique** : page « Accès » de la compétition ; codes courts
+3. **Codes à usage unique** — *fait* : page « Accès » de la compétition ; codes courts
    avec QR code, un rôle par code : Régie, Arbitre gauche, central ou droit
    (le code fixe le poste). Consommé à la première utilisation ; l'appareil
    reste connecté à cette compétition seulement, avec ce rôle seulement,

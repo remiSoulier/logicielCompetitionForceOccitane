@@ -389,10 +389,21 @@ sur **Mes compétitions** ; la flèche **→** fait entrer dans une compétition
 ramène à la liste. Démarrer, clôturer, régler ou supprimer se fait depuis le
 tableau de bord de la compétition.
 
+**Régie et arbitres : codes d'accès.** Dans une compétition, Jour J →
+**Accès régie et arbitres** crée des codes à usage unique (`K7Q-4MZ`, avec QR
+code) : « Tablettes de régie » ou un code par poste d'arbitre (IPF). La
+tablette ou le téléphone saisit le code sur `…/acces` (bouton « J'ai un code »
+de la page de connexion) ou scanne son QR code puis valide : il est connecté à
+cette compétition seulement, avec ce rôle (régie, ou page arbitre sur son
+poste), jusqu'à la clôture ou jusqu'à « Déconnecter ». Un code ne sert qu'une
+fois ; « Remplacer » en donne un nouveau (tablette en panne). Pas de compte à
+créer.
+
 | Rôle | Accès |
 |---|---|
 | `admin` | Ses compétitions : préparation, pesée, régie, écrans |
 | `regie` | Régie (avec la pause) et écrans ; toute page `/admin` renvoie vers la régie |
+| code d'accès | Régie (avec la pause) ou page arbitre de son poste, pour une seule compétition ; rien d'autre |
 
 Créer un compte, ou changer le rôle ou le mot de passe d'un compte :
 `php artisan fo:compte` (sous Docker : `docker compose exec app php artisan

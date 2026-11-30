@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AccesController;
+use App\Http\Controllers\Admin\AccesController as AdminAccesController;
 use App\Http\Controllers\Admin\AgeCategoryController;
 use App\Http\Controllers\Admin\AthleteController;
 use App\Http\Controllers\Admin\AthleteImportController;
@@ -55,9 +57,8 @@ Route::get('/ecran/{mode}', [LiveController::class, 'ecran'])->whereIn('mode', [
 Route::get('/pause', fn () => redirect()->route('ecran', 'pause'))->name('pause');
 Route::get('/classement', [ClassementController::class, 'show'])->name('classement');
 
-// Referees: opened with the referees' QR code (no account) or by logged-in staff.
+// Referees: a referee access code (no account) or a logged-in staff member.
 Route::get('/arbitre', [ArbitreController::class, 'show'])->name('arbitre');
-Route::get('/arbitre/acces/{token}', [ArbitreController::class, 'access'])->name('arbitre.access');
 Route::prefix('api/arbitre')->name('api.arbitre.')->group(function () {
     Route::get('etat', [ArbitreController::class, 'state'])->name('state');
     Route::post('poste', [ArbitreController::class, 'claim'])->name('claim');
@@ -122,6 +123,12 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
             Route::post('athletes/{athlete}/forfait', [AthleteController::class, 'forfait'])->middleware(BroadcastOrderChange::class)->name('athletes.forfait');
             Route::post('athletes/{athlete}/restore', [AthleteController::class, 'restore'])->middleware(BroadcastOrderChange::class)->name('athletes.restore');
 
+            // Access codes of the régie tablets and the referees.
+            Route::get('acces', [AdminAccesController::class, 'index'])->name('acces.index');
+            Route::post('acces', [AdminAccesController::class, 'store'])->name('acces.store');
+            Route::post('acces/{code}/desactiver', [AdminAccesController::class, 'revoke'])->name('acces.revoke');
+            Route::post('acces/{code}/remplacer', [AdminAccesController::class, 'replace'])->name('acces.replace');
+
             Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
             Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
             Route::post('pesee/tirage', [PeseeController::class, 'drawLots'])->name('pesee.lots');
@@ -148,32 +155,43 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
     // Jour J pages: in the competition the admin opened (the régie account
     // works on the competition in progress).
     Route::middleware('competition.ouverte')->group(function () {
-        Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
-
         // Addresses and QR codes of every screen, to connect tablets and TVs.
         Route::get('/appareils', [AppareilsController::class, 'show'])->name('appareils');
+    });
+});
 
-        // Break between groups: the table de marque (admin or régie) drives it.
-        // The break is driven from the régie page (former address kept).
-        Route::get('/pause/gestion', fn () => redirect(route('regie.index').'#pause'))->name('pause.gestion');
-        Route::post('/pause/gestion', [PauseController::class, 'update'])->name('pause.update');
+// Régie: a staff account, or a device connected with a régie access code
+// (then only the code's competition).
+Route::middleware(['acces.regie', 'competition.proprietaire', 'competition.ouverte'])->group(function () {
+    Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
 
-        Route::prefix('api/regie')->name('api.regie.')->group(function () {
-            Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
-            Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
-            Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
-            Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+    // Break between groups: the table de marque (admin or régie) drives it.
+    // The break is driven from the régie page (former address kept).
+    Route::get('/pause/gestion', fn () => redirect(route('regie.index').'#pause'))->name('pause.gestion');
+    Route::post('/pause/gestion', [PauseController::class, 'update'])->name('pause.update');
 
-            // IPF: attempts declared, loaded, judged and corrected.
-            Route::prefix('ipf')->name('ipf.')->group(function () {
-                Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
-                Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
-                Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
-                Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
-                Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
-            });
+    Route::prefix('api/regie')->name('api.regie.')->group(function () {
+        Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
+        Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
+        Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
+        Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+
+        // IPF: attempts declared, loaded, judged and corrected.
+        Route::prefix('ipf')->name('ipf.')->group(function () {
+            Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
+            Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
+            Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
+            Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
+            Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
         });
     });
 });
+
+// Access codes: a régie tablet or a referee's phone connects without an
+// account (typed code, or QR code then one tap).
+Route::get('/acces', [AccesController::class, 'show'])->name('acces');
+Route::get('/acces/{code}', [AccesController::class, 'show'])->where('code', '[A-Za-z0-9-]{4,20}')->name('acces.code');
+Route::post('/acces', [AccesController::class, 'redeem'])->middleware('throttle:10,1')->name('acces.redeem');
+Route::post('/acces/sortir', [AccesController::class, 'leave'])->name('acces.leave');
 
 require __DIR__.'/auth.php';

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureCompetitionOpened;
 use App\Http\Middleware\EnsureCompetitionOwnership;
+use App\Http\Middleware\EnsureRegieAccess;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'competition.ouverte' => EnsureCompetitionOpened::class,
             'competition.proprietaire' => EnsureCompetitionOwnership::class,
+            'acces.regie' => EnsureRegieAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

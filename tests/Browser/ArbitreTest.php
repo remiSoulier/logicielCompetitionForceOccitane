@@ -5,13 +5,14 @@ namespace Tests\Browser;
 use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
+use App\Services\AccessCodeService;
 use App\Services\AttemptService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * Referee page on a phone: QR code link, position, red light with cards,
+ * Referee page on a phone: access code, position fixed by it, red light with cards,
  * then the lights of the decision.
  */
 class ArbitreTest extends DuskTestCase
@@ -31,11 +32,13 @@ class ArbitreTest extends DuskTestCase
         $engine->start($engine->next($competition->fresh()));
 
         $this->browse(function (Browser $browser) use ($competition) {
+            // The referee scans the QR code of their access code, then one tap.
+            $code = app(AccessCodeService::class)->generate($competition, 'arbitre', 'centre', null);
             $browser->resize(390, 844)
-                ->visit('/arbitre/acces/'.$competition->refereeToken())
-                ->waitFor('#ab-posts button')
-                ->screenshot('arbitre-poste')
-                ->click('#ab-posts button') // seul poste : arbitre central
+                ->visit('/acces/'.$code->code)
+                ->screenshot('arbitre-code')
+                ->click('form button[type=submit]')
+                // The code fixes the position (central): no choice to make.
                 ->waitUntil('document.querySelector("#ab-athlete").textContent.includes("Léa Garcia")')
                 ->screenshot('arbitre-vote')
                 ->click('#ab-red')

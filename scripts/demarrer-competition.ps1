@@ -105,7 +105,7 @@ if ($profiles) { Ok "Classement en ligne : $(EnvValue 'CLASSEMENT_EN_LIGNE_URL')
 $base = "http://${ip}:$WebPort"
 Write-Host ''
 Write-Host 'Adresses à ouvrir (tablettes, Mac de pesée / OBS : même réseau que ce PC)'
-Write-Host "  Régie          $base/regie"
+Write-Host "  Régie          $base/acces   (code d'accès : page Accès de la compétition)"
 Write-Host "  Administration $base/admin   (pesée : $base/admin/pesee)"
 Write-Host "  Écran salle    $base/live"
 Write-Host "  Chargeurs      $base/chargeurs"

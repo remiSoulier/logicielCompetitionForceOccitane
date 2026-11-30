@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AccessCode;
 use App\Models\AgeCategory;
 use App\Models\Athlete;
 use App\Models\Attempt;
@@ -43,6 +44,7 @@ class EnsureCompetitionOwnership
             $value instanceof WeightCategory, $value instanceof AgeCategory => $value->competition,
             $value instanceof PassageGroupCategory => $value->group?->competition,
             $value instanceof Attempt => $value->athlete?->competition,
+            $value instanceof AccessCode => $value->competition,
             default => null,
         };
     }

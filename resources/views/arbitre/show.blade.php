@@ -25,6 +25,7 @@
      data-state-url="{{ route('api.arbitre.state') }}"
      data-claim-url="{{ route('api.arbitre.claim') }}"
      data-vote-url="{{ route('api.arbitre.vote') }}"
+     data-poste-impose="{{ $postImpose }}"
      class="min-h-screen flex flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
 
     <header class="flex items-center justify-between gap-4">

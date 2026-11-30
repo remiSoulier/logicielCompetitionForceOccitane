@@ -96,7 +96,7 @@ BASE="http://$IP:$WEB_PORT"
 cat <<INFO
 
 Adresses à ouvrir (tablettes, écrans et OBS sur le même réseau que ce poste)
-  Régie          $BASE/regie
+  Régie          $BASE/acces   (code d'accès : page Accès de la compétition)
   Administration $BASE/admin   (pesée : $BASE/admin/pesee)
   Écran salle    $BASE/live
   Chargeurs      $BASE/chargeurs

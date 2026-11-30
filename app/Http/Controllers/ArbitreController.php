@@ -4,40 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Events\CompetitionUpdated;
 use App\Exceptions\DomainActionException;
+use App\Models\AccessCode;
 use App\Models\Attempt;
 use App\Models\Competition;
+use App\Services\AccessCodeService;
 use App\Services\CurrentCompetitionService;
 use App\Services\RefereeService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Referee page on a tablet or phone, opened with the referees' QR code (no
- * account needed) or by a staff member already logged in.
+ * Referee page on a tablet or phone, opened with a referee access code (no
+ * account; the code fixes the position) or by a staff member logged in.
  */
 class ArbitreController extends Controller
 {
-    private const SESSION_KEY = 'arbitre_competition';
-
     public function __construct(
         private CurrentCompetitionService $currentCompetitionService,
         private RefereeService $refereeService,
+        private AccessCodeService $accessCodeService,
     ) {}
-
-    /** The QR code link: gives this device access to the referee page. */
-    public function access(Request $request, string $token): RedirectResponse
-    {
-        $competition = Competition::where('jeton_arbitres', $token)->first();
-        abort_unless($competition && hash_equals($competition->jeton_arbitres, $token), 403, 'Lien arbitres invalide : scannez le QR code de la page « Connecter un appareil ».');
-
-        $request->session()->put(self::SESSION_KEY, $competition->id);
-
-        return redirect()->route('arbitre');
-    }
 
     public function show(Request $request): View|Response
     {
@@ -47,7 +36,11 @@ class ArbitreController extends Controller
             return response()->view('arbitre.refuse', [], 403);
         }
 
-        return view('arbitre.show', ['competition' => $competition]);
+        return view('arbitre.show', [
+            'competition' => $competition,
+            // A referee code fixes the position.
+            'postImpose' => $this->refereeCode()?->poste,
+        ]);
     }
 
     public function state(Request $request): JsonResponse
@@ -97,8 +90,14 @@ class ArbitreController extends Controller
             'forcer' => ['sometimes', 'boolean'],
         ]);
 
+        $code = $this->refereeCode();
+        if ($code && $code->poste !== $data['poste']) {
+            return response()->json(['message' => 'Ce code d\'accès est celui d\'un autre poste.'], 403);
+        }
+
         try {
-            $this->refereeService->claim($competition, $data['poste'], $data['appareil'], (bool) ($data['forcer'] ?? false));
+            // The code of a position takes it over (the previous device is replaced).
+            $this->refereeService->claim($competition, $data['poste'], $data['appareil'], $code !== null || (bool) ($data['forcer'] ?? false));
         } catch (DomainActionException $exception) {
             return response()->json(['message' => $exception->getMessage()], 409);
         }
@@ -147,15 +146,23 @@ class ArbitreController extends Controller
         ];
     }
 
+    /** A staff member, or a device connected with a referee code of this competition. */
     private function allowed(Request $request, Competition $competition): bool
     {
-        return $request->user() !== null || (int) $request->session()->get(self::SESSION_KEY) === $competition->id;
+        return $request->user() !== null || $this->refereeCode()?->competition_id === $competition->id;
+    }
+
+    private function refereeCode(): ?AccessCode
+    {
+        $code = $this->accessCodeService->current();
+
+        return $code?->role === AccessCode::ROLE_ARBITRE ? $code : null;
     }
 
     private function competition(Request $request): Competition
     {
         $competition = $this->currentCompetitionService->get();
-        abort_unless($competition && $this->allowed($request, $competition), 403, 'Accès arbitre requis : scannez le QR code arbitres.');
+        abort_unless($competition && $this->allowed($request, $competition), 403, 'Accès arbitre requis : connectez-vous avec un code d\'accès arbitre.');
         abort_unless($competition->isIpf(), 404, "La compétition en cours n'est pas jugée par des arbitres.");
 
         return $competition;

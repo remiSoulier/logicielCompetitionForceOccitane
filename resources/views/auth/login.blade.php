@@ -31,5 +31,10 @@
         <p class="mt-4 text-center text-xs text-gray-500">
             Mot de passe oublié ? Demande à un administrateur du club de le réinitialiser.
         </p>
+
+        <a href="{{ route('acces') }}"
+           class="mt-6 block w-full text-center border-2 border-force-black font-bold uppercase tracking-[.2em] text-sm py-3 hover:bg-force-black hover:text-white transition">
+            J'ai un code (régie, arbitre)
+        </a>
     </form>
 </x-guest-layout>

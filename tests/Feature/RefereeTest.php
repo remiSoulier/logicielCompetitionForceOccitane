@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
- * Referees on tablets: access by QR code, one device per position, white or
+ * Referees on tablets: one device per position, white or
  * red light with IPF cards, decision once every referee has voted (1, 2 or 3
  * referees), lights revealed together.
  */
@@ -50,11 +50,18 @@ class RefereeTest extends TestCase
         return $attempt->fresh();
     }
 
-    /** A device that scanned the referees' QR code. */
+    /**
+     * A staff member's device (free choice of the position); the access
+     * codes, which fix it, are tested in AccessCodeTest.
+     */
     private function referee(): static
     {
-        return $this->withSession(['arbitre_competition' => $this->competition->id, 'current_competition_id' => $this->competition->id]);
+        $this->staff ??= User::factory()->regie()->create();
+
+        return $this->actingAs($this->staff)->withSession(['current_competition_id' => $this->competition->id]);
     }
+
+    private ?User $staff = null;
 
     private function claim(string $post, string $device = 'tablette-1', bool $force = false)
     {
@@ -64,27 +71,6 @@ class RefereeTest extends TestCase
     private function vote(string $post, bool $white, array $cards = [], string $device = 'tablette-1')
     {
         return $this->referee()->postJson('/api/arbitre/vote', ['poste' => $post, 'appareil' => $device, 'blanche' => $white, 'cartons' => $cards]);
-    }
-
-    public function test_the_qr_code_link_opens_the_referee_page_without_an_account(): void
-    {
-        $this->onPlatform();
-        $token = $this->competition->refereeToken();
-
-        $this->get('/arbitre')->assertForbidden()->assertSee('Accès arbitre');
-        $this->get('/arbitre/acces/mauvais-jeton')->assertForbidden();
-
-        $this->get("/arbitre/acces/{$token}")->assertRedirect('/arbitre');
-        $this->get('/arbitre')->assertOk()->assertSee('Votre poste');
-    }
-
-    public function test_the_devices_page_shows_the_referees_qr_code_for_ipf_only(): void
-    {
-        $this->onPlatform();
-        config(['services.reseau_local.adresse' => '192.168.1.10:8000']);
-
-        $this->actingAs(User::factory()->create())->get('/appareils')
-            ->assertOk()->assertSee('Arbitres')->assertSee('/arbitre/acces/'.$this->competition->fresh()->jeton_arbitres);
     }
 
     public function test_one_device_per_position(): void
