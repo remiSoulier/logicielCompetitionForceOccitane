@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
 @vite(['resources/css/app.css', 'resources/js/ecrans-ipf.js'])
+@include('partials.theme')
 <style>
     .lampe { border-radius: 9999px; border: .5vh solid #C9C9C9; background: #EDEDED; }
     .lampe-blanche { background: #fff; border-color: #0A0A0A; box-shadow: 0 0 3vh rgba(0, 0, 0, .18); }

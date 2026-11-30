@@ -6,6 +6,7 @@
     <title>Classement — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/classement-ipf.js'])
+    @include('partials.theme')
 </head>
 <body class="fo-paper">
 {{-- Classement IPF : par catégorie (poids × âge) sur le total, et meilleur athlète en points IPF GL. --}}
@@ -17,7 +18,7 @@
     <header class="bg-white border-b-[3px] border-force-red">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
             <div class="flex items-center gap-4">
-                <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="h-16 sm:h-20 w-auto">
+                <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" class="h-16 sm:h-20 w-auto">
                 <div>
                     <div class="fo-kicker">{{ $competition->formatLabel() }}</div>
                     <h1 class="font-display text-4xl sm:text-5xl mt-1">Classement <span class="text-force-red fo-skew">live</span></h1>

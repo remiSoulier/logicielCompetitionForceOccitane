@@ -63,6 +63,7 @@
                 @endforeach
             </select>
         </div>
+        @if ($competition->usesBars())
         <div>
             <label for="f-bar" class="block text-xs text-gray-500">Barre</label>
             <select id="f-bar" name="bar_id" class="border-gray-300 text-sm">
@@ -76,6 +77,7 @@
                 @endforeach
             </select>
         </div>
+        @endif
         <div>
             <label for="f-statut" class="block text-xs text-gray-500">Statut</label>
             <select id="f-statut" name="statut" class="border-gray-300 text-sm">
@@ -114,6 +116,7 @@
                         'statut' => ['Statut', 'text-left'],
                         'reps' => ['Reps', 'text-right'],
                     ] as $column => [$label, $align])
+                        @continue($column === 'barre' && ! $competition->usesBars())
                         @php
                             $active = $sort === $column;
                             // Premier clic : sens par défaut de la colonne ; clic suivant : sens inverse.
@@ -162,15 +165,15 @@
                                 <span class="text-force-red text-xs">Non détectée</span>
                             @endif
                         </td>
+                        @if ($competition->usesBars())
                         <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
                             @if ($athlete->bar)
                                 {{ $athlete->bar->chargeFormatted() }} kg
-                            @elseif (! $competition->usesBars())
-                                <span class="text-gray-400 font-normal">—</span>
                             @else
                                 <span class="text-force-red text-xs font-normal">À choisir</span>
                             @endif
                         </td>
+                        @endif
                         <td class="px-3 py-2.5 max-w-[9rem] truncate" title="{{ $order[$athlete->id]['groupe'] ?? '' }}">{{ $order[$athlete->id]['groupe'] ?? '—' }}</td>
                         <td class="px-3 py-2.5">
                             <span class="whitespace-nowrap px-2 py-0.5 text-[11px] font-bold uppercase tracking-[.12em] {{ $statutClasses[$athlete->statut] }}">

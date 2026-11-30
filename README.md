@@ -220,6 +220,17 @@ puis lampes ; chargeurs avec le rack du mouvement et les 3 essais suivants ;
 salle de chauffe avec l'ordre du tour ; classement par catégorie et meilleur
 athlète.
 
+## Apparence de l'organisateur
+
+Chaque organisateur règle, dans **Apparence** (en haut à droite de
+l'administration), le **nom du club**, la **couleur principale** et le
+**logo** (PNG, JPEG ou WebP, 400 Ko au plus, gardé dans la base). Ils
+s'appliquent à toutes ses compétitions : administration, écran salle,
+chargeurs, salle de chauffe, bandeau OBS, classements, régie et arbitres ; la
+page en ligne reprend le nom et la couleur. Les couleurs officielles IPF
+(lampes, cartons, disques) ne changent pas. Sans réglage : la charte Force
+Occitane ci-dessous.
+
 ## Charte graphique
 
 Toutes les pages suivent la charte du club Force Occitane : **noir, blanc,
@@ -446,7 +457,7 @@ compétition qui n'est pas terminée et demande confirmation.
 ## Tests
 
 ```bash
-php artisan test                    # 254 tests (SQLite en mémoire)
+php artisan test                    # 278 tests (SQLite en mémoire)
 ./scripts/tests-navigateur.sh       # 8 tests dans un vrai Chrome (Laravel Dusk)
 ./scripts/couverture.sh             # couverture de code (PCOV), voir docs/couverture.md
 cd ../classement-en-ligne && npm test   # API du classement en ligne

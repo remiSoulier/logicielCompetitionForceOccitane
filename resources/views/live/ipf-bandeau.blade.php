@@ -21,7 +21,7 @@
 
     <div class="flex-1 flex items-stretch min-h-0">
         <div class="flex items-center px-[2.5vh] border-r-[1.2vh] border-force-red shrink-0">
-            <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: min(62vh, 9vw)" class="w-auto">
+            <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" style="height: min(62vh, 9vw)" class="w-auto">
         </div>
 
         <div class="flex-1 min-w-0 flex flex-col justify-center px-[4vh]">

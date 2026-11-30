@@ -24,6 +24,10 @@ class User extends Authenticatable
         'email',
         'role',
         'password',
+        'theme_nom',
+        'theme_couleur',
+        'theme_logo',
+        'theme_logo_type',
     ];
 
     /**
@@ -41,6 +45,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'theme_logo',
     ];
 
     /**

@@ -13,7 +13,7 @@
 
     <header class="flex items-center justify-between gap-[3vw] px-[4vw] pt-[2.5vh]">
         <div class="flex items-center gap-[2vw] min-w-0">
-            <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: 8vh" class="w-auto shrink-0">
+            <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" style="height: 8vh" class="w-auto shrink-0">
             <div>
                 <div class="fo-kicker !text-force-black" style="font-size: 1.7vh">Chargeurs · Pareurs</div>
                 <div id="c-where" class="fo-kicker !text-force-red mt-[.6vh]" style="font-size: 1.7vh">—</div>

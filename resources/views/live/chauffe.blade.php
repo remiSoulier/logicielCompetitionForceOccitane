@@ -6,6 +6,7 @@
     <title>Salle de chauffe — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/chauffe.js'])
+    @include('partials.theme')
     <style>
         /* TV : tout est proportionnel à la hauteur de l'écran, la liste tient sans défiler. */
         #chauffe-root { --cf-logo: 8vh; --cf-kicker: 1.7vh; --cf-title: 3.6vh; --cf-state: 2.4vh;
@@ -29,11 +30,11 @@
 
     <header class="flex items-center justify-between gap-3 md:gap-[3vw] px-4 md:px-[4vw] pt-3 md:pt-[2.5vh]">
         <div class="flex items-center gap-3 md:gap-[2vw] min-w-0">
-            <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: var(--cf-logo)" class="w-auto shrink-0">
+            <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" style="height: var(--cf-logo)" class="w-auto shrink-0">
             <div class="min-w-0">
                 <div class="fo-kicker !text-force-black truncate" style="font-size: var(--cf-kicker)">Salle de chauffe<span class="hidden md:inline"> · Ordre de passage</span></div>
                 @if ($competition)
-                    <div class="font-display truncate mt-0.5 md:mt-[.6vh]" style="font-size: var(--cf-title)">{{ $competition->nom }}</div>
+                    <div class="font-display truncate leading-[1.2] pt-[.2em] mt-0.5 md:mt-[.6vh]" style="font-size: var(--cf-title)">{{ $competition->nom }}</div>
                 @endif
             </div>
         </div>
@@ -45,7 +46,7 @@
     {{-- Athlète en place (sur le banc, sur le plateau) --}}
     <section id="cf-current" class="hidden mx-4 md:mx-[4vw] mt-3 md:mt-[2vh] bg-force-charcoal text-white px-3 md:px-[2.5vw] py-2 md:py-[1.6vh] flex items-center gap-3 md:gap-[2.5vw]">
         <div class="fo-band shrink-0" style="font-size: var(--cf-band)"><span class="font-bold uppercase tracking-[.15em]">{{ $competition?->enPlaceLabel() ?? 'Sur le banc' }}</span></div>
-        <div id="cf-current-name" class="font-display truncate min-w-0" style="font-size: var(--cf-current)">—</div>
+        <div id="cf-current-name" class="font-display truncate leading-[1.2] pt-[.2em] min-w-0" style="font-size: var(--cf-current)">—</div>
         <div id="cf-current-bar" class="font-display ml-auto shrink-0" style="font-size: var(--cf-current)"></div>
     </section>
 

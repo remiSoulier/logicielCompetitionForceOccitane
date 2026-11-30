@@ -9,6 +9,12 @@
 @import '@fontsource/montserrat/latin-800.css';
 
 @tailwind base;
+
+/* Couleur principale de la charte, remplacée par celle de l'organisateur (partials/theme). */
+:root {
+    --fo-red: 215 25 32;
+    --fo-red-dark: 158 17 23;
+}
 @tailwind components;
 @tailwind utilities;
 
@@ -49,7 +55,7 @@
         @apply inline-block text-white;
         padding: .35em 1.1em;
         transform: skewX(-8deg);
-        background: linear-gradient(90deg, #D71920, #9E1117);
+        background: linear-gradient(90deg, rgb(var(--fo-red)), rgb(var(--fo-red-dark)));
     }
 
     .fo-band-black {
@@ -79,7 +85,7 @@
     .fo-corner {
         position: absolute;
         pointer-events: none;
-        background: linear-gradient(135deg, #D71920, #9E1117);
+        background: linear-gradient(135deg, rgb(var(--fo-red)), rgb(var(--fo-red-dark)));
         clip-path: polygon(100% 0, 100% 100%, 0 100%);
     }
 }

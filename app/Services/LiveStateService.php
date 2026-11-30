@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\Passage;
+use App\Support\Theme;
 
 class LiveStateService
 {
@@ -82,6 +83,8 @@ class LiveStateService
             'en_place' => $competition->enPlaceLabel(),
             'classement_general' => $competition->hasGeneralRanking(),
             'pause' => $competition->pauseState(),
+            // Club name and colour of the organiser (online page, screens).
+            'theme' => ['nom' => ($theme = Theme::of($competition->owner))->nom, 'couleur' => $theme->couleur],
         ];
     }
 

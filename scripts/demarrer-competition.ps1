@@ -103,15 +103,30 @@ Ok 'Base, site, temps réel et sauvegardes démarrés'
 if ($profiles) { Ok "Classement en ligne : $(EnvValue 'CLASSEMENT_EN_LIGNE_URL')" }
 
 $base = "http://${ip}:$WebPort"
+
+# Écrans : les adresses propres à la compétition en cours (/c/{code}/…).
+$screenInfo = (docker compose exec -T app php artisan fo:code-ecrans 2>$null | Select-Object -First 1)
+$screenCode = ''
+$screenTitle = "(aucune compétition : créer la compétition dans l'administration)"
+if ($screenInfo) {
+    $parts = "$screenInfo".Trim() -split "`t", 2
+    $screenCode = $parts[0]
+    if ($parts.Count -gt 1) { $screenTitle = "de « $($parts[1]) »" }
+}
+$screensPath = if ($screenCode) { "/c/$screenCode" } else { '' }
+$screensBase = "$base$screensPath"
 Write-Host ''
 Write-Host 'Adresses à ouvrir (tablettes, Mac de pesée / OBS : même réseau que ce PC)'
 Write-Host "  Régie          $base/acces   (code d'accès : page Accès de la compétition)"
 Write-Host "  Administration $base/admin   (pesée : $base/admin/pesee)"
-Write-Host "  Écran salle    $base/live"
-Write-Host "  Chargeurs      $base/chargeurs"
-Write-Host "  Classement     $base/classement"
-Write-Host "  Scènes OBS     $base/ecran/preparation · /ecran/passage · /ecran/pause"
 Write-Host "  QR codes       $base/appareils   (à scanner depuis les tablettes, à imprimer)"
+Write-Host ''
+Write-Host "Écrans $screenTitle"
+Write-Host "  Écran salle    $screensBase/live"
+Write-Host "  Chargeurs      $screensBase/chargeurs"
+Write-Host "  Salle chauffe  $screensBase/chauffe"
+Write-Host "  Classement     $screensBase/classement"
+Write-Host "  Scènes OBS     $screensBase/ecran/preparation · /ecran/passage · /ecran/pause"
 Write-Host ''
 
 # Écrans plein écran sur les sorties vidéo : une fenêtre Edge en mode kiosque
@@ -129,8 +144,8 @@ if (-not $SansEcrans) {
     $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
 
-    foreach ($wanted in @(@{ Name = 'Écran salle'; Key = 'ECRAN_SALLE'; Url = "http://127.0.0.1:$WebPort/live" },
-                          @{ Name = 'Chargeurs'; Key = 'ECRAN_CHARGEURS'; Url = "http://127.0.0.1:$WebPort/chargeurs" })) {
+    foreach ($wanted in @(@{ Name = 'Écran salle'; Key = 'ECRAN_SALLE'; Url = "http://127.0.0.1:$WebPort$screensPath/live" },
+                          @{ Name = 'Chargeurs'; Key = 'ECRAN_CHARGEURS'; Url = "http://127.0.0.1:$WebPort$screensPath/chargeurs" })) {
         $number = [int] (EnvValue $wanted.Key '0')
         if ($number -lt 1) { continue }
         if ($number -gt $screens.Count) { Write-Host "  $($wanted.Name) : écran $number absent, rien d'ouvert." -ForegroundColor Yellow; continue }

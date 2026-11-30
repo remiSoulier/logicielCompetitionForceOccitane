@@ -14,7 +14,7 @@
      class="h-screen flex flex-col">
 
     <header class="flex items-center justify-between gap-[3vw] px-[4vw] pt-[2.5vh]">
-        <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: 11vh" class="w-auto shrink-0">
+        <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" style="height: 11vh" class="w-auto shrink-0">
         <div class="text-right min-w-0">
             <div class="font-display truncate leading-[1.2] pt-[.2em]" style="font-size: 4.4vh">{{ $competition->nom }}</div>
             <div id="s-where" class="fo-kicker !text-force-red mt-[.8vh]" style="font-size: 2.2vh">—</div>

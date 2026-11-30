@@ -6,6 +6,7 @@
     <title>{{ ['salle' => 'Écran salle', 'preparation' => 'Préparation', 'passage' => 'Passage', 'pause' => 'Pause'][$mode] }} — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/live.js'])
+    @include('partials.theme')
 </head>
 <body class="fo-paper overflow-hidden">
 <div id="live-root"
@@ -16,7 +17,7 @@
 
     {{-- 1. Identité --}}
     <header class="flex items-center justify-between px-[4vw] pt-[3vh]">
-        <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: 15vh" class="w-auto">
+        <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" style="height: 15vh" class="w-auto">
         @if ($competition)
             <div class="text-right">
                 <div class="font-display" style="font-size: 5vh">{{ $competition->nom }}</div>
@@ -65,8 +66,8 @@
         <div id="live-waiting" class="hidden w-full">
             <div class="fo-kicker !text-force-red" style="font-size: 2.2vh">Prochain passage</div>
             <div class="mt-[2vh]">
-                <div id="live-waiting-firstname" class="font-display" style="font-size: 9vh">—</div>
-                <div id="live-waiting-lastname" class="font-display text-force-red fo-skew" style="font-size: 17vh">—</div>
+                <div id="live-waiting-firstname" class="font-display pt-[.15em]" style="font-size: 9vh">—</div>
+                <div id="live-waiting-lastname" class="font-display text-force-red fo-skew pt-[.2em]" style="font-size: 17vh">—</div>
             </div>
             <div id="live-waiting-category" class="fo-kicker !text-force-black mt-[2vh]" style="font-size: 2.4vh">—</div>
             <div class="mt-[4vh] flex items-center gap-[2vw]">
@@ -87,8 +88,8 @@
                     <span id="live-active-kicker" class="fo-kicker !text-force-red" style="font-size: 2.2vh">Passage en cours</span>
                 </div>
                 <div class="mt-[2vh]">
-                    <div id="live-firstname" class="font-display truncate" style="font-size: 9vh">—</div>
-                    <div id="live-lastname" class="font-display text-force-red fo-skew max-w-full truncate" style="font-size: 17vh">—</div>
+                    <div id="live-firstname" class="font-display truncate leading-[1.2] pt-[.2em]" style="font-size: 9vh">—</div>
+                    <div id="live-lastname" class="font-display text-force-red fo-skew max-w-full truncate leading-[1.15] pt-[.2em]" style="font-size: 17vh">—</div>
                 </div>
                 <div id="live-category" class="fo-kicker !text-force-black mt-[2vh]" style="font-size: 2.4vh">—</div>
                 <div class="mt-[4vh] flex items-center gap-[2vw]">

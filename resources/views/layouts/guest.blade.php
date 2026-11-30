@@ -9,13 +9,14 @@
         <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @include('partials.theme')
     </head>
     <body class="antialiased fo-paper">
         <div class="relative min-h-screen overflow-hidden flex flex-col items-center justify-center px-4 py-10">
             <div class="fo-corner bottom-0 right-0 w-48 h-48 sm:w-72 sm:h-72"></div>
 
             <a href="{{ route('live') }}">
-                <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="w-44 sm:w-52 h-auto">
+                <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" class="w-44 sm:w-52 h-auto">
             </a>
 
             <div class="mt-6 text-center">

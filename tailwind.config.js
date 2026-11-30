@@ -22,8 +22,9 @@ export default {
             },
             colors: {
                 force: {
-                    red: '#D71920',
-                    'red-dark': '#9E1117',
+                    // Couleur de l'organisateur (variables CSS, défaut : rouge Force Occitane).
+                    red: 'rgb(var(--fo-red) / <alpha-value>)',
+                    'red-dark': 'rgb(var(--fo-red-dark) / <alpha-value>)',
                     black: '#0A0A0A',
                     charcoal: '#1C1C1C',
                     gray: '#E8E8E8',

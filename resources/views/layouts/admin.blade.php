@@ -7,6 +7,7 @@
     <title>{{ $title ?? 'Administration' }} — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.theme')
 </head>
 <body class="font-sans antialiased fo-paper text-force-black">
 @php
@@ -22,7 +23,7 @@
         ['label' => 'Tableau de bord', 'route' => 'admin.dashboard', 'routes' => ['admin.dashboard']],
         ['label' => 'Préparation', 'items' => [
             ['route' => 'admin.competitions.edit', 'params' => ['competition' => $menuCompetition?->id ?? 0], 'routes' => ['admin.competitions.edit'], 'label' => 'Réglages de la compétition', 'hint' => 'Date, lieu, format, chargement de la barre'],
-            ['route' => 'admin.categories.index', 'routes' => ['admin.categories.*'], 'label' => 'Catégories et barres', 'hint' => 'Poids, âge, barres proposées'],
+            ['route' => 'admin.categories.index', 'routes' => ['admin.categories.*'], 'label' => $menuCompetition?->usesBars() === false ? 'Catégories' : 'Catégories et barres', 'hint' => $menuCompetition?->usesBars() === false ? 'Poids et âge' : 'Poids, âge, barres proposées'],
             ['route' => 'admin.athletes.index', 'routes' => ['admin.athletes.index', 'admin.athletes.create', 'admin.athletes.edit'], 'label' => 'Athlètes', 'hint' => 'Liste, ajout, forfaits'],
             ['route' => 'admin.athletes.import.create', 'routes' => ['admin.athletes.import.*'], 'label' => 'Importer les inscriptions', 'hint' => 'Fichier CSV de la plateforme'],
             ['route' => 'admin.ordre-passage.index', 'routes' => ['admin.ordre-passage.*'], 'label' => 'Ordre de passage', 'hint' => 'Groupes et ordre des athlètes'],
@@ -74,9 +75,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between gap-6 h-20">
                 <a href="{{ $accessCode ? route('regie.index') : route('dashboard') }}" class="flex items-center gap-3 shrink-0">
-                    <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="h-14 w-auto">
+                    <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" class="h-14 w-auto">
                     <span class="hidden sm:block leading-tight">
-                        <span class="block font-display text-xl">Force <span class="text-force-red">Occitane</span></span>
+                        @php [$themeStart, $themeEnd] = $theme->nameParts(); @endphp
+                        <span class="block font-display text-xl">{{ $themeStart }} <span class="text-force-red">{{ $themeEnd }}</span></span>
                         <span class="block fo-kicker !text-[10px]">{{ $isAdmin ? 'Administration' : 'Régie' }}</span>
                     </span>
                 </a>
@@ -123,6 +125,9 @@
                             </button>
                         </form>
                     @else
+                    @if ($isAdmin)
+                        <a href="{{ route('admin.apparence') }}" class="hidden sm:inline text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap {{ request()->routeIs('admin.apparence*') ? 'text-force-red' : 'text-gray-600 hover:text-force-red' }}">Apparence</a>
+                    @endif
                     <a href="{{ route('profile.edit') }}" title="Mon compte"
                        class="hidden sm:inline text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap {{ request()->routeIs('profile.*') ? 'text-force-red' : 'text-gray-600 hover:text-force-red' }}">
                         <span class="hidden xl:inline normal-case tracking-normal text-sm font-normal text-gray-500 mr-1">{{ Auth::user()->name }} ·</span>Mon compte

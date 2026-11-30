@@ -6,6 +6,7 @@
     <title>Passage — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/bandeau.js'])
+    @include('partials.theme')
     <style>
         /* Bandeau bas d'écran pour OBS : tout est dimensionné sur la hauteur de la
            source (vh), plafonné par la largeur (vw) pour rester lisible si on
@@ -27,7 +28,7 @@
     <div class="flex-1 flex items-stretch min-h-0">
         {{-- Logo --}}
         <div class="flex items-center px-[2.5vh] border-r-[1.2vh] border-force-red shrink-0">
-            <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" style="height: min(62vh, 9vw)" class="w-auto">
+            <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" style="height: min(62vh, 9vw)" class="w-auto">
         </div>
 
         {{-- Athlète --}}
@@ -36,7 +37,7 @@
                 <span id="b-dot" class="inline-block bg-force-red shrink-0" style="width: min(4vh, .8vw); height: min(4vh, .8vw)"></span>
                 <span id="b-kicker" class="b-kicker fo-kicker !text-force-red">Passage en cours</span>
             </div>
-            <div class="b-name font-display leading-none truncate mt-[1.5vh]">
+            <div class="b-name font-display leading-[1.15] pt-[.2em] truncate mt-[1.5vh]">
                 <span id="b-firstname">—</span> <span id="b-lastname" class="text-force-red"></span>
             </div>
             <div id="b-category" class="b-kicker fo-kicker !text-force-black mt-[2vh] truncate">&nbsp;</div>
@@ -58,7 +59,7 @@
     {{-- Athlète suivant --}}
     <div class="b-strip bg-force-charcoal text-white flex items-center gap-[3vh] px-[3vh] shrink-0" style="height: 17vh">
         <span class="fo-kicker !text-force-red" style="font-size: inherit">Prochain</span>
-        <span id="b-next" class="font-display truncate" style="font-size: 1.3em">—</span>
+        <span id="b-next" class="font-display truncate leading-[1.2] pt-[.2em]" style="font-size: 1.3em">—</span>
         <span id="b-next-details" class="fo-kicker !text-gray-300 ml-auto shrink-0" style="font-size: inherit"></span>
     </div>
 </div>

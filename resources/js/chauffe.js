@@ -55,7 +55,7 @@ if (root) {
         rank.textContent = athlete.rang;
 
         const name = document.createElement('div');
-        name.className = 'font-display truncate min-w-0';
+        name.className = 'font-display truncate leading-[1.2] pt-[.2em] min-w-0';
         name.style.fontSize = soon ? 'var(--cf-name-soon)' : 'var(--cf-name)';
         name.textContent = athlete.nom_complet;
 

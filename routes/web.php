@@ -22,6 +22,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Regie\RegieActionController;
 use App\Http\Controllers\Regie\RegieController;
 use App\Http\Controllers\Regie\RegieIpfController;
+use App\Http\Controllers\ThemeController;
 use App\Http\Middleware\BroadcastOrderChange;
 use App\Models\Competition;
 use App\Services\CurrentCompetitionService;
@@ -88,6 +89,11 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
 
     // Reserved to "admin" accounts; a régie account is sent back to the régie.
     Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
+        // The organiser's look: club name, colour, logo.
+        Route::get('apparence', [ThemeController::class, 'edit'])->name('apparence');
+        Route::put('apparence', [ThemeController::class, 'update'])->name('apparence.update');
+        Route::post('apparence/defaut', [ThemeController::class, 'reset'])->name('apparence.reset');
+
         // The admin's competitions: the list, « → » to enter one, « ← Sortir ».
         Route::resource('competitions', CompetitionController::class)->except(['show']);
         Route::post('competitions/{competition}/entrer', [CompetitionController::class, 'enter'])->name('competitions.enter');
@@ -185,6 +191,9 @@ Route::middleware(['acces.regie', 'competition.proprietaire', 'competition.ouver
         });
     });
 });
+
+// The organiser's logo, shown by every page of their competitions.
+Route::get('/theme/logo/{user}', [ThemeController::class, 'logo'])->name('theme.logo');
 
 // Access codes: a régie tablet or a referee's phone connects without an
 // account (typed code, or QR code then one tap).

@@ -140,6 +140,8 @@
         </div>
     </div>
 
+    {{-- Max reps seulement : en IPF (3 ou 9 essais), chacun annonce ses charges, pas de barres. --}}
+    @if ($competition->usesBars())
     {{-- Barres proposées : indépendantes des catégories, choisies par l'athlète à l'inscription --}}
     <div class="bg-white shadow-sm p-6">
         <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
@@ -254,6 +256,7 @@
             @endforeach
         </div>
     </div>
+    @endif
 
     <div class="grid lg:grid-cols-2 gap-6 mt-6">
         {{-- Catégories d'âge --}}

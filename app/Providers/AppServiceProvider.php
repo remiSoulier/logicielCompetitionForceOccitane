@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\ThemeService;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -28,5 +30,8 @@ class AppServiceProvider extends ServiceProvider
 
             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
         });
+
+        // Every page knows the organiser's theme (colours, logo, club name).
+        View::composer('*', fn ($view) => $view->with('theme', app(ThemeService::class)->current()));
     }
 }

@@ -13,7 +13,7 @@
 
     <header class="flex items-center justify-between gap-3 md:gap-[3vw] px-4 md:px-[4vw] pt-3 md:pt-[2.5vh]">
         <div class="flex items-center gap-3 md:gap-[2vw] min-w-0">
-            <img src="{{ asset('images/logo-force-occitane.png') }}" alt="Force Occitane" class="w-auto shrink-0 h-11 md:h-[8vh]">
+            <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" class="w-auto shrink-0 h-11 md:h-[8vh]">
             <div class="min-w-0">
                 <div class="fo-kicker !text-force-black truncate text-[.6rem] md:text-[1.7vh]">Salle de chauffe · Ordre de passage</div>
                 <div class="font-display truncate leading-[1.2] pt-[.2em] text-lg md:text-[3.6vh]">{{ $competition->nom }}</div>
