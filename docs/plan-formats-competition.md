@@ -1,6 +1,6 @@
 # Plan : plusieurs formats de compétition
 
-Statut : **proposition à valider** avant de coder.
+Statut : **réalisé** (8 étapes sur la branche `formats-competition`).
 
 ## Les trois formats
 
@@ -71,7 +71,7 @@ Chaque étape est livrable et testée seule.
 5. **Tablettes arbitres** — *fait* : 1, 2 ou 3 arbitres par compétition (3 : 2 blanches sur 3 ; 2 : les deux blanches ; 1 : sa lampe). Page `/arbitre` sans compte, ouverte par le QR code « Arbitres » (lien secret) de Connecter un appareil ; un appareil par poste (« prendre quand même » si une tablette tombe) ; lampe blanche ou rouge avec cartons IPF (rouge, bleu, jaune, motifs par mouvement), modifiable jusqu'au dernier vote ; lampes révélées ensemble ; la régie voit qui a voté et les lampes du dernier essai, et garde la décision de secours.
 6. **Écrans IPF** — *fait* : pour une compétition IPF, `/live`, `/ecran/preparation|pause`, `/ecran/passage` (bandeau OBS), `/chargeurs` et `/chauffe` passent en version IPF (API publique `/api/competition/ipf`) : essai sur le plateau avec chrono, puis lampes et cartons pendant 10 s (30 s sur le bandeau) ; feuille de la vague avec essais colorés et total provisoire (« — » rouge pour un sans total) ; chargeurs avec disques par côté, rack du mouvement et 3 essais suivants ; salle de chauffe avec l'ordre du tour et les charges.
 7. **Classements IPF** — *fait* (`IpfRankingService`) : par catégorie poids × âge sur le total (bench only : meilleur bench), égalité départagée par le poids de corps puis par l'antériorité, provisoire pendant la compétition, « sans total » à part ; meilleur athlète femmes / hommes en points IPF GL (total classique ; bench classique en bench only). Page `/classement`, API et page en ligne Vercel (onglets « Par catégorie » et « Meilleur athlète », essais sous chaque nom). Le poids de corps est publié, comme sur une feuille de résultats IPF.
-8. **Finitions** : compétitions de test pour chaque format, tests Dusk d'un déroulé IPF, documentation (jour J, README).
+8. **Finitions** — *fait* : compétitions de test IPF (`IpfTestCompetitionSeeder` : 3 mouvements et bench only), compétition IPF entière simulée de bout en bout, test navigateur d'un essai sur trois appareils (régie, arbitre, écran salle), README et check-list du jour J.
 
 ## Questions ouvertes
 
