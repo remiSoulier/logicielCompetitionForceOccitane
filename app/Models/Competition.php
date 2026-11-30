@@ -40,15 +40,35 @@ class Competition extends Model
         ];
     }
 
-    /** Formats: key => label. Only max reps can be run for now. */
+    /** Formats: key => label. */
     public const FORMATS = [
         'max_reps' => 'Max reps',
         'force_3' => 'Force athlétique IPF (3 mouvements)',
         'force_bench' => 'Bench only IPF',
     ];
 
-    /** Formats that can be chosen today (the IPF ones are being built). */
-    public const AVAILABLE_FORMATS = ['max_reps'];
+    /** Formats that can be chosen. */
+    public const AVAILABLE_FORMATS = ['max_reps', 'force_3', 'force_bench'];
+
+    /**
+     * Formats that can be started: the IPF ones can be prepared (athletes,
+     * weigh-in) but their competition flow is still being built.
+     */
+    public const RUNNABLE_FORMATS = ['max_reps'];
+
+    /** The three powerlifting movements, in competition order. */
+    public const LIFTS = [
+        'squat' => 'Squat',
+        'bench' => 'Développé couché',
+        'deadlift' => 'Soulevé de terre',
+    ];
+
+    /** Short names, for table headers and screens. */
+    public const LIFT_SHORT = [
+        'squat' => 'squat',
+        'bench' => 'bench',
+        'deadlift' => 'terre',
+    ];
 
     /** Movements of a max reps competition: key => label. */
     public const MOUVEMENTS = [
@@ -63,6 +83,32 @@ class Competition extends Model
         return ($this->format ?? 'max_reps') === 'max_reps';
     }
 
+    /** IPF powerlifting or bench only: attempts judged by referees. */
+    public function isIpf(): bool
+    {
+        return in_array($this->format, ['force_3', 'force_bench'], true);
+    }
+
+    public function isRunnable(): bool
+    {
+        return in_array($this->format ?? 'max_reps', self::RUNNABLE_FORMATS, true);
+    }
+
+    /**
+     * Movements contested, in competition order: the three lifts, the bench
+     * press alone, or the max reps movement.
+     *
+     * @return list<string>
+     */
+    public function lifts(): array
+    {
+        return match ($this->format) {
+            'force_3' => array_keys(self::LIFTS),
+            'force_bench' => ['bench'],
+            default => [$this->mouvement ?? 'bench'],
+        };
+    }
+
     public function formatLabel(): string
     {
         return self::FORMATS[$this->format ?? 'max_reps'] ?? $this->format;
@@ -71,6 +117,10 @@ class Competition extends Model
     /** « Développé couché », « Squat »… or the name typed for a free movement. */
     public function mouvementLabel(): string
     {
+        if ($this->isIpf()) {
+            return implode(', ', array_map(fn (string $lift) => self::LIFTS[$lift], $this->lifts()));
+        }
+
         $mouvement = $this->mouvement ?? 'bench';
 
         if ($mouvement === 'libre') {
@@ -86,7 +136,13 @@ class Competition extends Model
      */
     public function usesRack(): bool
     {
-        return in_array($this->mouvement ?? 'bench', ['squat', 'bench'], true);
+        return array_intersect($this->lifts(), ['squat', 'bench']) !== [];
+    }
+
+    /** A bar is chosen at registration in max reps only. */
+    public function usesBars(): bool
+    {
+        return $this->isMaxReps();
     }
 
     /**

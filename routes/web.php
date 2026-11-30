@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
         Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
+        Route::post('pesee/tirage', [PeseeController::class, 'drawLots'])->name('pesee.lots');
 
         Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
         // The warm-up room and loaders' screens follow the new order at once.

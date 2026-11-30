@@ -40,9 +40,16 @@ class CompetitionController extends Controller
         return redirect()->route('admin.competitions.index')->with('success', 'Compétition créée.');
     }
 
-    /** The name of a free movement is kept only for a free movement. */
+    /**
+     * The movement belongs to max reps (an IPF format has its own lifts),
+     * and the name of a free movement to a free movement.
+     */
     private function normalizeFormat(array $data): array
     {
+        if (in_array($data['format'] ?? null, ['force_3', 'force_bench'], true)) {
+            $data['mouvement'] = 'bench';
+        }
+
         if (isset($data['mouvement']) && $data['mouvement'] !== 'libre') {
             $data['mouvement_libelle'] = null;
         }

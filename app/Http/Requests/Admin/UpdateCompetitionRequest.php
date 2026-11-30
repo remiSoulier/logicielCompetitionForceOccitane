@@ -21,7 +21,10 @@ class UpdateCompetitionRequest extends FormRequest
             'lieu' => ['nullable', 'string', 'max:255'],
             'format' => ['sometimes', 'required', Rule::in(Competition::AVAILABLE_FORMATS)],
             'mouvement' => ['sometimes', 'required', Rule::in(array_keys(Competition::MOUVEMENTS))],
-            'mouvement_libelle' => ['nullable', 'required_if:mouvement,libre', 'string', 'max:60'],
+            'mouvement_libelle' => [
+                'nullable', 'string', 'max:60',
+                Rule::requiredIf(fn () => $this->input('format', 'max_reps') === 'max_reps' && $this->input('mouvement') === 'libre'),
+            ],
             // Used to tell the loaders which plates to put on the bar.
             'poids_barre' => ['sometimes', 'required', 'numeric', 'min:0', 'max:50'],
             'poids_collier' => ['sometimes', 'required', 'numeric', 'min:0', 'max:5'],

@@ -11,8 +11,8 @@ use Tests\TestCase;
 
 /**
  * Competition format and movement: max reps on the squat, the bench press,
- * the deadlift or a free movement. The IPF formats are announced but cannot
- * be chosen yet.
+ * the deadlift or a free movement. The IPF formats can be prepared, not
+ * started yet.
  */
 class CompetitionFormatTest extends TestCase
 {
@@ -83,14 +83,12 @@ class CompetitionFormatTest extends TestCase
         $this->assertNull(Competition::where('nom', 'Squat')->firstOrFail()->mouvement_libelle);
     }
 
-    public function test_the_ipf_formats_cannot_be_chosen_yet(): void
+    public function test_the_ipf_formats_are_offered_for_preparation(): void
     {
-        $this->actingAs($this->admin)
-            ->post('/admin/competitions', ['nom' => 'Open IPF', 'date' => '2027-03-14', 'format' => 'force_3'])
-            ->assertSessionHasErrors('format');
-
         $this->actingAs($this->admin)->get('/admin/competitions/create')
-            ->assertSee('Force athlétique IPF (3 mouvements) (bientôt)');
+            ->assertSee('Force athlétique IPF (3 mouvements) (préparation seulement)')
+            ->assertSee('Bench only IPF (préparation seulement)')
+            ->assertDontSee('Max reps (préparation seulement)');
     }
 
     public function test_the_movement_can_change_while_in_preparation_only(): void

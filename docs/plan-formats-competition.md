@@ -65,7 +65,7 @@ Le format max reps garde ses tables `passages` / `repetition_events` telles quel
 Chaque étape est livrable et testée seule.
 
 1. **Socle des formats** — *fait (branche `formats-competition`)* : `format` et `mouvement` sur la compétition (verrouillés une fois démarrée), max reps sur squat / soulevé de terre / libre. Rack et sécurités demandés à la pesée et affichés aux chargeurs pour le squat et le bench seulement ; classement général (GL bench) réservé au développé couché, onglets masqués sinon (local et en ligne). Les formats IPF apparaissent « bientôt » dans le formulaire.
-2. **Pesée IPF** : n° de tirage, premières barres, hauteurs de rack par mouvement ; import CSV étendu.
+2. **Pesée IPF** — *fait* : formats IPF créables (préparation seulement, démarrage bloqué), athlètes sans barre, n° de tirage (saisi ou tiré au sort), premières barres (multiples de 2,5 kg, au moins barre + colliers) enregistrées comme 1er essai dans la table `essais`, racks squat et bench ; import CSV sans colonne barre. Reste pour l'étape 3 : groupes de passage (vagues) par catégorie sans barre.
 3. **Moteur d'essais** (service et tests unitaires, sans écran) : création des essais, ordre de passage par tours, règles d'annonce et de changement, décision à 2 contre 1, total, zéro.
 4. **Régie IPF** : déroulé complet ; la régie peut saisir la décision elle-même (secours si une tablette tombe).
 5. **Tablettes arbitres** : rôle, page, choix du poste, votes en temps réel (Reverb), lampes.
