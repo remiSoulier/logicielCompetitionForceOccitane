@@ -102,7 +102,8 @@ class ChargeursTest extends TestCase
         $this->athlete(['prenom' => 'Hugo', 'nom' => 'Martin']);
 
         $this->actingAs(User::factory()->create())->get('/admin/pesee')->assertOk()->assertSee('Martin');
-        $this->actingAs(User::factory()->regie()->create())->get('/admin/pesee')->assertRedirect();
+        auth()->logout();
+        $this->asRegie($this->competition)->get('/admin/pesee')->assertRedirect('/login');
     }
 
     public function test_the_weigh_in_saves_the_settings_and_recomputes_the_automatic_weight_category(): void

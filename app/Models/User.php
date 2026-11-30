@@ -26,16 +26,12 @@ class User extends Authenticatable
         'password',
     ];
 
-    /** Full access: competition setup, athletes, categories, groups. */
+    /**
+     * Every account is an organiser (admin) who manages their own
+     * competitions. The régie and the referees connect with access codes,
+     * without an account.
+     */
     public const ROLE_ADMIN = 'admin';
-
-    /** Counting only: the régie screen, the ranking and the TV screen. */
-    public const ROLE_REGIE = 'regie';
-
-    public const ROLES = [
-        self::ROLE_ADMIN => 'Administrateur',
-        self::ROLE_REGIE => 'Régie (comptage uniquement)',
-    ];
 
     /**
      * The attributes that should be hidden for serialization.

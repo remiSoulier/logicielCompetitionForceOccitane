@@ -118,7 +118,8 @@ class GeneralRankingTest extends TestCase
         $this->actingAs($admin)->post("/admin/ordre-passage/groupes/{$group->id}/classement-separe")->assertSessionHas('success');
         $this->assertTrue($group->fresh()->classement_separe);
 
-        $this->actingAs(User::factory()->regie()->create())->post("/admin/ordre-passage/groupes/{$group->id}/classement-separe");
+        auth()->logout();
+        $this->asRegie($group->competition)->post("/admin/ordre-passage/groupes/{$group->id}/classement-separe")->assertRedirect('/login');
         $this->assertTrue($group->fresh()->classement_separe);
     }
 

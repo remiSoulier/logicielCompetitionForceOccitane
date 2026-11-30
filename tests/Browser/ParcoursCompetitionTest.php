@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\User;
+use App\Services\AccessCodeService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -45,9 +46,10 @@ class ParcoursCompetitionTest extends DuskTestCase
     {
         $athlete = $this->athlete(['prenom' => 'Léa', 'nom' => 'Garcia']);
 
-        $this->browse(function (Browser $browser) {
-            $browser->loginAs(User::factory()->regie()->create())
-                ->visit('/regie')
+        $code = app(AccessCodeService::class)->generate($this->competition, 'regie', null, null);
+        $this->browse(function (Browser $browser) use ($code) {
+            $browser->visit('/acces/'.$code->code)
+                ->click('form button[type=submit]')
                 ->waitUntil('document.querySelector("#regie-idle-name").textContent.includes("Léa")')
                 ->click('#regie-start-btn')
                 ->waitFor('#regie-plus')

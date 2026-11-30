@@ -4,7 +4,7 @@ namespace Tests\Browser;
 
 use App\Models\Athlete;
 use App\Models\Competition;
-use App\Models\User;
+use App\Services\AccessCodeService;
 use App\Services\AttemptService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
@@ -36,10 +36,12 @@ class RegieIpfTest extends DuskTestCase
         app(AttemptService::class)->prepare($competition);
 
         // Textes lus sans la mise en capitales de l'affichage (textContent).
-        $this->browse(function (Browser $browser) {
+        // The régie tablet connects with a régie access code.
+        $code = app(AccessCodeService::class)->generate($competition, 'regie', null, null);
+        $this->browse(function (Browser $browser) use ($code) {
             $browser->resize(1280, 1000)
-                ->loginAs(User::factory()->regie()->create())
-                ->visit('/regie')
+                ->visit('/acces/'.$code->code)
+                ->click('form button[type=submit]')
                 ->waitUntil('document.querySelector("#ipf-name").textContent.includes("Léa")')
                 ->waitUntil('document.querySelector("#ipf-lift").textContent.includes("Squat")')
                 ->waitUntil('document.querySelector("#ipf-round").textContent.includes("Tour 1 / 3")')

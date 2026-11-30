@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The régie: a staff account, or a device connected with a régie access
- * code (to the code's competition only).
+ * The régie: an organiser's account (in the competition they opened), or a
+ * device connected with a régie access code (to the code's competition only).
  */
 class EnsureRegieAccess
 {

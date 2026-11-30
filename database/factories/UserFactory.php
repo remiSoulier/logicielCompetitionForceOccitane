@@ -35,14 +35,6 @@ class UserFactory extends Factory
     }
 
     /**
-     * A counting-only account (régie).
-     */
-    public function regie(): static
-    {
-        return $this->state(fn (array $attributes) => ['role' => User::ROLE_REGIE]);
-    }
-
-    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

@@ -27,29 +27,29 @@ class RolesTest extends TestCase
     public function test_home_after_login_depends_on_the_role(): void
     {
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertRedirect(route('admin.dashboard'));
-        $this->actingAs(User::factory()->regie()->create())->get('/dashboard')->assertRedirect(route('regie.index'));
     }
 
-    public function test_a_regie_account_can_count_but_not_administer(): void
+    public function test_a_regie_tablet_can_count_but_not_administer(): void
     {
         Event::fake();
-        $regie = User::factory()->regie()->create();
+        session()->forget('current_competition_id');
         $athlete = Athlete::factory()->create(['competition_id' => $this->competition->id]);
+        $tablet = $this->asRegie($this->competition);
 
         // Counting works.
         // No link to the passage-order administration (the « Salle de chauffe » screen may mention the order).
-        $this->actingAs($regie)->get('/regie')->assertOk()->assertDontSee(route('admin.ordre-passage.index'));
-        $this->actingAs($regie)->postJson('/api/regie/passage/start', ['athlete_id' => $athlete->id])->assertOk();
+        $tablet->get('/regie')->assertOk()->assertDontSee(route('admin.ordre-passage.index'));
+        $tablet->postJson('/api/regie/passage/start', ['athlete_id' => $athlete->id])->assertOk();
 
-        // Administration is closed: pages send back to the régie, actions change nothing.
+        // Administration is closed: it needs an organiser account.
         foreach (['/admin', '/admin/athletes', '/admin/categories', '/admin/ordre-passage', '/admin/competitions'] as $page) {
-            $this->actingAs($regie)->get($page)->assertRedirect(route('regie.index'));
+            $tablet->get($page)->assertRedirect('/login');
         }
 
-        $this->actingAs($regie)->delete("/admin/athletes/{$athlete->id}")->assertRedirect(route('regie.index'));
+        $tablet->delete("/admin/athletes/{$athlete->id}")->assertRedirect('/login');
         $this->assertModelExists($athlete);
 
-        $this->actingAs($regie)->postJson('/admin/ordre-passage/groupes', ['nom' => 'Pirate'])->assertForbidden();
+        $tablet->postJson('/admin/ordre-passage/groupes', ['nom' => 'Pirate'])->assertUnauthorized();
         $this->assertSame(0, $this->competition->passageGroups()->count());
     }
 
@@ -63,7 +63,7 @@ class RolesTest extends TestCase
 
     public function test_the_command_creates_an_account_and_refuses_a_weak_password(): void
     {
-        $this->artisan('fo:compte', ['--email' => 'regie2@example.test', '--name' => 'Table 2', '--role' => 'regie'])
+        $this->artisan('fo:compte', ['--email' => 'orga2@example.test', '--name' => 'Organisateur 2'])
             ->expectsQuestion('Mot de passe', 'password')
             ->expectsOutputToContain('au moins 12 caractères')
             ->expectsQuestion('Mot de passe', 'Barre-100kg!Occitane')
@@ -71,21 +71,22 @@ class RolesTest extends TestCase
             ->expectsOutputToContain('Compte créé')
             ->assertSuccessful();
 
-        $user = User::where('email', 'regie2@example.test')->firstOrFail();
-        $this->assertSame(User::ROLE_REGIE, $user->role);
+        $user = User::where('email', 'orga2@example.test')->firstOrFail();
+        $this->assertSame(User::ROLE_ADMIN, $user->role);
         $this->assertTrue(Hash::check('Barre-100kg!Occitane', $user->password));
     }
 
-    public function test_the_command_changes_the_role_of_an_existing_account(): void
+    public function test_the_command_updates_an_existing_account(): void
     {
-        $user = User::factory()->create(['email' => 'staff@example.test']);
+        $user = User::factory()->create(['email' => 'staff@example.test', 'role' => 'regie']);
 
-        $this->artisan('fo:compte', ['--email' => 'staff@example.test', '--role' => 'regie'])
+        $this->artisan('fo:compte', ['--email' => 'staff@example.test'])
             ->expectsConfirmation('Changer le mot de passe ?', 'no')
             ->expectsOutputToContain('Compte mis à jour')
             ->assertSuccessful();
 
-        $this->assertSame(User::ROLE_REGIE, $user->fresh()->role);
+        // Every account is an organiser now.
+        $this->assertSame(User::ROLE_ADMIN, $user->fresh()->role);
     }
 
     public function test_a_new_password_must_be_strong(): void
@@ -109,7 +110,8 @@ class RolesTest extends TestCase
 
         $this->getJson('/api/competition/live')->assertOk()->assertJsonPath('nextAthlete.category_label', null);
 
-        $this->actingAs(User::factory()->regie()->create())->get('/regie')
+        session()->forget('current_competition_id');
+        $this->asRegie($this->competition)->get('/regie')
             ->assertOk()
             ->assertSee('le résultat de cet athlète n\'apparaîtra pas au classement', false);
     }

@@ -30,15 +30,6 @@ class CompetitionSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
-        User::firstOrCreate(
-            ['email' => 'regie@force-occitane.test'],
-            [
-                'name' => 'Régie',
-                'role' => User::ROLE_REGIE,
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-            ]
-        );
 
         // Une compétition entièrement fictive (aucune personne réelle).
         $this->call(TestCompetitionSeeder::class);

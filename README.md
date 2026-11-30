@@ -338,7 +338,7 @@ Commandes utiles, à lancer dans le dossier du projet :
 ```bash
 docker compose ps                               # état des services
 docker compose logs -f app                      # journal du site
-docker compose exec app php artisan fo:compte   # créer un compte, changer un mot de passe
+docker compose exec app php artisan fo:compte   # créer un compte organisateur, changer un mot de passe
 docker compose --profile en-ligne stop          # tout arrêter (données conservées)
 ```
 
@@ -399,13 +399,15 @@ poste), jusqu'à la clôture ou jusqu'à « Déconnecter ». Un code ne sert qu'
 fois ; « Remplacer » en donne un nouveau (tablette en panne). Pas de compte à
 créer.
 
-| Rôle | Accès |
-|---|---|
-| `admin` | Ses compétitions : préparation, pesée, régie, écrans |
-| `regie` | Régie (avec la pause) et écrans ; toute page `/admin` renvoie vers la régie |
-| code d'accès | Régie (avec la pause) ou page arbitre de son poste, pour une seule compétition ; rien d'autre |
+| Accès | Pour qui | Ce qu'il ouvre |
+|---|---|---|
+| Compte organisateur (admin) | Toi et les organisateurs que tu crées | Ses compétitions : préparation, pesée, régie, écrans, codes d'accès |
+| Code « Régie » | Tablette de la table | La régie (avec la pause) d'une seule compétition ; rien d'autre |
+| Code « Arbitre » | Téléphone ou tablette d'un arbitre | La page arbitre de son poste, pour une seule compétition |
 
-Créer un compte, ou changer le rôle ou le mot de passe d'un compte :
+Il n'y a plus de comptes `regie` : ils ont été remplacés par les codes.
+
+Créer un compte organisateur, ou changer le mot de passe d'un compte :
 `php artisan fo:compte` (sous Docker : `docker compose exec app php artisan
 fo:compte`).
 
@@ -415,12 +417,11 @@ fo:compte`).
   l'historique du terminal.
 
 Pas d'inscription libre, de suppression de compte ni de réinitialisation par
-e-mail : c'est un outil fermé pour le staff du club. Chacun change son mot de
-passe dans « Mon compte ».
+e-mail : les comptes organisateurs se créent avec `fo:compte`. Chacun change
+son mot de passe dans « Mon compte ».
 
 Comptes de **démonstration** du seeder, à n'utiliser qu'en local :
-`admin@force-occitane.test` et `regie@force-occitane.test`, mot de passe
-`password`. ⚠️ À supprimer ou à changer avant une vraie compétition.
+`admin@force-occitane.test`, mot de passe `password`. ⚠️ À supprimer ou à changer avant une vraie compétition.
 
 ## Données personnelles
 

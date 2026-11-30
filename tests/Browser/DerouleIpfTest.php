@@ -5,7 +5,6 @@ namespace Tests\Browser;
 use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
-use App\Models\User;
 use App\Services\AccessCodeService;
 use App\Services\CompetitionService;
 use Database\Seeders\IpfTestCompetitionSeeder;
@@ -34,9 +33,10 @@ class DerouleIpfTest extends DuskTestCase
         Competition::where('id', '!=', $competition->id)->update(['statut' => 'preparation']);
 
         $this->browse(function (Browser $regie, Browser $arbitre, Browser $salle) use ($competition) {
+            $regieCode = app(AccessCodeService::class)->generate($competition, 'regie', null, null);
             $regie->resize(1280, 1000)
-                ->loginAs(User::factory()->regie()->create())
-                ->visit('/regie')
+                ->visit('/acces/'.$regieCode->code)
+                ->click('form button[type=submit]')
                 ->waitFor('#ipf-start:not([disabled])')
                 ->click('#ipf-start')
                 ->waitFor('#ipf-decision:not(.hidden)');

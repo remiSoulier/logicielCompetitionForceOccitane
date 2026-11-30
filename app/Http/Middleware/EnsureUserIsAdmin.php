@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Administration is reserved to "admin" accounts. A régie account is sent
- * back to the counting screen, which is all it is meant to use.
+ * Administration is reserved to organiser accounts (every account is one;
+ * the régie and the referees use access codes, without an account).
  */
 class EnsureUserIsAdmin
 {
@@ -22,6 +22,6 @@ class EnsureUserIsAdmin
             abort(403, 'Accès réservé aux administrateurs.');
         }
 
-        return redirect()->route('regie.index')->with('error', 'Accès réservé aux administrateurs : ce compte sert uniquement à la régie.');
+        return redirect()->route('login');
     }
 }

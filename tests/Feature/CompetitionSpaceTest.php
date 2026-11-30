@@ -112,10 +112,10 @@ class CompetitionSpaceTest extends TestCase
         $this->actingAs($this->alice)->post("/admin/competitions/{$demo->id}/entrer")->assertRedirect(route('admin.dashboard'));
     }
 
-    public function test_a_regie_account_keeps_working_on_the_competition_in_progress(): void
+    public function test_a_regie_tablet_works_on_the_competition_of_its_code(): void
     {
-        $this->competitionOf($this->alice, ['statut' => 'en_cours']);
+        $mine = $this->competitionOf($this->alice, ['statut' => 'en_cours', 'nom' => 'Open d\'Alice']);
 
-        $this->actingAs(User::factory()->regie()->create())->get('/regie')->assertOk();
+        $this->asRegie($mine)->get('/regie')->assertOk()->assertSee('Open d&#039;Alice', false);
     }
 }

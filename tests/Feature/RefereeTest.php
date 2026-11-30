@@ -56,7 +56,7 @@ class RefereeTest extends TestCase
      */
     private function referee(): static
     {
-        $this->staff ??= User::factory()->regie()->create();
+        $this->staff ??= User::factory()->create();
 
         return $this->actingAs($this->staff)->withSession(['current_competition_id' => $this->competition->id]);
     }
@@ -97,7 +97,7 @@ class RefereeTest extends TestCase
 
         // Two votes out of three: still on the platform, colours hidden.
         $this->assertSame('en_cours', $attempt->fresh()->statut);
-        $this->actingAs(User::factory()->regie()->create())->getJson('/api/regie/ipf/etat')
+        $this->actingAs(User::factory()->create())->withSession(['current_competition_id' => $this->competition->id])->getJson('/api/regie/ipf/etat')
             ->assertJsonPath('arbitres.votes', ['gauche', 'centre'])
             ->assertJsonPath('en_cours.id', $attempt->id);
         auth()->logout();

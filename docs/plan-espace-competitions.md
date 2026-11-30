@@ -21,7 +21,7 @@ ses propres adresses d'écrans.
    (le code fixe le poste). Consommé à la première utilisation ; l'appareil
    reste connecté à cette compétition seulement, avec ce rôle seulement,
    jusqu'à la clôture ou jusqu'à ce que l'admin le déconnecte. Liste des
-   appareils connectés, régénération. Remplace les comptes `regie` et le lien
+   appareils connectés, régénération. A remplacé les comptes `regie` (supprimés) et le lien
    arbitres actuel.
 4. **Adresses par compétition** — *fait* : chaque compétition a un code public
    de 6 caractères ; ses écrans et leurs données sont sous `/c/{code}/…`

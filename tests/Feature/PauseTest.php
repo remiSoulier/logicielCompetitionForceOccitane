@@ -20,8 +20,6 @@ class PauseTest extends TestCase
 
     private Competition $competition;
 
-    private User $regie;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,12 +27,11 @@ class PauseTest extends TestCase
         $this->freezeSecond();
 
         $this->competition = Competition::factory()->create(['statut' => 'en_cours']);
-        $this->regie = User::factory()->regie()->create();
     }
 
     private function action(array $data)
     {
-        return $this->actingAs($this->regie)->postJson('/pause/gestion', $data);
+        return $this->asRegie($this->competition)->postJson('/pause/gestion', $data);
     }
 
     private function pause(): array
@@ -46,10 +43,10 @@ class PauseTest extends TestCase
     {
         $this->postJson('/pause/gestion', ['action' => 'terminer'])->assertUnauthorized();
 
-        $this->actingAs($this->regie)->get('/regie')->assertOk()->assertSee('Pause entre deux groupes')->assertSee('Démarrer la pause');
+        $this->asRegie($this->competition)->get('/regie')->assertOk()->assertSee('Pause entre deux groupes')->assertSee('Démarrer la pause');
 
         // Former addresses.
-        $this->actingAs($this->regie)->get('/pause/gestion')->assertRedirect(route('regie.index').'#pause');
+        $this->asRegie($this->competition)->get('/pause/gestion')->assertRedirect(route('regie.index').'#pause');
         $this->get('/pause')->assertRedirect(route('ecran', 'pause'));
     }
 
@@ -150,7 +147,11 @@ class PauseTest extends TestCase
         $this->action(['action' => 'suspendre'])->assertUnprocessable()->assertJsonPath('message', 'Le minuteur n\'est pas en marche.');
         $this->action(['action' => 'ajuster', 'secondes' => 60])->assertUnprocessable()->assertJsonPath('message', 'Aucune pause en cours.');
 
+        // Closed: the tablet's code no longer works; the organiser gets the reason.
         $this->competition->update(['statut' => 'terminee']);
-        $this->action(['action' => 'demarrer', 'minutes' => 5])->assertUnprocessable()->assertJsonPath('message', 'La compétition est terminée.');
+        $this->action(['action' => 'demarrer', 'minutes' => 5])->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->withSession(['current_competition_id' => $this->competition->id])
+            ->postJson('/pause/gestion', ['action' => 'demarrer', 'minutes' => 5])
+            ->assertUnprocessable()->assertJsonPath('message', 'La compétition est terminée.');
     }
 }

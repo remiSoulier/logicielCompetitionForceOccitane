@@ -21,10 +21,10 @@ class AppareilsTest extends TestCase
         config(['services.reseau_local.adresse' => null, 'services.classement_en_ligne.url' => null]);
     }
 
-    public function test_the_page_needs_an_account_and_is_open_to_the_regie(): void
+    public function test_the_page_needs_an_organiser_account(): void
     {
         $this->get('/appareils')->assertRedirect('/login');
-        $this->actingAs(User::factory()->regie()->create())->get('/appareils')->assertOk();
+        $this->actingAs(User::factory()->create())->get('/appareils')->assertOk();
     }
 
     public function test_opened_from_another_device_it_uses_the_address_of_the_request(): void

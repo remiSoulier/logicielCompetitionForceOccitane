@@ -76,7 +76,6 @@ Route::prefix('api/competition')->name('api.competition.')->group(function () {
 // Home after login: an admin's list of competitions (or the competition
 // they opened), the régie for a counting-only account.
 Route::get('/dashboard', fn () => redirect()->route(match (true) {
-    ! auth()->user()->isAdmin() => 'regie.index',
     app(CurrentCompetitionService::class)->opened() !== null => 'admin.dashboard',
     default => 'admin.competitions.index',
 }))

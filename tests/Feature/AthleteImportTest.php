@@ -198,6 +198,6 @@ class AthleteImportTest extends TestCase
 
     public function test_only_admins_can_import(): void
     {
-        $this->actingAs(User::factory()->regie()->create())->get('/admin/athletes/import')->assertRedirect();
+        $this->asRegie(Competition::factory()->create())->get('/admin/athletes/import')->assertRedirect('/login');
     }
 }

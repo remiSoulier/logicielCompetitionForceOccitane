@@ -23,7 +23,7 @@ class AccessCodeService
 
     private const LENGTH = 6;
 
-    private const SESSION_KEY = 'code_acces_id';
+    public const SESSION_KEY = 'code_acces_id';
 
     /** A device is « seen » again at most once a minute. */
     private const SEEN_EVERY_SECONDS = 60;

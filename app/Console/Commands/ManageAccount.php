@@ -9,11 +9,11 @@ use Illuminate\Validation\Rules\Password;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
-use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
 /**
- * Create a staff account, or change the role / password of an existing one.
+ * Create an organiser (admin) account, or change the password of an
+ * existing one. The régie and the referees use access codes, no account.
  * The password is always typed in a hidden prompt, never passed as an
  * option (it would stay in the shell history).
  */
@@ -21,10 +21,9 @@ class ManageAccount extends Command
 {
     protected $signature = 'fo:compte
                             {--email= : Adresse e-mail du compte}
-                            {--name= : Nom affiché}
-                            {--role= : admin ou regie}';
+                            {--name= : Nom affiché}';
 
-    protected $description = 'Crée un compte staff (admin ou régie) ou modifie le rôle et le mot de passe d\'un compte existant';
+    protected $description = 'Crée un compte organisateur (admin) ou change le mot de passe d\'un compte existant';
 
     public function handle(): int
     {
@@ -41,22 +40,17 @@ class ManageAccount extends Command
         }
 
         $user = User::where('email', $email)->first();
-        $role = $this->askRole($user?->role);
-
-        if ($role === null) {
-            return self::FAILURE;
-        }
 
         if ($user) {
-            $this->info("Compte existant : {$user->name} ({$user->email}), rôle actuel : ".(User::ROLES[$user->role] ?? $user->role).'.');
-            $user->role = $role;
+            $this->info("Compte existant : {$user->name} ({$user->email}).");
+            $user->role = User::ROLE_ADMIN;
 
             if (confirm('Changer le mot de passe ?', default: false)) {
                 $user->password = $this->askPassword();
             }
 
             $user->save();
-            $this->info('Compte mis à jour : '.User::ROLES[$role].'.');
+            $this->info('Compte mis à jour.');
 
             return self::SUCCESS;
         }
@@ -66,31 +60,14 @@ class ManageAccount extends Command
         User::create([
             'name' => $name,
             'email' => $email,
-            'role' => $role,
+            'role' => User::ROLE_ADMIN,
             'password' => $this->askPassword(),
             'email_verified_at' => now(),
         ]);
 
-        $this->info("Compte créé : {$name} ({$email}), ".User::ROLES[$role].'.');
+        $this->info("Compte créé : {$name} ({$email}).");
 
         return self::SUCCESS;
-    }
-
-    private function askRole(?string $current): ?string
-    {
-        $role = $this->option('role') ?: select(
-            label: 'Rôle',
-            options: User::ROLES,
-            default: $current ?? User::ROLE_REGIE,
-        );
-
-        if (! array_key_exists($role, User::ROLES)) {
-            $this->error('Rôle inconnu : utilisez « admin » ou « regie ».');
-
-            return null;
-        }
-
-        return $role;
     }
 
     /**

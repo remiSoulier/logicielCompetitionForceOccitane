@@ -46,9 +46,7 @@
 
     // Un compte régie ne voit que ce qu'il peut utiliser : régie (avec la pause) et écrans.
     if (! $isAdmin) {
-        $allowed = $accessCode
-            ? ['regie.index', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement']
-            : ['regie.index', 'appareils', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
+        $allowed = ['regie.index', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
         $navGroups = collect($navGroups)
             ->map(fn ($group) => isset($group['items'])
                 ? ['items' => array_values(array_filter($group['items'], fn ($item) => in_array($item['route'], $allowed, true)))] + $group
