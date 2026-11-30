@@ -80,16 +80,20 @@ class Athlete extends Model
     }
 
     /**
-     * Key of the ranking category (bar × weight × age), or null when the
-     * athlete is not fully categorised.
+     * Key of the ranking category (bar × weight × age in max reps, weight ×
+     * age in IPF), or null when the athlete is not fully categorised.
      */
     public function categoryKey(): ?string
     {
-        if (! $this->bar_id || ! $this->weight_category_id || ! $this->age_category_id) {
+        if (! $this->weight_category_id || ! $this->age_category_id) {
             return null;
         }
 
-        return "{$this->bar_id}-{$this->weight_category_id}-{$this->age_category_id}";
+        if (! $this->bar_id && $this->competition->usesBars()) {
+            return null;
+        }
+
+        return PassageGroupCategory::makeKey($this->bar_id, $this->weight_category_id, $this->age_category_id);
     }
 
     /**

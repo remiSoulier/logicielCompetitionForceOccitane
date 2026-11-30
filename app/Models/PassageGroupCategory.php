@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Assignment of a ranking category (bar × weight × age) to a passage group.
+ * Assignment of a ranking category (bar × weight × age, or weight × age in
+ * IPF) to a passage group.
  */
 class PassageGroupCategory extends Model
 {
@@ -39,14 +40,22 @@ class PassageGroupCategory extends Model
 
     public function key(): string
     {
-        return "{$this->bar_id}-{$this->weight_category_id}-{$this->age_category_id}";
+        return self::makeKey($this->bar_id, $this->weight_category_id, $this->age_category_id);
+    }
+
+    /** Category key; no bar (IPF) gives « 0 ». */
+    public static function makeKey(?int $barId, int $weightCategoryId, int $ageCategoryId): string
+    {
+        return ($barId ?? 0)."-{$weightCategoryId}-{$ageCategoryId}";
     }
 
     /**
-     * "Senior — Femmes -63 kg · 50 kg"
+     * "Senior — Femmes -63 kg · 50 kg", without the bar in IPF.
      */
     public function label(): string
     {
-        return "{$this->ageCategory?->nom} — {$this->weightCategory?->displayName()} · {$this->bar?->chargeFormatted()} kg";
+        $label = "{$this->ageCategory?->nom} — {$this->weightCategory?->displayName()}";
+
+        return $this->bar ? "{$label} · {$this->bar->chargeFormatted()} kg" : $label;
     }
 }

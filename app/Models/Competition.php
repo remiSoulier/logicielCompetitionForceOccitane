@@ -24,6 +24,7 @@ class Competition extends Model
         'poids_collier',
         'statut',
         'athlete_en_cours_id',
+        'essai_en_cours_id',
         'pause_fin',
         'pause_restant',
         'pause_message',
@@ -182,7 +183,15 @@ class Competition extends Model
 
     public function athletes(): HasMany
     {
-        return $this->hasMany(Athlete::class);
+        // Athletes loaded from here know their competition without a query
+        // (their ranking category depends on the format).
+        return $this->hasMany(Athlete::class)->chaperone();
+    }
+
+    /** IPF: the attempt on the platform. */
+    public function essaiEnCours(): BelongsTo
+    {
+        return $this->belongsTo(Attempt::class, 'essai_en_cours_id');
     }
 
     public function athleteEnCours(): BelongsTo

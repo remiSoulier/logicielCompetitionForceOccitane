@@ -36,8 +36,8 @@ class PassageOrderService
             ->orderBy('ordre')->orderBy('id')->get()
             ->each(fn (PassageGroup $group) => $group->setRelation('categories', $group->categories
                 ->sortBy(fn ($category) => [
-                    $category->bar->sexe === 'F' ? 0 : 1,
-                    (float) $category->bar->charge,
+                    $category->weightCategory->sexe === 'F' ? 0 : 1,
+                    (float) ($category->bar?->charge ?? 0),
                     ...$category->weightCategory->sortKey(),
                     $category->ageCategory->ordre,
                 ])
@@ -49,7 +49,8 @@ class PassageOrderService
         $athletes = $competition->athletes()
             ->with(['weightCategory', 'ageCategory', 'bar'])
             ->where('statut', '!=', 'forfait')
-            ->get();
+            ->get()
+            ->each(fn (Athlete $athlete) => $athlete->setRelation('competition', $competition));
 
         $assignments = [];
         $byGroup = $athletes->groupBy(function (Athlete $athlete) use ($groupByCategory, &$assignments) {
@@ -91,12 +92,15 @@ class PassageOrderService
 
     /**
      * Lightest bar first, then the manual order, then registration order.
+     * In IPF (no bar) the lot number comes first: the order of each round is
+     * computed from the declared weights by AttemptService.
      */
     private function sortWithinGroup(Collection $athletes): Collection
     {
         return $athletes
             ->sortBy([
                 fn (Athlete $a, Athlete $b) => (float) ($a->bar?->charge ?? PHP_INT_MAX) <=> (float) ($b->bar?->charge ?? PHP_INT_MAX),
+                fn (Athlete $a, Athlete $b) => ($a->numero_tirage ?? PHP_INT_MAX) <=> ($b->numero_tirage ?? PHP_INT_MAX),
                 fn (Athlete $a, Athlete $b) => $a->ordre_passage <=> $b->ordre_passage,
                 fn (Athlete $a, Athlete $b) => $a->id <=> $b->id,
             ])
