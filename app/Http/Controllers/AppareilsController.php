@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CurrentCompetitionService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 class AppareilsController extends Controller
 {
     private const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
+
+    public function __construct(private CurrentCompetitionService $currentCompetitionService) {}
 
     public function show(Request $request): View
     {
@@ -34,6 +37,18 @@ class AppareilsController extends Controller
             ['titre' => 'Passage (bandeau)', 'chemin' => '/ecran/passage'],
             ['titre' => 'Pause', 'chemin' => '/ecran/pause'],
         ];
+
+        // IPF: the referees' page, opened without an account through a
+        // secret link (keep this QR code for the referees only).
+        $competition = $this->currentCompetitionService->get();
+        if ($competition?->isIpf()) {
+            $pages[] = [
+                'titre' => 'Arbitres',
+                'pour' => $competition->nombre_arbitres.' arbitre'.($competition->nombre_arbitres > 1 ? 's' : '').' : à scanner par les arbitres seulement',
+                'chemin' => '/arbitre/acces/'.$competition->refereeToken(),
+                'arbitres' => true,
+            ];
+        }
 
         $withQr = fn (array $page) => $page + ['url' => $base.$page['chemin'], 'qr' => $base ? $this->qr($base.$page['chemin']) : null];
 

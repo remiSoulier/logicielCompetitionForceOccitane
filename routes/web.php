@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\PeseeController;
 use App\Http\Controllers\Admin\WeightCategoryController;
 use App\Http\Controllers\Api\CompetitionStateController;
 use App\Http\Controllers\AppareilsController;
+use App\Http\Controllers\ArbitreController;
 use App\Http\Controllers\ClassementController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\PauseController;
@@ -32,6 +33,15 @@ Route::get('/ecran/{mode}', [LiveController::class, 'ecran'])->whereIn('mode', [
 // Former address of the break display.
 Route::get('/pause', fn () => redirect()->route('ecran', 'pause'))->name('pause');
 Route::get('/classement', [ClassementController::class, 'show'])->name('classement');
+
+// Referees: opened with the referees' QR code (no account) or by logged-in staff.
+Route::get('/arbitre', [ArbitreController::class, 'show'])->name('arbitre');
+Route::get('/arbitre/acces/{token}', [ArbitreController::class, 'access'])->name('arbitre.access');
+Route::prefix('api/arbitre')->name('api.arbitre.')->group(function () {
+    Route::get('etat', [ArbitreController::class, 'state'])->name('state');
+    Route::post('poste', [ArbitreController::class, 'claim'])->name('claim');
+    Route::post('vote', [ArbitreController::class, 'vote'])->name('vote');
+});
 
 // Public read-only API consumed by /live and /classement.
 Route::prefix('api/competition')->name('api.competition.')->group(function () {

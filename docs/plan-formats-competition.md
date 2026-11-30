@@ -68,7 +68,7 @@ Chaque étape est livrable et testée seule.
 2. **Pesée IPF** — *fait* : formats IPF créables (préparation seulement, démarrage bloqué), athlètes sans barre, n° de tirage (saisi ou tiré au sort), premières barres (multiples de 2,5 kg, au moins barre + colliers) enregistrées comme 1er essai dans la table `essais`, racks squat et bench ; import CSV sans colonne barre. Reste pour l'étape 3 : groupes de passage (vagues) par catégorie sans barre.
 3. **Moteur d'essais** — *fait* (`AttemptService`, sans écran) : vagues par catégorie poids × âge sans barre ; ordre mouvement → vague → tour → charge → n° de tirage ; charge par défaut (+2,5 kg réussi, même charge raté) ; règles d'annonce (multiple de 2,5, minimum selon l'essai précédent, barre qui ne redescend pas dans un tour) ; changements (1re barre ×2 jusqu'au début du mouvement pour la vague, 3e essai de terre ×2, autres figés) ; lancement d'un seul essai à la fois, décision, correction jury, total et zéro. Le minuteur d'annonce d'une minute arrive avec la régie (étape 4).
 4. **Régie IPF** — *fait* : les compétitions IPF démarrent ; page Régie IPF (mouvement, vague, tour ; plateau avec « Barre chargée » qui lance le chrono d'une minute ; décision Valide / Refusé saisie par la table ; ordre du tour ; feuille de vague avec annonces et délai d'une minute, après lequel la charge par défaut s'applique ; correction jury du dernier essai). Les écrans salle, chargeurs et bandeau restent ceux du max reps jusqu'à l'étape 6.
-5. **Tablettes arbitres** : rôle, page, choix du poste, votes en temps réel (Reverb), lampes.
+5. **Tablettes arbitres** — *fait* : 1, 2 ou 3 arbitres par compétition (3 : 2 blanches sur 3 ; 2 : les deux blanches ; 1 : sa lampe). Page `/arbitre` sans compte, ouverte par le QR code « Arbitres » (lien secret) de Connecter un appareil ; un appareil par poste (« prendre quand même » si une tablette tombe) ; lampe blanche ou rouge avec cartons IPF (rouge, bleu, jaune, motifs par mouvement), modifiable jusqu'au dernier vote ; lampes révélées ensemble ; la régie voit qui a voté et les lampes du dernier essai, et garde la décision de secours.
 6. **Écrans IPF** : écran salle, bandeau, chargeurs, salle de chauffe, minuteurs.
 7. **Classements IPF** : par catégorie, meilleur athlète GL, sans total, publication en ligne (Vercel) adaptée.
 8. **Finitions** : compétitions de test pour chaque format, tests Dusk d'un déroulé IPF, documentation (jour J, README).
@@ -79,5 +79,5 @@ Chaque étape est livrable et testée seule.
    - même e1RM de Wathan, puis points GL du **total** divisés par 3 ;
    - ou pas de classement général pour ces mouvements ;
    - en mouvement libre : classement aux répétitions seulement.
-2. **Nombre d'arbitres** : toujours 3, ou un mode « 1 arbitre » pour les petites compétitions de club ?
-3. **Motifs de refus** (cartons rouge / bleu / jaune de l'IPF) : à afficher, ou lampe seule ?
+2. ~~Nombre d'arbitres~~ : 1, 2 ou 3, réglé sur la compétition.
+3. ~~Motifs de refus~~ : cartons IPF affichés.

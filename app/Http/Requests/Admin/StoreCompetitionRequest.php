@@ -25,6 +25,8 @@ class StoreCompetitionRequest extends FormRequest
                 'nullable', 'string', 'max:60',
                 Rule::requiredIf(fn () => $this->input('format', 'max_reps') === 'max_reps' && $this->input('mouvement') === 'libre'),
             ],
+            // IPF: referees on tablets (1, 2 or 3).
+            'nombre_arbitres' => ['sometimes', 'required', Rule::in([1, 2, 3])],
             // Used to tell the loaders which plates to put on the bar.
             'poids_barre' => ['sometimes', 'required', 'numeric', 'min:0', 'max:50'],
             'poids_collier' => ['sometimes', 'required', 'numeric', 'min:0', 'max:5'],

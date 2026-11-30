@@ -59,13 +59,35 @@ if (root) {
         $('ipf-finished').classList.toggle('hidden', !state.termine);
         $('ipf-clock').classList.toggle('hidden', !state.horloge_fin);
 
+        renderReferees();
+
         const last = state.dernier;
         $('ipf-last').classList.toggle('hidden', !last);
         if (last) {
             const lift = { squat: 'squat', bench: 'bench', deadlift: 'terre' }[last.mouvement];
             $('ipf-last-text').textContent = `${last.nom_complet} — ${lift} ${last.numero} à ${kg(last.charge)} : ${last.statut === 'valide' ? 'valide' : 'refusé'}${last.corrige ? ' (corrigé)' : ''}`;
             $('ipf-last-correct').textContent = last.statut === 'valide' ? 'Corriger en refusé' : 'Corriger en valide';
+            $('ipf-last-lights').innerHTML = (last.lumieres ?? []).map((light) => {
+                const color = light.blanche === null ? 'bg-gray-200' : light.blanche ? 'bg-white ring-2 ring-force-black' : 'bg-force-red';
+                const cards = (light.cartons ?? []).map((c) => `<span class="inline-block w-2.5 h-3.5 ${CARD_CLASSES[c]}" title="Carton ${c}"></span>`).join('');
+                return `<span class="inline-flex items-center gap-0.5" title="${escapeHtml(POSTS[light.poste])}"><span class="inline-block w-4 h-4 rounded-full ${color}"></span>${cards}</span>`;
+            }).join('');
         }
+    }
+
+    const POSTS = { gauche: 'Arbitre de gauche', centre: 'Arbitre central', droit: 'Arbitre de droite' };
+    const CARD_CLASSES = { rouge: 'bg-force-red', bleu: 'bg-blue-700', jaune: 'bg-yellow-400' };
+
+    // Postes : connecté ou non, a voté ou non (la couleur reste cachée jusqu'à la décision).
+    function renderReferees() {
+        const referees = state.arbitres;
+        $('ipf-referees').innerHTML = referees.postes.map((post) => {
+            const connected = referees.connectes.includes(post);
+            const voted = referees.votes.includes(post);
+            const style = voted ? 'bg-force-black text-white' : connected ? 'bg-force-gray text-force-black' : 'bg-white text-gray-400 ring-1 ring-gray-200';
+            const status = voted ? 'a voté' : connected ? 'attend' : 'non connecté';
+            return `<span class="px-2.5 py-1 ${style}">${escapeHtml(POSTS[post])} · ${status}</span>`;
+        }).join('');
     }
 
     function renderOrder() {

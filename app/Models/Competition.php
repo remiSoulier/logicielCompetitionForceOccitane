@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Competition extends Model
 {
@@ -20,6 +21,8 @@ class Competition extends Model
         'format',
         'mouvement',
         'mouvement_libelle',
+        'nombre_arbitres',
+        'jeton_arbitres',
         'poids_barre',
         'poids_collier',
         'statut',
@@ -37,6 +40,7 @@ class Competition extends Model
             'date' => 'date',
             'pause_fin' => 'datetime',
             'horloge_fin' => 'datetime',
+            'nombre_arbitres' => 'integer',
             'pause_restant' => 'integer',
             'poids_barre' => 'decimal:2',
             'poids_collier' => 'decimal:2',
@@ -68,6 +72,13 @@ class Competition extends Model
         'squat' => 'squat',
         'bench' => 'bench',
         'deadlift' => 'terre',
+    ];
+
+    /** Referee positions by number of referees. */
+    public const REFEREE_POSTS = [
+        1 => ['centre'],
+        2 => ['gauche', 'droit'],
+        3 => ['gauche', 'centre', 'droit'],
     ];
 
     /** Movements of a max reps competition: key => label. */
@@ -107,6 +118,22 @@ class Competition extends Model
             'force_bench' => ['bench'],
             default => [$this->mouvement ?? 'bench'],
         };
+    }
+
+    /** @return list<string> */
+    public function refereePosts(): array
+    {
+        return self::REFEREE_POSTS[$this->nombre_arbitres ?? 3] ?? self::REFEREE_POSTS[3];
+    }
+
+    /** Secret of the referees' link (QR code), created when first needed. */
+    public function refereeToken(): string
+    {
+        if (! $this->jeton_arbitres) {
+            $this->update(['jeton_arbitres' => Str::random(32)]);
+        }
+
+        return $this->jeton_arbitres;
     }
 
     public function formatLabel(): string
