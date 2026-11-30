@@ -51,7 +51,7 @@ class IpfWeighInTest extends TestCase
         return $this->actingAs($this->admin)->patchJson("/admin/pesee/{$athlete->id}", $data);
     }
 
-    public function test_an_ipf_competition_can_be_created_but_not_started_yet(): void
+    public function test_an_ipf_competition_can_be_created_and_started(): void
     {
         $this->actingAs($this->admin)
             ->post('/admin/competitions', ['nom' => 'Open IPF', 'date' => '2027-03-14', 'format' => 'force_3', 'mouvement' => 'libre'])
@@ -64,8 +64,8 @@ class IpfWeighInTest extends TestCase
         $this->assertTrue($competition->usesRack());
         $this->assertFalse($competition->usesBars());
 
-        $this->actingAs($this->admin)->post("/admin/competitions/{$competition->id}/start")->assertSessionHas('error');
-        $this->assertTrue($competition->fresh()->isEnPreparation());
+        $this->actingAs($this->admin)->post("/admin/competitions/{$competition->id}/start")->assertSessionHas('success');
+        $this->assertTrue($competition->fresh()->isEnCours());
     }
 
     public function test_an_ipf_athlete_is_registered_without_a_bar(): void

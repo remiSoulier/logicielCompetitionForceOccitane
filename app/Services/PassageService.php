@@ -30,6 +30,10 @@ class PassageService
                 throw new DomainActionException("La compétition n'est pas en cours.");
             }
 
+            if (! $competition->isMaxReps()) {
+                throw new DomainActionException('Compétition IPF : les essais se lancent depuis la régie IPF.');
+            }
+
             if ($competition->athlete_en_cours_id !== null) {
                 throw new DomainActionException('Impossible de démarrer deux passages simultanément.');
             }

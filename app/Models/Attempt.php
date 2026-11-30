@@ -21,6 +21,7 @@ class Attempt extends Model
         'charge',
         'changements',
         'statut',
+        'annonce_avant',
         'decide_le',
         'corrige',
     ];
@@ -31,6 +32,7 @@ class Attempt extends Model
             'numero' => 'integer',
             'charge' => 'decimal:2',
             'changements' => 'integer',
+            'annonce_avant' => 'datetime',
             'decide_le' => 'datetime',
             'corrige' => 'boolean',
         ];

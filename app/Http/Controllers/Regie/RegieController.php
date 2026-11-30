@@ -18,7 +18,7 @@ class RegieController extends Controller
     {
         $competition = $this->currentCompetitionService->getOrFail();
 
-        return view('regie.index', [
+        return view($competition->isIpf() ? 'regie.ipf' : 'regie.index', [
             'competition' => $competition,
             // Text announced during a break when no message is given.
             'prochainGroupe' => $this->pauseService->nextGroupName($competition),

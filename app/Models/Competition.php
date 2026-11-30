@@ -25,6 +25,7 @@ class Competition extends Model
         'statut',
         'athlete_en_cours_id',
         'essai_en_cours_id',
+        'horloge_fin',
         'pause_fin',
         'pause_restant',
         'pause_message',
@@ -35,6 +36,7 @@ class Competition extends Model
         return [
             'date' => 'date',
             'pause_fin' => 'datetime',
+            'horloge_fin' => 'datetime',
             'pause_restant' => 'integer',
             'poids_barre' => 'decimal:2',
             'poids_collier' => 'decimal:2',
@@ -51,11 +53,8 @@ class Competition extends Model
     /** Formats that can be chosen. */
     public const AVAILABLE_FORMATS = ['max_reps', 'force_3', 'force_bench'];
 
-    /**
-     * Formats that can be started: the IPF ones can be prepared (athletes,
-     * weigh-in) but their competition flow is still being built.
-     */
-    public const RUNNABLE_FORMATS = ['max_reps'];
+    /** Formats that can be started (all of them since the IPF régie). */
+    public const RUNNABLE_FORMATS = ['max_reps', 'force_3', 'force_bench'];
 
     /** The three powerlifting movements, in competition order. */
     public const LIFTS = [

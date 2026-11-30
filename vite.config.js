@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/regie.js',
+                'resources/js/regie-ipf.js',
                 'resources/js/live.js',
                 'resources/js/classement.js',
                 'resources/js/chargeurs.js',
