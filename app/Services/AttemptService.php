@@ -248,10 +248,13 @@ class AttemptService
         });
     }
 
-    /** Decision on the attempt on the platform (2 white lights out of 3 = good lift). */
-    public function decide(Attempt $attempt, bool $good): Attempt
+    /**
+     * Decision on the attempt on the platform, by the referees' tablets
+     * (RefereeService) or entered by the table (« table »).
+     */
+    public function decide(Attempt $attempt, bool $good, string $by = 'table'): Attempt
     {
-        return DB::transaction(function () use ($attempt, $good) {
+        return DB::transaction(function () use ($attempt, $good, $by) {
             $attempt = Attempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
             $competition = Competition::query()->whereKey($attempt->athlete->competition_id)->lockForUpdate()->firstOrFail();
 
@@ -259,7 +262,7 @@ class AttemptService
                 throw new DomainActionException("Cet essai n'est pas en cours.");
             }
 
-            $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now()]);
+            $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now(), 'decide_par' => $by]);
             $competition->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
 
             // One minute to declare the next attempt of the lift.

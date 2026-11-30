@@ -18,7 +18,7 @@
         <env name="DB_DATABASE" value="database/dusk.sqlite" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
-        <env name="CACHE_STORE" value="array" force="true"/>
+        <env name="CACHE_STORE" value="database" force="true"/>
         <env name="SESSION_DRIVER" value="file" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="CLASSEMENT_EN_LIGNE_URL" value="" force="true"/>

@@ -17,6 +17,7 @@ class IpfStateService
         private AttemptService $attemptService,
         private PlateLoadingService $plateLoadingService,
         private LiveStateService $liveStateService,
+        private RefereeService $refereeService,
     ) {}
 
     public function build(Competition $competition): array
@@ -45,7 +46,17 @@ class IpfStateService
             'prochain' => $next ? $this->serializeAttempt($next, $competition) : null,
             'ordre' => $queue ? $queue['attempts']->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all() : [],
             'feuille' => $queue ? $this->sheet($queue) : [],
-            'dernier' => $last ? $this->serializeAttempt($last, $competition) : null,
+            'dernier' => $last ? $this->serializeAttempt($last, $competition) + [
+                'lumieres' => $this->refereeService->lights($last, $competition),
+                'decide_par' => $last->decide_par,
+            ] : null,
+            // Referees' tablets: positions, and which ones voted on the
+            // attempt on the platform (the colours stay hidden until all are in).
+            'arbitres' => [
+                'postes' => $competition->refereePosts(),
+                'connectes' => $this->refereeService->takenPosts($competition),
+                'votes' => $current ? array_values(array_intersect($competition->refereePosts(), $current->decisions()->pluck('poste')->all())) : [],
+            ],
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One attempt of an IPF competition: lift (squat, bench, deadlift), number
@@ -23,6 +24,7 @@ class Attempt extends Model
         'statut',
         'annonce_avant',
         'decide_le',
+        'decide_par',
         'corrige',
     ];
 
@@ -41,5 +43,11 @@ class Attempt extends Model
     public function athlete(): BelongsTo
     {
         return $this->belongsTo(Athlete::class);
+    }
+
+    /** Lights of the referees (tablets). */
+    public function decisions(): HasMany
+    {
+        return $this->hasMany(RefereeDecision::class, 'essai_id');
     }
 }

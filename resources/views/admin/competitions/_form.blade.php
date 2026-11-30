@@ -55,9 +55,20 @@
             Le rack et les sécurités sont demandés à la pesée pour le squat et le développé couché ;
             le classement général (points IPF GL) n'existe que pour le développé couché.
         </p>
+        <div x-show="format !== 'max_reps'" x-cloak>
+            <label for="nombre_arbitres" class="block text-sm font-medium mb-1">Arbitres</label>
+            @php $referees = (int) old('nombre_arbitres', $competition?->nombre_arbitres ?? 3); @endphp
+            <select id="nombre_arbitres" name="nombre_arbitres"
+                    class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
+                <option value="3" @selected($referees === 3)>3 arbitres — valide avec 2 lampes blanches</option>
+                <option value="2" @selected($referees === 2)>2 arbitres — valide avec 2 lampes blanches</option>
+                <option value="1" @selected($referees === 1)>1 arbitre</option>
+            </select>
+        </div>
         <p class="text-xs text-gray-500" x-show="format !== 'max_reps'" x-cloak>
             IPF : 3 essais par mouvement, jugés par 3 arbitres. À la pesée : poids de corps, n° de tirage, premières barres et hauteurs de rack.
-            Le jour J, la régie IPF gère les annonces, le chrono et les décisions. Tablettes arbitres et écrans IPF (salle, chargeurs, bandeau) : prochaines versions.
+            Le jour J, la régie IPF gère les annonces et le chrono ; les arbitres votent sur tablette ou téléphone (QR code « Arbitres » de la page Connecter un appareil), la table peut saisir la décision en secours.
+            Écrans IPF (salle, chargeurs, bandeau) : prochaine version.
         </p>
         <p class="text-xs text-gray-500">
             @if ($locked) <strong>Verrouillé : la compétition a démarré.</strong> @endif

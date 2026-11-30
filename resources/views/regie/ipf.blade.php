@@ -57,8 +57,9 @@
                         <p class="text-xs text-gray-500 mt-2">Lance le chrono d'une minute de l'athlète.</p>
                     </div>
 
-                    {{-- Essai en cours : décision de secours (sans tablettes arbitres) --}}
+                    {{-- Essai en cours : votes des arbitres, décision de secours par la table --}}
                     <div id="ipf-decision" class="hidden mt-6">
+                        <div id="ipf-referees" class="mb-3 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-[.1em]"></div>
                         <div class="grid grid-cols-2 gap-3">
                             <button type="button" data-decision="1"
                                     class="bg-white border-4 border-force-black text-force-black font-display text-3xl py-5 hover:bg-force-gray transition">
@@ -69,7 +70,7 @@
                                 Refusé
                             </button>
                         </div>
-                        <p class="text-xs text-gray-500 mt-2">Décision des arbitres (2 lampes blanches sur 3 = valide), saisie par la table.</p>
+                        <p id="ipf-decision-help" class="text-xs text-gray-500 mt-2">Décision saisie par la table si les arbitres ne votent pas sur tablette.</p>
                     </div>
 
                     <p id="ipf-finished" class="hidden mt-6 fo-kicker">Tous les essais sont passés.</p>
@@ -78,6 +79,7 @@
                     <div id="ipf-last" class="hidden mt-6 border-t border-gray-100 pt-4 flex flex-wrap items-center gap-3 text-sm">
                         <span class="fo-kicker !text-[10px]">Dernier essai</span>
                         <span id="ipf-last-text" class="font-semibold"></span>
+                        <span id="ipf-last-lights" class="flex items-center gap-1.5"></span>
                         <button type="button" id="ipf-last-correct" class="ml-auto text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red"></button>
                     </div>
                 </section>

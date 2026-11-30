@@ -32,7 +32,7 @@
 
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 print:grid-cols-3 print:gap-3">
             @foreach ($pages as $page)
-                <article class="bg-white shadow-sm border-t-4 border-force-black p-4 text-center break-inside-avoid">
+                <article class="bg-white shadow-sm border-t-4 {{ ($page['arbitres'] ?? false) ? 'border-force-red' : 'border-force-black' }} p-4 text-center break-inside-avoid">
                     <h2 class="font-display text-2xl">{{ $page['titre'] }}</h2>
                     <p class="text-xs text-gray-500 mt-1">{{ $page['pour'] }}</p>
                     <div class="mx-auto mt-3 w-44 h-44 [&>svg]:w-full [&>svg]:h-full" role="img" aria-label="QR code de {{ $page['titre'] }}">{!! $page['qr'] !!}</div>
