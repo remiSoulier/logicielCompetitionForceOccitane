@@ -18,6 +18,7 @@ use App\Http\Controllers\PauseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Regie\RegieActionController;
 use App\Http\Controllers\Regie\RegieController;
+use App\Http\Controllers\Regie\RegieIpfController;
 use App\Http\Middleware\BroadcastOrderChange;
 use Illuminate\Support\Facades\Route;
 
@@ -117,6 +118,15 @@ Route::middleware('auth')->group(function () {
         Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
         Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
         Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+
+        // IPF: attempts declared, loaded, judged and corrected.
+        Route::prefix('ipf')->name('ipf.')->group(function () {
+            Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
+            Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
+            Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
+            Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
+            Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+        });
     });
 });
 

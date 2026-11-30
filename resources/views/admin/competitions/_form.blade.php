@@ -57,7 +57,7 @@
         </p>
         <p class="text-xs text-gray-500" x-show="format !== 'max_reps'" x-cloak>
             IPF : 3 essais par mouvement, jugés par 3 arbitres. À la pesée : poids de corps, n° de tirage, premières barres et hauteurs de rack.
-            Le déroulé de la compétition (régie, arbitres, écrans) arrive dans les prochaines versions : pour l'instant, préparation des athlètes et pesée seulement.
+            Le jour J, la régie IPF gère les annonces, le chrono et les décisions. Tablettes arbitres et écrans IPF (salle, chargeurs, bandeau) : prochaines versions.
         </p>
         <p class="text-xs text-gray-500">
             @if ($locked) <strong>Verrouillé : la compétition a démarré.</strong> @endif

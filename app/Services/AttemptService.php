@@ -32,6 +32,9 @@ class AttemptService
     /** Changes allowed: first attempts, and the third deadlift attempt. */
     public const MAX_CHANGES = 2;
 
+    /** One minute to start the attempt, one minute to declare the next one. */
+    public const CLOCK_SECONDS = 60;
+
     public function __construct(
         private PassageOrderService $passageOrderService,
         private WeighInService $weighInService,
@@ -61,7 +64,10 @@ class AttemptService
      * lifted, and the attempts of that round still to do, in passage order
      * (the attempt on the platform first). Null when every attempt is done.
      *
-     * @return array{lift: string, group: ?PassageGroup, round: int, attempts: Collection<int, Attempt>}|null
+     * Also gives the flight's athletes and, per athlete id, their attempts
+     * of that lift (with their effective weight), for the flight sheet.
+     *
+     * @return array{lift: string, group: ?PassageGroup, round: int, attempts: Collection<int, Attempt>, athletes: Collection<int, Athlete>, sheet: Collection<int, Collection<int, Attempt>>}|null
      */
     public function queue(Competition $competition): ?array
     {
@@ -87,13 +93,13 @@ class AttemptService
 
                 $round = $pending->min('numero');
                 $athletes = $entry['athletes']->keyBy('id');
+                $byAthlete->each(fn (Collection $liftAttempts, int $athleteId) => $liftAttempts->each(function (Attempt $attempt) use ($athletes, $liftAttempts) {
+                    $attempt->setRelation('athlete', $athletes[$attempt->athlete_id]);
+                    $attempt->charge_effective = $this->effectiveCharge($attempt, $liftAttempts);
+                }));
 
                 $roundAttempts = $pending
                     ->where('numero', $round)
-                    ->each(function (Attempt $attempt) use ($athletes, $byAthlete) {
-                        $attempt->setRelation('athlete', $athletes[$attempt->athlete_id]);
-                        $attempt->charge_effective = $this->effectiveCharge($attempt, $byAthlete[$attempt->athlete_id]);
-                    })
                     ->sortBy([
                         fn (Attempt $a, Attempt $b) => ($b->statut === 'en_cours') <=> ($a->statut === 'en_cours'),
                         fn (Attempt $a, Attempt $b) => ($a->charge_effective ?? PHP_INT_MAX) <=> ($b->charge_effective ?? PHP_INT_MAX),
@@ -102,7 +108,10 @@ class AttemptService
                     ])
                     ->values();
 
-                return ['lift' => $lift, 'group' => $entry['group'], 'round' => $round, 'attempts' => $roundAttempts];
+                return [
+                    'lift' => $lift, 'group' => $entry['group'], 'round' => $round, 'attempts' => $roundAttempts,
+                    'athletes' => $entry['athletes'], 'sheet' => $byAthlete,
+                ];
             }
         }
 
@@ -155,6 +164,16 @@ class AttemptService
             }
 
             $this->weighInService->assertValidCharge($charge, $competition);
+
+            // Nothing declared within the minute: the default weight applies,
+            // and choosing another one is a change (third deadlift only).
+            if ($attempt->charge === null && $attempt->annonce_avant?->isPast() && $competition->isEnCours()) {
+                $default = $this->effectiveCharge($attempt);
+                if ($default !== null && ! ($attempt->mouvement === 'deadlift' && $attempt->numero === self::ATTEMPTS_PER_LIFT)) {
+                    throw new DomainActionException("Le délai d'une minute est passé : la charge par défaut (".WeighInService::format($default).' kg) s\'applique.');
+                }
+                $attempt->charge = $default;
+            }
 
             $previous = $this->previous($attempt);
             if ($previous) {
@@ -220,6 +239,8 @@ class AttemptService
             $competition->update([
                 'essai_en_cours_id' => $attempt->id,
                 'athlete_en_cours_id' => $attempt->athlete_id,
+                // Bar loaded: one minute to start the attempt.
+                'horloge_fin' => now()->addSeconds(self::CLOCK_SECONDS),
                 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null,
             ]);
 
@@ -239,7 +260,15 @@ class AttemptService
             }
 
             $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now()]);
-            $competition->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null]);
+            $competition->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
+
+            // One minute to declare the next attempt of the lift.
+            Attempt::query()
+                ->where('athlete_id', $attempt->athlete_id)
+                ->where('mouvement', $attempt->mouvement)
+                ->where('numero', $attempt->numero + 1)
+                ->whereNull('charge')
+                ->update(['annonce_avant' => now()->addSeconds(self::CLOCK_SECONDS)]);
 
             $athlete = $attempt->athlete;
             $remaining = $athlete->attempts()->whereIn('statut', ['a_venir', 'en_cours'])->exists();
