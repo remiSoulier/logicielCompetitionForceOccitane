@@ -107,7 +107,7 @@ if (root) {
         setState(paused ? 'Pause' : current ? 'En cours' : 'En attente', !paused && Boolean(current));
 
         if (state.attente.length === 0) {
-            showMessage(current ? 'Dernier athlète sur le banc' : 'Aucun athlète en attente');
+            showMessage(current ? 'Dernier athlète en place' : 'Aucun athlète en attente');
             return;
         }
 

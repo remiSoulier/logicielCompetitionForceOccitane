@@ -17,6 +17,7 @@ class Athlete extends Model
     protected $fillable = [
         'competition_id',
         'reference_inscription',
+        'numero_tirage',
         'weight_category_id',
         'weight_category_manual',
         'age_category_id',
@@ -30,6 +31,8 @@ class Athlete extends Model
         'poids',
         'hauteur_rack',
         'hauteur_securites',
+        'hauteur_rack_squat',
+        'hauteur_securites_squat',
         'club',
         'ordre_passage',
         'statut',
@@ -42,6 +45,7 @@ class Athlete extends Model
             'weight_category_manual' => 'boolean',
             'age_category_manual' => 'boolean',
             'poids' => 'decimal:2',
+            'numero_tirage' => 'integer',
         ];
     }
 
@@ -76,16 +80,20 @@ class Athlete extends Model
     }
 
     /**
-     * Key of the ranking category (bar × weight × age), or null when the
-     * athlete is not fully categorised.
+     * Key of the ranking category (bar × weight × age in max reps, weight ×
+     * age in IPF), or null when the athlete is not fully categorised.
      */
     public function categoryKey(): ?string
     {
-        if (! $this->bar_id || ! $this->weight_category_id || ! $this->age_category_id) {
+        if (! $this->weight_category_id || ! $this->age_category_id) {
             return null;
         }
 
-        return "{$this->bar_id}-{$this->weight_category_id}-{$this->age_category_id}";
+        if (! $this->bar_id && $this->competition->usesBars()) {
+            return null;
+        }
+
+        return PassageGroupCategory::makeKey($this->bar_id, $this->weight_category_id, $this->age_category_id);
     }
 
     /**
@@ -103,6 +111,50 @@ class Athlete extends Model
     public function passages(): HasMany
     {
         return $this->hasMany(Passage::class);
+    }
+
+    /** IPF attempts, all lifts. */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(Attempt::class);
+    }
+
+    /**
+     * First attempt declared at the weigh-in for each lift of the
+     * competition: lift => charge (null when not declared yet).
+     *
+     * @return array<string, ?float>
+     */
+    public function openers(): array
+    {
+        $first = $this->attempts->where('numero', 1)->keyBy('mouvement');
+
+        return collect($this->competition->lifts())
+            ->mapWithKeys(fn (string $lift) => [$lift => $first->has($lift) && $first[$lift]->charge !== null ? (float) $first[$lift]->charge : null])
+            ->all();
+    }
+
+    /**
+     * Rack settings asked at the weigh-in, as field => label. Max reps keeps
+     * the original columns for its movement; in IPF they are the bench press
+     * ones, and the squat has its own.
+     *
+     * @return array<string, string>
+     */
+    public static function rackFields(Competition $competition): array
+    {
+        // Max reps: one movement, the original columns (squat or bench).
+        if (! $competition->isIpf()) {
+            return $competition->usesRack() ? ['hauteur_rack' => 'Rack', 'hauteur_securites' => 'Sécurités'] : [];
+        }
+
+        $fields = [];
+
+        if (in_array('squat', $competition->lifts(), true)) {
+            $fields += ['hauteur_rack_squat' => 'Rack squat', 'hauteur_securites_squat' => 'Sécurités squat'];
+        }
+
+        return $fields + ['hauteur_rack' => 'Rack bench', 'hauteur_securites' => 'Sécurités bench'];
     }
 
     public function currentPassage(): ?Passage
@@ -133,11 +185,29 @@ class Athlete extends Model
     }
 
     /**
-     * Weigh-in done: bodyweight, rack and safety heights all recorded.
+     * Weigh-in done: bodyweight recorded, and the rack and safety heights
+     * when the movement uses a rack (squat, bench press). In IPF, also the
+     * lot number and the first attempt of every lift.
      */
     public function isWeighedIn(): bool
     {
-        return $this->poids !== null && $this->hauteur_rack !== null && $this->hauteur_securites !== null;
+        if ($this->poids === null) {
+            return false;
+        }
+
+        $competition = $this->competition;
+
+        if ($competition->isIpf() && ($this->numero_tirage === null || in_array(null, $this->openers(), true))) {
+            return false;
+        }
+
+        foreach (array_keys(self::rackFields($competition)) as $field) {
+            if ($this->{$field} === null) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function isForfait(): bool

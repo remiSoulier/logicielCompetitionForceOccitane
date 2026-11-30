@@ -35,7 +35,8 @@
                class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
     </div>
 
-    {{-- Barre choisie à l'inscription, parmi celles proposées au sexe de l'athlète --}}
+    {{-- Max reps : barre choisie à l'inscription, parmi celles proposées au sexe de l'athlète --}}
+    @if ($competition->usesBars())
     <fieldset class="sm:col-span-2 bg-force-gray/60 p-4">
         <legend class="fo-kicker !text-force-black px-1">Barre choisie</legend>
         <div class="flex flex-wrap gap-2 mt-1">
@@ -55,21 +56,20 @@
         </p>
         <p class="text-xs text-gray-500 mt-2">Le choix de barre est indépendant des catégories de poids et d'âge.</p>
     </fieldset>
+    @endif
 
-    {{-- Réglages du banc donnés par l'athlète à la pesée, affichés aux chargeurs-pareurs --}}
-    <div>
-        <label for="hauteur_rack" class="block text-sm font-medium mb-1">Hauteur du rack</label>
-        <input type="text" id="hauteur_rack" name="hauteur_rack" maxlength="10" placeholder="ex. 12"
-               value="{{ old('hauteur_rack', $athlete?->hauteur_rack) }}"
-               class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
-    </div>
-    <div>
-        <label for="hauteur_securites" class="block text-sm font-medium mb-1">Hauteur des sécurités</label>
-        <input type="text" id="hauteur_securites" name="hauteur_securites" maxlength="10" placeholder="ex. 4"
-               value="{{ old('hauteur_securites', $athlete?->hauteur_securites) }}"
-               class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
-    </div>
-    <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">Numéros de trou donnés par l'athlète à la pesée, affichés sur l'écran des chargeurs-pareurs. Saisie rapide pour tous : page Pesée.</p>
+    {{-- Réglages du rack donnés à la pesée, affichés aux chargeurs-pareurs --}}
+    @foreach (\App\Models\Athlete::rackFields($competition) as $field => $label)
+        <div>
+            <label for="{{ $field }}" class="block text-sm font-medium mb-1">{{ $label }}</label>
+            <input type="text" id="{{ $field }}" name="{{ $field }}" maxlength="10" placeholder="ex. {{ str_contains($field, 'securites') ? 4 : 12 }}"
+                   value="{{ old($field, $athlete?->{$field}) }}"
+                   class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
+        </div>
+    @endforeach
+    @if (\App\Models\Athlete::rackFields($competition))
+        <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">Numéros de trou donnés par l'athlète à la pesée, affichés sur l'écran des chargeurs-pareurs. Saisie rapide pour tous : page Pesée.</p>
+    @endif
 
     {{-- Catégories : détectées automatiquement, corrigeables par l'admin --}}
     <div class="sm:col-span-2 border border-dashed border-gray-300 p-4">

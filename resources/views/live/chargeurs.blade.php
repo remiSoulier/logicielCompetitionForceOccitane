@@ -58,8 +58,8 @@
                 </div>
             </div>
 
-            {{-- Réglages du banc donnés à la pesée --}}
-            <div class="grid grid-cols-2 gap-[4vw] mt-[5vh] max-w-[70vw]">
+            {{-- Réglages du rack donnés à la pesée (squat, développé couché) --}}
+            <div class="grid grid-cols-2 gap-[4vw] mt-[5vh] max-w-[70vw]" data-rack-setting>
                 @foreach (['rack' => 'Hauteur', 'securites' => 'Sécurités'] as $key => $label)
                     <div class="border-l-[1vh] border-force-black pl-[2vw]">
                         <div class="fo-kicker !text-force-black" style="font-size: 2.2vh">{{ $label }}</div>
@@ -91,11 +91,11 @@
                 <dt class="fo-kicker !text-gray-300" style="font-size: 1.5vh">Disques / côté</dt>
                 <dd id="ch-next-plates" class="flex items-start gap-[.5vw] mt-[.8vh]"></dd>
             </div>
-            <div class="text-center">
+            <div class="text-center" data-rack-setting>
                 <dt class="fo-kicker !text-gray-300" style="font-size: 1.5vh">Hauteur</dt>
                 <dd id="ch-next-rack" class="font-display mt-[.6vh]" style="font-size: 5.5vh">—</dd>
             </div>
-            <div class="text-center">
+            <div class="text-center" data-rack-setting>
                 <dt class="fo-kicker !text-gray-300" style="font-size: 1.5vh">Sécurités</dt>
                 <dd id="ch-next-securites" class="font-display mt-[.6vh]" style="font-size: 5.5vh">—</dd>
             </div>

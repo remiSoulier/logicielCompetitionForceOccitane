@@ -26,6 +26,7 @@ class OnlineRankingPublisher
         private RankingService $rankingService,
         private LiveStateService $liveStateService,
         private GeneralRankingService $generalRankingService,
+        private IpfRankingService $ipfRankingService,
     ) {}
 
     public function isConfigured(): bool
@@ -39,10 +40,23 @@ class OnlineRankingPublisher
      */
     public function payload(Competition $competition): array
     {
+        // IPF: categories on the total and best lifter, nothing of max reps.
+        if ($competition->isIpf()) {
+            return [
+                'competition' => $this->liveStateService->serializeCompetition($competition),
+                'groups' => [],
+                'general' => [],
+                'ipf' => $this->ipfRankingService->serialize($competition),
+            ];
+        }
+
         return [
             'competition' => $this->liveStateService->serializeCompetition($competition),
             'groups' => $this->rankingService->serialize($this->rankingService->rankingForCompetition($competition)),
-            'general' => $this->generalRankingService->serialize($this->generalRankingService->ranking($competition)),
+            // Bench press only (IPF GL bench points): empty for the other movements.
+            'general' => $competition->hasGeneralRanking()
+                ? $this->generalRankingService->serialize($this->generalRankingService->ranking($competition))
+                : [],
             // Every passage group with all its athletes, for the « Par groupe » tab.
             'passage_groupes' => $this->generalRankingService->passageGroups($competition),
         ];

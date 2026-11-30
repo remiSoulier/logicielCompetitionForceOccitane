@@ -19,6 +19,15 @@ class CompetitionService
             throw new DomainActionException('Seule une compétition en préparation peut être démarrée.');
         }
 
+        if (! $competition->isRunnable()) {
+            throw new DomainActionException("Le déroulé « {$competition->formatLabel()} » n'est pas encore disponible : les athlètes et la pesée peuvent être préparés, pas la compétition.");
+        }
+
+        // IPF: the three attempts of every lift, ready to be declared.
+        if ($competition->isIpf()) {
+            app(AttemptService::class)->prepare($competition);
+        }
+
         $competition->update(['statut' => 'en_cours']);
 
         rescue(fn () => CompetitionUpdated::dispatch($competition->fresh()));

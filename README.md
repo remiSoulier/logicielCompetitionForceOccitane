@@ -1,10 +1,18 @@
-# Force Occitane — Logiciel de compétition de développé couché
+# Force Occitane — Logiciel de compétition
 
-Application web qui gère en temps réel une compétition de développé couché
-« aux répétitions » du club Force Occitane :
+Application web qui gère en temps réel les compétitions du club Force
+Occitane, dans trois formats :
 
-- **préparation** : compétition, catégories, barres, athlètes, import des inscriptions, ordre de passage ;
-- **jour J** : pesée, régie de comptage, pause entre les groupes ;
+- **max reps** : le plus de répétitions possible à une charge fixe, sur un
+  mouvement (développé couché, squat, soulevé de terre ou mouvement libre) ;
+- **force athlétique IPF** : squat, développé couché, soulevé de terre, 3 essais
+  chacun, jugés par 1 à 3 arbitres sur tablette ;
+- **bench only IPF** : développé couché, 3 essais.
+
+Elle couvre :
+
+- **préparation** : compétition, catégories, barres, athlètes, import des inscriptions, ordre de passage (groupes ou vagues) ;
+- **jour J** : pesée, régie (comptage ou essais IPF), arbitres sur tablette, pause entre les groupes ;
 - **écrans** : écran de la salle, scènes OBS pour la diffusion, écran des chargeurs-pareurs, ordre de passage de la salle de chauffe, classement en direct, classement public en ligne.
 
 Elle tourne sur un poste serveur dans la salle, sous **Docker** (Mac ou PC
@@ -14,6 +22,7 @@ Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
 
 - [Le jour J en bref](#le-jour-j-en-bref)
 - [Fonctionnement](#fonctionnement)
+- [Compétitions IPF](#compétitions-ipf)
 - [Interfaces](#interfaces)
 - [Charte graphique](#charte-graphique)
 - [Temps réel et fiabilité](#temps-réel-et-fiabilité)
@@ -44,6 +53,11 @@ Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
 Le déroulé complet, de la veille à la clôture : [docs/jour-j.md](docs/jour-j.md).
 
 ## Fonctionnement
+
+Cette partie décrit le format **max reps** (le challenge historique du club) ;
+les formats IPF sont décrits dans [Compétitions IPF](#compétitions-ipf). Le
+format et le mouvement se choisissent dans la fiche de la compétition et sont
+verrouillés une fois la compétition démarrée.
 
 **L'épreuve** : chaque athlète choisit à l'inscription une **barre** à charge
 fixe parmi celles proposées à son sexe, par exemple femmes 40 / 50 / 100 kg et
@@ -121,6 +135,57 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 → Pause entre deux groupes (compte à rebours) → Groupe suivant
 ```
 
+## Compétitions IPF
+
+**Format** : « Force athlétique IPF » (squat, développé couché, soulevé de
+terre) ou « Bench only IPF », règles classiques. Pas de barre à
+l'inscription : chaque athlète annonce ses charges.
+
+**Pesée** : poids de corps, n° de tirage (saisi ou tiré au sort), première
+barre de chaque mouvement (multiple de 2,5 kg), hauteurs de rack et de
+sécurités du squat et du bench.
+
+**Ordre de passage** : mouvement par mouvement ; pour chaque mouvement, vague
+par vague (groupes de passage, catégories poids × âge sans barre) ; dans une
+vague, tour par tour (1er essai de tous, puis 2e, puis 3e). Dans un tour : la
+charge la plus légère d'abord, puis le plus petit n° de tirage.
+
+**Annonces** (régie, feuille de vague) :
+
+- dans la minute qui suit l'essai ; sans annonce, +2,5 kg après un essai
+  réussi, la même charge après un échec ;
+- au moins +2,5 kg après un essai réussi, pas de baisse après un échec ;
+  dans un tour, la barre ne redescend pas ;
+- changements : 1re barre deux fois jusqu'au début du mouvement pour la vague,
+  3e essai de soulevé de terre deux fois ; les autres essais sont figés.
+
+**Décision** : 1, 2 ou 3 arbitres votent sur tablette ou téléphone (page
+`/arbitre`, ouverte par le QR code « Arbitres », sans compte), lampe blanche
+ou rouge avec les cartons IPF (rouge, bleu, jaune, motifs par mouvement).
+Essai valide avec 2 blanches sur 3 (3 arbitres), les deux blanches (2
+arbitres) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
+table peut décider à la place des tablettes et le jury corriger une décision.
+
+**Classements** :
+
+- par catégorie poids × âge sur le **total** (meilleur essai réussi de chaque
+  mouvement ; bench only : meilleur bench). À égalité, le plus léger devant,
+  puis celui qui a réalisé son total le premier. Aucun essai réussi dans un
+  mouvement : « sans total » ;
+- **meilleur athlète**, femmes et hommes, en points IPF GL :
+
+| Points GL (classic) | A | B | C |
+|---|---|---|---|
+| Total, hommes | 1199,72839 | 1025,18162 | 0,00921 |
+| Total, femmes | 610,32796 | 1045,59282 | 0,03048 |
+| Bench, hommes | 320,98041 | 281,40258 | 0,01008 |
+| Bench, femmes | 142,40398 | 442,52671 | 0,04724 |
+
+`points = 100 × résultat / (A − B × e^(−C × poids de corps))`. Calculs dans
+`app/Services/AttemptService.php` (règles et ordre), `RefereeService.php`
+(arbitres) et `IpfRankingService.php` (classements). À relire avec le
+règlement technique IPF / FFForce en vigueur.
+
 ## Interfaces
 
 **Administration** (connexion requise) :
@@ -129,7 +194,7 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 |---|---|
 | Préparation | Compétition (date, lieu, barre à vide et colliers) · Catégories et barres · Athlètes · **Importer les inscriptions** (CSV de la plateforme, aperçu avant import, sans doublons) · Ordre de passage (groupes) |
 | Écrans | **Connecter un appareil** (`/appareils`) : QR code de chaque adresse (régie, écrans, classement, administration, page publique), à scanner ou à imprimer |
-| Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier) · **Régie** (démarrer / compter / terminer, + bloc **pause** : durée, ± minutes, arrêter / reprendre, terminer) |
+| Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier ; en IPF : n° de tirage, premières barres, racks squat et bench) · **Régie** (max reps : démarrer / compter / terminer ; IPF : barre chargée et chrono, décision de secours, ordre du tour, feuille de vague et annonces, correction jury ; + bloc **pause**) |
 
 **Écrans** (publics, sans connexion) :
 
@@ -143,6 +208,13 @@ Pesée (poids, rack, sécurités) → Athlète à préparer (écran chargeurs : 
 | Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), leur barre et leur groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
 | Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
 | Classement en ligne | page Vercel | Le même classement pour le public, sur téléphone, mis à jour par le serveur ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
+| Arbitre (IPF) | `/arbitre` | Tablette ou téléphone d'un arbitre, ouvert par le QR code « Arbitres » : poste, lampe blanche / rouge, cartons, lampes de la décision |
+
+En IPF, les mêmes adresses passent seules en version IPF : écran salle avec
+chrono, lampes et cartons, et feuille de la vague ; bandeau OBS avec chrono
+puis lampes ; chargeurs avec le rack du mouvement et les 3 essais suivants ;
+salle de chauffe avec l'ordre du tour ; classement par catégorie et meilleur
+athlète.
 
 ## Charte graphique
 
@@ -328,7 +400,9 @@ Comptes de **démonstration** du seeder, à n'utiliser qu'en local :
 - Le **dépôt est privé** : les données de démonstration contiennent des
   résultats réels publiés.
 - L'**import** des inscriptions ne garde ni l'e-mail ni le paiement.
-- La **page en ligne** ne reçoit ni date de naissance ni poids.
+- La **page en ligne** ne reçoit pas les dates de naissance. Elle ne reçoit
+  pas le poids de corps en max reps ; en IPF, il est publié, comme sur une
+  feuille de résultats (il départage les égalités).
 
 Une fois la compétition clôturée :
 
@@ -343,8 +417,8 @@ compétition qui n'est pas terminée et demande confirmation.
 ## Tests
 
 ```bash
-php artisan test                    # 164 tests (SQLite en mémoire)
-./scripts/tests-navigateur.sh       # 3 tests dans un vrai Chrome (Laravel Dusk)
+php artisan test                    # 254 tests (SQLite en mémoire)
+./scripts/tests-navigateur.sh       # 8 tests dans un vrai Chrome (Laravel Dusk)
 ./scripts/couverture.sh             # couverture de code (PCOV), voir docs/couverture.md
 cd ../classement-en-ligne && npm test   # API du classement en ligne
 ```
@@ -354,6 +428,10 @@ cd ../classement-en-ligne && npm test   # API du classement en ligne
   - comptage concurrent, compteur jamais négatif ;
   - pesée, import CSV (doublons, réimport, encodage Excel) ;
   - calcul des disques, minuteur de pause, publication en ligne ;
+  - IPF : pesée, ordre par vague et par tour, règles d'annonce et de
+    changement, délai d'une minute, arbitres (1 à 3, cartons), correction
+    jury, totaux, classements et points GL, une compétition entière
+    simulée de bout en bout ;
   - rôles et accès publics.
 - **Sur MySQL** (verrous de ligne réels), avec une base de test dédiée :
   `DB_CONNECTION=mysql DB_DATABASE=force_occitane_test … php artisan test`.
@@ -381,11 +459,13 @@ app/
 │   ├── Admin/             Compétitions, catégories, barres, athlètes, import CSV,
 │   │                      ordre de passage, pesée
 │   ├── Api/               État en direct et classement (lecture publique)
-│   ├── Regie/             Régie et actions (démarrer, +1, −1, terminer)
+│   ├── Regie/             Régie et actions (démarrer, +1, −1, terminer) ; régie IPF
+│   ├── ArbitreController  Page arbitre (QR code), postes et votes
 │   ├── LiveController     Écran salle, scènes OBS, chargeurs, salle de chauffe
 │   └── PauseController    Pilotage de la pause
 ├── Models/                Competition, WeightCategory, AgeCategory, Bar, Athlete,
-│                          PassageGroup, PassageGroupCategory, Passage, RepetitionEvent, User
+│                          PassageGroup, PassageGroupCategory, Passage, RepetitionEvent,
+│                          Attempt (essais IPF), RefereeDecision, User
 └── Services/
     ├── PassageService           Démarrer / +1 / −1 / terminer (transactions verrouillées)
     ├── RankingService           Classement par barre × catégorie, ex æquo
@@ -397,10 +477,16 @@ app/
     ├── LiveStateService         État complet envoyé aux écrans
     ├── OnlineRankingPublisher   Envoi du classement en ligne
     ├── CompetitionService       Démarrage, clôture, athlètes courant et suivants
+    ├── WeighInService           IPF : n° de tirage, premières barres
+    ├── AttemptService           IPF : ordre des essais, annonces, décisions, totaux
+    ├── RefereeService           IPF : postes et votes des arbitres, cartons
+    ├── IpfStateService          IPF : état envoyé à la régie et aux écrans
+    ├── IpfRankingService        IPF : classements par catégorie et points GL
     └── CurrentCompetitionService  Compétition active
 
 resources/js/              regie, live (écran salle et scènes), bandeau (OBS passage),
-                           chargeurs, chauffe, classement, pause-gestion, pause-clock
+                           chargeurs, chauffe, classement, pause-gestion, pause-clock ;
+                           IPF : regie-ipf, arbitre, ecrans-ipf, classement-ipf
 docker/, Dockerfile, docker-compose.yml   Déploiement
 scripts/                   Lanceurs (.sh / .ps1), tests navigateur, couverture
 ../classement-en-ligne/    Page publique et API Vercel (dépôt séparé)
@@ -411,9 +497,11 @@ calculs) vit dans `app/Services`.
 
 ## Modèle de données
 
-- `competitions` : nom, date, lieu, statut, athlète en cours, poids de la
-  barre à vide et des colliers, état de la pause (fin, temps restant,
-  message).
+- `competitions` : nom, date, lieu, statut, **format** (max reps, IPF 3
+  mouvements, bench only) et mouvement, athlète en cours, poids de la barre à
+  vide et des colliers, état de la pause (fin, temps restant, message) ; en
+  IPF : nombre d'arbitres, lien secret des arbitres, essai en cours et fin du
+  chrono.
 - `weight_categories` et `age_categories` : bornes configurables par
   compétition.
 - `bars` : barres proposées par compétition et par sexe, en `DECIMAL(6,2)`.
@@ -421,7 +509,8 @@ calculs) vit dans `app/Services`.
   est verrouillée dès qu'elle a servi.
 - `athletes` :
   - identité, sexe, date de naissance, club ;
-  - poids de corps (vide avant la pesée), hauteur du rack et des sécurités ;
+  - poids de corps (vide avant la pesée), hauteur du rack et des sécurités
+    (et, en IPF, celles du squat), n° de tirage ;
   - catégories (avec un indicateur « corrigée à la main ») et barre ;
   - groupe individuel, ordre, statut ;
   - référence d'inscription (pour le réimport).
@@ -429,12 +518,17 @@ calculs) vit dans `app/Services`.
   catégories qui leur sont affectées.
 - `passages` : le passage d'un athlète (répétitions, statut, horodatage).
 - `repetition_events` : l'historique de chaque modification du compteur.
+- `essais` (IPF) : les 3 essais de chaque mouvement (charge annoncée, statut,
+  changements, délai d'annonce, décision, qui a décidé, correction jury).
+- `decisions_arbitre` (IPF) : la lampe et les cartons de chaque arbitre pour
+  chaque essai.
 
 ## Documentation
 
 | Fichier | Contenu |
 |---|---|
-| [docs/jour-j.md](docs/jour-j.md) | Check-list de la veille à la clôture |
+| [docs/jour-j.md](docs/jour-j.md) | Check-list de la veille à la clôture (avec la partie IPF) |
+| [docs/plan-formats-competition.md](docs/plan-formats-competition.md) | Plan et choix des formats max reps et IPF |
 | [docs/docker.md](docs/docker.md) | Installation et déploiement sous Docker (Mac, Windows), données, réseau |
 | [docs/classement-en-ligne.md](docs/classement-en-ligne.md) | Mise en place du classement public sur Vercel |
 | [docs/couverture.md](docs/couverture.md) | Mesure de la couverture de code |

@@ -37,7 +37,8 @@
         @else
             {{-- Classement par catégorie (barre × poids × âge) ou général (indice) --}}
             <div class="flex flex-wrap items-center gap-4 mb-4">
-                <div class="inline-flex bg-white shadow-sm" role="group" aria-label="Type de classement">
+                {{-- Général : points IPF GL du développé couché, pour ce seul mouvement --}}
+                <div @class(['inline-flex bg-white shadow-sm', 'hidden' => ! $competition->hasGeneralRanking()]) role="group" aria-label="Type de classement">
                     <button type="button" data-view="categories" aria-pressed="true"
                             class="px-4 py-2.5 text-xs font-bold uppercase tracking-[.12em] text-gray-500 aria-pressed:bg-force-black aria-pressed:text-white">Par catégorie</button>
                     <button type="button" data-view="general" aria-pressed="false"

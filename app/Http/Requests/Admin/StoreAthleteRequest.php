@@ -15,7 +15,8 @@ class StoreAthleteRequest extends FormRequest
 
     public function rules(): array
     {
-        $competitionId = app(CurrentCompetitionService::class)->getOrFail()->id;
+        $competition = app(CurrentCompetitionService::class)->getOrFail();
+        $competitionId = $competition->id;
 
         return [
             'prenom' => ['required', 'string', 'max:255'],
@@ -25,9 +26,12 @@ class StoreAthleteRequest extends FormRequest
             // Measured at the weigh-in: may be unknown at registration.
             'poids' => ['nullable', 'numeric', 'min:0'],
             'club' => ['nullable', 'string', 'max:255'],
-            // Bench settings given at the weigh-in (hole numbers).
+            // Rack settings given at the weigh-in (hole numbers): the bench
+            // press (or the max reps movement) and, in IPF, the squat.
             'hauteur_rack' => ['nullable', 'string', 'max:10'],
             'hauteur_securites' => ['nullable', 'string', 'max:10'],
+            'hauteur_rack_squat' => ['nullable', 'string', 'max:10'],
+            'hauteur_securites_squat' => ['nullable', 'string', 'max:10'],
             // Empty = automatic detection from bodyweight / birth date.
             'weight_category_id' => [
                 'nullable', 'integer',
@@ -39,13 +43,16 @@ class StoreAthleteRequest extends FormRequest
                 'nullable', 'integer',
                 Rule::exists('age_categories', 'id')->where('competition_id', $competitionId),
             ],
-            // The bar chosen at registration, among those offered to the athlete's sex.
-            'bar_id' => [
-                'required', 'integer',
-                Rule::exists('bars', 'id')
-                    ->where('competition_id', $competitionId)
-                    ->where('sexe', $this->input('sexe')),
-            ],
+            // Max reps: the bar chosen at registration, among those offered
+            // to the athlete's sex. No bar in IPF (attempts are declared).
+            'bar_id' => $competition->usesBars()
+                ? [
+                    'required', 'integer',
+                    Rule::exists('bars', 'id')
+                        ->where('competition_id', $competitionId)
+                        ->where('sexe', $this->input('sexe')),
+                ]
+                : ['prohibited'],
         ];
     }
 

@@ -173,6 +173,22 @@ class CompetitionSeeder extends Seeder
      */
     protected function seedCategoriesAndBars(Competition $competition): void
     {
+        $this->seedCategories($competition);
+
+        // Bars offered per sex: each athlete picks one at registration,
+        // independently of their weight and age categories.
+        $charges = ['F' => [40, 50, 100], 'M' => [80, 100, 150, 200]];
+
+        foreach ($charges as $sexe => $values) {
+            foreach ($values as $i => $charge) {
+                $competition->bars()->create(['sexe' => $sexe, 'charge' => $charge, 'ordre' => $i]);
+            }
+        }
+    }
+
+    /** IPF weight classes and Junior / Senior / Master. */
+    protected function seedCategories(Competition $competition): void
+    {
         $weightLimits = [
             'F' => [47, 52, 57, 63, 69, 76, 84],
             'M' => [59, 66, 74, 83, 93, 105, 120],
@@ -211,16 +227,6 @@ class CompetitionSeeder extends Seeder
 
         foreach ($ageDefinitions as $i => $definition) {
             $competition->ageCategories()->create($definition + ['ordre' => $i]);
-        }
-
-        // Bars offered per sex: each athlete picks one at registration,
-        // independently of their weight and age categories.
-        $charges = ['F' => [40, 50, 100], 'M' => [80, 100, 150, 200]];
-
-        foreach ($charges as $sexe => $values) {
-            foreach ($values as $i => $charge) {
-                $competition->bars()->create(['sexe' => $sexe, 'charge' => $charge, 'ordre' => $i]);
-            }
         }
     }
 

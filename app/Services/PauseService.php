@@ -76,6 +76,13 @@ class PauseService
      */
     public function nextGroupName(Competition $competition): ?string
     {
+        // IPF: the flight about to lift (the next lift may restart with the first flight).
+        if ($competition->isIpf()) {
+            $queue = app(AttemptService::class)->queue($competition);
+
+            return $queue ? ($queue['group']?->nom ?? 'Sans groupe') : null;
+        }
+
         foreach ($this->passageOrderService->plan($competition) as $entry) {
             if ($entry['athletes']->contains(fn (Athlete $athlete) => $athlete->statut === 'a_venir')) {
                 return $entry['group']?->nom;

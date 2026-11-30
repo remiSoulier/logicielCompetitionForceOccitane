@@ -12,7 +12,7 @@ DB="$PWD/database/dusk.sqlite"
 # Même configuration que phpunit.dusk.xml, pour le serveur qui sert les pages.
 # server.php sert le dossier courant : il doit être lancé depuis public/.
 (cd public && DB_CONNECTION=sqlite DB_DATABASE="$DB" DB_URL= APP_ENV=local APP_URL="http://127.0.0.1:$PORT" \
-BROADCAST_CONNECTION=null CACHE_STORE=array SESSION_DRIVER=file \
+BROADCAST_CONNECTION=null CACHE_STORE=database SESSION_DRIVER=file \
   exec php -S 127.0.0.1:$PORT ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php \
   >/dev/null 2>&1) &
 SERVER=$!

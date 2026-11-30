@@ -5,8 +5,13 @@
         <div>
             <h1 class="font-display text-4xl sm:text-5xl">Ordre de passage</h1>
             <p class="text-sm text-gray-500 mt-2 max-w-2xl">
-                Les groupes passent dans l'ordre ci-dessous. Dans un groupe, les athlètes passent par barre croissante ;
-                à barre égale, glissez-déposez ou utilisez les flèches. Les forfaits sont exclus.
+                @if ($competition->usesBars())
+                    Les groupes passent dans l'ordre ci-dessous. Dans un groupe, les athlètes passent par barre croissante ;
+                    à barre égale, glissez-déposez ou utilisez les flèches. Les forfaits sont exclus.
+                @else
+                    Les groupes (vagues) passent dans l'ordre ci-dessous, mouvement par mouvement. Dans une vague, l'ordre de chaque tour
+                    se calcule tout seul : charge annoncée croissante, puis n° de tirage (liste ci-dessous par n° de tirage). Les forfaits sont exclus.
+                @endif
             </p>
         </div>
         <form action="{{ route('admin.ordre-passage.groups.store') }}" method="POST" class="flex items-end gap-2">
@@ -50,6 +55,7 @@
                                 'barre' => ['Barre', 'text-right'],
                                 'athletes' => ['Athlètes', 'text-right'],
                             ] as $column => [$label, $align])
+                                @continue($column === 'barre' && ! $competition->usesBars())
                                 @php
                                     $active = $categorySort === $column;
                                     $next = $active ? ($categoryDirection === 'asc' ? 'desc' : 'asc') : $categorySorts[$column];
@@ -78,10 +84,12 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ $category['weight_category']->nom }}</td>
-                                <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $category['bar']->chargeFormatted() }} kg</td>
+                                @if ($competition->usesBars())
+                                    <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $category['bar']?->chargeFormatted() }} kg</td>
+                                @endif
                                 <td class="px-4 py-2 text-right tabular-nums">{{ $category['count'] }}</td>
                                 <td class="px-4 py-2 text-right">
-                                    <input type="hidden" name="assignments[{{ $i }}][bar_id]" value="{{ $category['bar']->id }}">
+                                    <input type="hidden" name="assignments[{{ $i }}][bar_id]" value="{{ $category['bar']?->id }}">
                                     <input type="hidden" name="assignments[{{ $i }}][weight_category_id]" value="{{ $category['weight_category']->id }}">
                                     <input type="hidden" name="assignments[{{ $i }}][age_category_id]" value="{{ $category['age_category']->id }}">
                                     <select name="assignments[{{ $i }}][passage_group_id]" x-model="group" data-group
@@ -197,7 +205,7 @@
                                 <th class="px-3 py-2 w-12">#</th>
                                 <th class="px-3 py-2">Athlète</th>
                                 <th class="px-3 py-2">Catégorie</th>
-                                <th class="px-3 py-2">Barre</th>
+                                <th class="px-3 py-2">{{ $competition->usesBars() ? 'Barre' : 'Lot' }}</th>
                                 <th class="px-3 py-2">Groupe</th>
                                 <th class="px-3 py-2 text-right">Ordre</th>
                             </tr>
@@ -206,7 +214,7 @@
                             @php $previousBar = false; @endphp
                             @foreach ($entry['athletes'] as $athlete)
                                 {{-- Séparateur à chaque changement de barre : repère pour le chargement des disques. --}}
-                                @if ($athlete->bar_id !== $previousBar)
+                                @if ($competition->usesBars() && $athlete->bar_id !== $previousBar)
                                     <tr class="bg-force-gray/70">
                                         <td colspan="6" class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.15em] text-force-black">
                                             {{ $athlete->bar ? 'Barre '.$athlete->bar->chargeFormatted().' kg' : 'Sans barre' }}
@@ -230,7 +238,13 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-2 text-gray-600 truncate">{{ $athlete->categoryLabel() ?? '—' }}</td>
-                                    <td class="px-3 py-2 font-semibold whitespace-nowrap">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
+                                    <td class="px-3 py-2 font-semibold whitespace-nowrap">
+                                        @if ($competition->usesBars())
+                                            {{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}
+                                        @else
+                                            {{ $athlete->numero_tirage ?? '—' }}
+                                        @endif
+                                    </td>
                                     <td class="px-3 py-2">
                                         <form action="{{ route('admin.ordre-passage.athletes.group', $athlete) }}" method="POST" class="flex items-center gap-2">
                                             @csrf

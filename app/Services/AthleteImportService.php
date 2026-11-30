@@ -51,7 +51,7 @@ class AthleteImportService
      * Rows of the file as [line => [column => value]], or an exception with
      * a message for the admin when the file cannot be used.
      */
-    public function parse(string $content): array
+    public function parse(string $content, bool $withBars = true): array
     {
         $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
 
@@ -73,7 +73,9 @@ class AthleteImportService
         }
 
         $positions = $this->columnPositions($header);
-        $missing = array_diff(self::REQUIRED, array_keys($positions));
+        // IPF: no bar chosen at registration.
+        $required = $withBars ? self::REQUIRED : array_diff(self::REQUIRED, ['barre']);
+        $missing = array_diff($required, array_keys($positions));
         if ($missing) {
             throw new DomainActionException('Colonnes introuvables dans le fichier : '.implode(', ', $missing).'. Est-ce bien l\'export des inscriptions ?');
         }
@@ -142,18 +144,19 @@ class AthleteImportService
             $seen[$key] = $line;
 
             $sexe = $this->parseSexe($row['sexe']);
-            $charge = $this->parseNumber($row['barre']);
+            $withBars = $competition->usesBars();
+            $charge = $withBars ? $this->parseNumber($row['barre'] ?? '') : null;
             $errors = array_filter([
                 $row['prenom'] === '' || $row['nom'] === '' ? 'Prénom ou nom manquant.' : null,
                 $birthDate ? null : "Date de naissance illisible (« {$row['date_naissance']} »).",
                 $sexe ? null : "Sexe illisible (« {$row['sexe']} »).",
-                $charge !== null ? null : "Barre illisible (« {$row['barre']} »).",
+                ! $withBars || $charge !== null ? null : "Barre illisible (« {$row['barre']} »).",
             ]);
 
-            $bar = $sexe && $charge !== null
+            $bar = $withBars && $sexe && $charge !== null
                 ? $bars->first(fn (Bar $bar) => $bar->sexe === $sexe && abs((float) $bar->charge - $charge) < 0.001)
                 : null;
-            if ($sexe && $charge !== null && ! $bar) {
+            if ($withBars && $sexe && $charge !== null && ! $bar) {
                 $errors[] = "Pas de barre de {$this->formatNumber($charge)} kg pour les ".($sexe === 'F' ? 'femmes' : 'hommes').' : créez-la dans Catégories.';
             }
 
@@ -176,7 +179,7 @@ class AthleteImportService
                 'nom' => $row['nom'],
                 'sexe' => $sexe,
                 'date_naissance' => $birthDate->toDateString(),
-                'bar_id' => $bar->id,
+                'bar_id' => $bar?->id,
             ];
             if (($row['club'] ?? '') !== '') {
                 $data['club'] = $row['club'];

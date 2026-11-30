@@ -35,7 +35,7 @@ class AthleteImportController extends Controller
         $content = $request->file('fichier')->get();
 
         try {
-            $plan = $this->importService->plan($competition, $this->importService->parse($content));
+            $plan = $this->importService->plan($competition, $this->importService->parse($content, $competition->usesBars()));
         } catch (DomainActionException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -57,7 +57,7 @@ class AthleteImportController extends Controller
 
         try {
             // Planned again: the athletes may have changed since the preview.
-            $plan = $this->importService->plan($competition, $this->importService->parse((string) base64_decode($request->input('contenu'), true)));
+            $plan = $this->importService->plan($competition, $this->importService->parse((string) base64_decode($request->input('contenu'), true), $competition->usesBars()));
         } catch (DomainActionException $e) {
             return redirect()->route('admin.athletes.import.create')->with('error', $e->getMessage());
         }

@@ -85,3 +85,57 @@ connectent par le réseau local, avec l'IP fixe du serveur.
       php artisan fo:purger-donnees
       ```
       Ajouter `--supprimer` pour tout effacer à la place.
+
+## Compétition IPF (force athlétique, bench only) : en plus
+
+Même déroulé que ci-dessus, avec ces différences. Pour une compétition de
+test : `php artisan db:seed --class=IpfTestCompetitionSeeder` (deux
+compétitions fictives, 3 mouvements et bench only, laissées en préparation).
+Il se lance depuis une installation de développement (l'image Docker n'a pas
+Faker) ; pour la base Docker, ajouter `DB_HOST=127.0.0.1 DB_PORT=3307
+DB_USERNAME=force_occitane DB_PASSWORD=…` (le mot de passe `DOCKER_DB_PASSWORD`
+du `.env`) devant la commande.
+
+**La veille**
+
+- [ ] **Format** : dans la fiche de la compétition, « Force athlétique IPF » ou
+      « Bench only IPF », et le **nombre d'arbitres** (1, 2 ou 3). Verrouillé
+      une fois la compétition démarrée.
+- [ ] **Vagues** : page Ordre de passage, une vague par groupe de catégories
+      (poids × âge, sans barre). Chaque vague fait ses 3 essais d'un mouvement
+      avant la suivante, puis on passe au mouvement suivant.
+- [ ] **Arbitres** : prévoir une tablette ou un téléphone par arbitre. Pas de
+      compte : ils scannent le QR code **« Arbitres »** de la page Connecter un
+      appareil. Ne le donner qu'à eux (il ouvre le vote).
+
+**À la pesée** (page Pesée)
+
+- [ ] Poids de corps, **n° de tirage** (bouton « Tirer au sort les numéros
+      manquants », relançable après une inscription tardive), **premières
+      barres** de chaque mouvement (multiples de 2,5 kg) et hauteurs de **rack
+      et sécurités** du squat et du bench. « ✓ Pesé » quand tout est saisi.
+
+**Avant le début**
+
+- [ ] Chaque arbitre ouvre le QR code, choisit son poste (gauche, central,
+      droite). « Prendre quand même » si une tablette doit remplacer une autre.
+- [ ] La page **Régie** montre les postes connectés.
+
+**Pendant la compétition** (page Régie)
+
+- **Barre chargée : lancer l'essai** démarre le chrono d'une minute (écran
+  salle, bandeau OBS).
+- Les arbitres votent : lampe **blanche** ou **rouge** avec un ou plusieurs
+  **cartons**. Les lampes apparaissent ensemble sur les écrans une fois tous
+  les votes reçus (3 arbitres : 2 blanches sur 3 ; 2 arbitres : les deux
+  blanches ; 1 arbitre : sa lampe).
+- **Sans tablettes** (ou si une tablette tombe) : la table clique **Valide** ou
+  **Refusé**.
+- **Annonces** : feuille de vague, case « Annoncer » sur le prochain essai de
+  chaque athlète, dans la minute qui suit son essai. Sans annonce : +2,5 kg
+  après un essai réussi, même charge après un échec. Seuls la 1re barre (avant
+  le début du mouvement pour la vague) et le 3e essai de soulevé de terre
+  peuvent changer une fois annoncés.
+- **Correction du jury** : « Corriger en valide / refusé » sur le dernier essai.
+- **Classement** : par catégorie sur le total, et meilleur athlète en points
+  IPF GL ; provisoire pendant la compétition, en ligne comme en salle.

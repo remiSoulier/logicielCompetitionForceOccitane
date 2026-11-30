@@ -12,12 +12,14 @@ use App\Http\Controllers\Admin\PeseeController;
 use App\Http\Controllers\Admin\WeightCategoryController;
 use App\Http\Controllers\Api\CompetitionStateController;
 use App\Http\Controllers\AppareilsController;
+use App\Http\Controllers\ArbitreController;
 use App\Http\Controllers\ClassementController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\PauseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Regie\RegieActionController;
 use App\Http\Controllers\Regie\RegieController;
+use App\Http\Controllers\Regie\RegieIpfController;
 use App\Http\Middleware\BroadcastOrderChange;
 use Illuminate\Support\Facades\Route;
 
@@ -32,10 +34,20 @@ Route::get('/ecran/{mode}', [LiveController::class, 'ecran'])->whereIn('mode', [
 Route::get('/pause', fn () => redirect()->route('ecran', 'pause'))->name('pause');
 Route::get('/classement', [ClassementController::class, 'show'])->name('classement');
 
+// Referees: opened with the referees' QR code (no account) or by logged-in staff.
+Route::get('/arbitre', [ArbitreController::class, 'show'])->name('arbitre');
+Route::get('/arbitre/acces/{token}', [ArbitreController::class, 'access'])->name('arbitre.access');
+Route::prefix('api/arbitre')->name('api.arbitre.')->group(function () {
+    Route::get('etat', [ArbitreController::class, 'state'])->name('state');
+    Route::post('poste', [ArbitreController::class, 'claim'])->name('claim');
+    Route::post('vote', [ArbitreController::class, 'vote'])->name('vote');
+});
+
 // Public read-only API consumed by /live and /classement.
 Route::prefix('api/competition')->name('api.competition.')->group(function () {
     Route::get('live', [CompetitionStateController::class, 'live'])->name('live');
     Route::get('chauffe', [CompetitionStateController::class, 'warmUp'])->name('chauffe');
+    Route::get('ipf', [CompetitionStateController::class, 'ipf'])->name('ipf');
     Route::get('ranking', [CompetitionStateController::class, 'ranking'])->name('ranking');
 });
 
@@ -82,6 +94,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
         Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
+        Route::post('pesee/tirage', [PeseeController::class, 'drawLots'])->name('pesee.lots');
 
         Route::get('ordre-passage', [OrdrePassageController::class, 'index'])->name('ordre-passage.index');
         // The warm-up room and loaders' screens follow the new order at once.
@@ -116,6 +129,15 @@ Route::middleware('auth')->group(function () {
         Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
         Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
         Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+
+        // IPF: attempts declared, loaded, judged and corrected.
+        Route::prefix('ipf')->name('ipf.')->group(function () {
+            Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
+            Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
+            Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
+            Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
+            Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+        });
     });
 });
 
