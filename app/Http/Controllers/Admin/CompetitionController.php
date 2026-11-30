@@ -34,10 +34,20 @@ class CompetitionController extends Controller
 
     public function store(StoreCompetitionRequest $request): RedirectResponse
     {
-        $competition = Competition::create($request->validated());
+        $competition = Competition::create($this->normalizeFormat($request->validated()));
         $this->currentCompetitionService->set($competition);
 
         return redirect()->route('admin.competitions.index')->with('success', 'Compétition créée.');
+    }
+
+    /** The name of a free movement is kept only for a free movement. */
+    private function normalizeFormat(array $data): array
+    {
+        if (isset($data['mouvement']) && $data['mouvement'] !== 'libre') {
+            $data['mouvement_libelle'] = null;
+        }
+
+        return $data;
     }
 
     public function edit(Competition $competition): View
@@ -51,7 +61,19 @@ class CompetitionController extends Controller
             return back()->with('error', 'Une compétition terminée ne peut plus être modifiée.');
         }
 
-        $competition->update($request->validated());
+        $data = $this->normalizeFormat($request->validated());
+
+        // Results already recorded were obtained in this format on this
+        // movement: they can no longer change once the competition started.
+        if (! $competition->isEnPreparation()) {
+            foreach (['format', 'mouvement'] as $field) {
+                if (isset($data[$field]) && $data[$field] !== $competition->{$field}) {
+                    return back()->withInput()->with('error', 'Le format et le mouvement ne peuvent plus changer une fois la compétition démarrée.');
+                }
+            }
+        }
+
+        $competition->update($data);
 
         return redirect()->route('admin.competitions.index')->with('success', 'Compétition mise à jour.');
     }

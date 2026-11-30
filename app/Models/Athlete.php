@@ -133,11 +133,17 @@ class Athlete extends Model
     }
 
     /**
-     * Weigh-in done: bodyweight, rack and safety heights all recorded.
+     * Weigh-in done: bodyweight recorded, and the rack and safety heights
+     * when the movement uses a rack (squat, bench press).
      */
     public function isWeighedIn(): bool
     {
-        return $this->poids !== null && $this->hauteur_rack !== null && $this->hauteur_securites !== null;
+        if ($this->poids === null) {
+            return false;
+        }
+
+        return ! $this->competition->usesRack()
+            || ($this->hauteur_rack !== null && $this->hauteur_securites !== null);
     }
 
     public function isForfait(): bool

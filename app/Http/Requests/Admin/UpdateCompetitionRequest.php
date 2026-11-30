@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Competition;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateCompetitionRequest extends FormRequest
 {
@@ -17,6 +19,9 @@ class UpdateCompetitionRequest extends FormRequest
             'nom' => ['required', 'string', 'max:255'],
             'date' => ['required', 'date'],
             'lieu' => ['nullable', 'string', 'max:255'],
+            'format' => ['sometimes', 'required', Rule::in(Competition::AVAILABLE_FORMATS)],
+            'mouvement' => ['sometimes', 'required', Rule::in(array_keys(Competition::MOUVEMENTS))],
+            'mouvement_libelle' => ['nullable', 'required_if:mouvement,libre', 'string', 'max:60'],
             // Used to tell the loaders which plates to put on the bar.
             'poids_barre' => ['sometimes', 'required', 'numeric', 'min:0', 'max:50'],
             'poids_collier' => ['sometimes', 'required', 'numeric', 'min:0', 'max:5'],

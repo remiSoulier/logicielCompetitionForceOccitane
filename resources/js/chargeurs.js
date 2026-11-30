@@ -132,7 +132,10 @@ if (root) {
             return;
         }
 
-        setState(onBench ? 'Sur le banc' : 'À préparer', onBench);
+        setState(onBench ? (state.competition.en_place ?? 'Sur le banc') : 'À préparer', onBench);
+        // Rack et sécurités : squat et développé couché seulement.
+        const rack = state.competition.rack !== false;
+        document.querySelectorAll('[data-rack-setting]').forEach((el) => el.classList.toggle('hidden', !rack));
         $('ch-message').classList.add('hidden');
         $('ch-athlete').classList.remove('hidden');
         $('ch-name').textContent = athlete.nom_complet;

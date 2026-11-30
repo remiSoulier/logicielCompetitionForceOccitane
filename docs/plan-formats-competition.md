@@ -1,0 +1,83 @@
+# Plan : plusieurs formats de compétition
+
+Statut : **proposition à valider** avant de coder.
+
+## Les trois formats
+
+| Format | Ce qui est jugé | Validation | Classement |
+|---|---|---|---|
+| **Max reps** (actuel, généralisé) | Nombre de répétitions à une charge fixe, sur **un** mouvement : squat, développé couché, soulevé de terre ou mouvement libre (nom saisi : tractions, dips…) | Compteur de la régie (comme aujourd'hui) | Par barre × catégorie de poids + classement général (formule actuelle, voir *Questions ouvertes*) |
+| **Force athlétique IPF** (3 mouvements) | Squat, développé couché, soulevé de terre : 3 essais chacun, total = meilleur essai réussi de chaque mouvement | **3 arbitres sur tablettes** (lampe blanche / rouge) | Par catégorie poids × âge sur le total + meilleur athlète en points IPF GL (hommes / femmes) |
+| **Bench only IPF** | Développé couché : 3 essais | 3 arbitres sur tablettes | Par catégorie sur le meilleur bench + points IPF GL bench |
+
+Le format est choisi à la création de la compétition et **verrouillé une fois la compétition démarrée**. Les compétitions existantes deviennent « Max reps — Développé couché » : rien ne change pour les 100 kg de Force Occitane.
+
+## Règles IPF retenues (règles complètes)
+
+À relire avec le règlement technique IPF / FFForce en vigueur avant la première compétition.
+
+- **Pesée** : poids de corps, **n° de tirage** (lot), **premières barres** des mouvements, hauteurs de rack (squat ; bench : rack + sécurités).
+- **Ordre de passage** : par vague (groupe de passage) et par mouvement. Dans une vague, tour par tour (1er essai de tous, puis 2e, puis 3e), **charge croissante**, à charge égale **n° de tirage croissant**. Avec plusieurs vagues : vague A fait ses 3 essais de squat, puis vague B, etc.
+- **Annonce de l'essai suivant** dans la **minute** qui suit l'essai, avec un minuteur. Sans annonce : +2,5 kg automatique si l'essai est réussi, même charge s'il est raté.
+- **Charges** : multiples de 2,5 kg, au moins +2,5 kg d'un essai au suivant ; charge identique autorisée après un échec.
+- **Changements** :
+  - 1re barre : 2 changements au plus, jusqu'au début de la vague ;
+  - 2e et 3e essais de squat et de bench : pas de changement ;
+  - 3e essai de soulevé de terre : 2 changements au plus, tant que l'athlète n'est pas appelé.
+- **Minuteur d'essai** : 1 minute dès que la barre est annoncée chargée.
+- **Décision** : 3 arbitres (gauche, centre, droit) ; essai valide si au moins 2 lampes blanches. Les 3 lampes s'affichent ensemble, une fois les 3 votes reçus.
+- **Jury / table** : la régie peut corriger une décision (tracé dans l'historique, comme les répétitions aujourd'hui).
+- **Zéro** : aucun essai réussi dans un mouvement = pas de total, classé à part (« sans total »).
+- **Égalité** de total (ou de bench) : l'athlète le plus léger passe devant ; à poids égal, celui qui a réalisé le total le premier.
+- **Points IPF GL** (classic) :
+  - total hommes 1199,72839 / 1025,18162 / 0,00921 ; total femmes 610,32796 / 1045,59282 / 0,03048 ;
+  - bench : coefficients déjà dans le code.
+
+**Hors périmètre au départ** : 4e essai de record, catégories équipées, tirage au sort automatique (le lot est saisi ou tiré au clic).
+
+## Modèle de données
+
+- `competitions` :
+  - `format` (`max_reps` | `force_3` | `force_bench`) ;
+  - `mouvement` (`squat` | `bench` | `deadlift` | `libre`) et `mouvement_libelle`, pour le max reps ;
+  - pendant la compétition : `mouvement_en_cours`, `vague_en_cours_id`, `essai_en_cours_id`, `horloge_fin` (minuteur d'essai).
+- `athletes` : `numero_tirage`, `hauteur_rack_squat`. Les colonnes actuelles `hauteur_rack` / `hauteur_securites` restent celles du bench.
+- **`essais`** (nouvelle table) : `athlete_id`, `mouvement`, `numero` (1 à 3), `charge`, `changements`, `statut` (`a_venir` | `en_cours` | `valide` | `refuse` | `non_tente`), `annonce_avant` (fin de la minute d'annonce), horodatages.
+- **`decisions_arbitre`** (nouvelle table) : `essai_id`, `poste` (`gauche` | `centre` | `droit`), `blanche` (oui / non), `user_id`, `created_at`. Une seule décision par poste et par essai.
+- `users` : nouveau rôle `arbitre`. La tablette choisit son poste au début de la vague, et le serveur refuse deux tablettes sur le même poste.
+
+Le format max reps garde ses tables `passages` / `repetition_events` telles quelles.
+
+## Écrans et pages
+
+| Page | Max reps | IPF |
+|---|---|---|
+| Régie | Inchangée (compteur) | Liste de la vague dans l'ordre calculé, essai en cours, « Barre chargée » (lance le minuteur), saisie de l'essai suivant avec contrôle des règles, correction jury |
+| **Arbitre** (nouvelle) `/arbitre` | — | Deux gros boutons blanc / rouge, poste affiché, verrouillé après le vote. QR code sur `/appareils` |
+| Écran salle `/live` | Inchangé | Athlète, mouvement, n° d'essai, charge, minuteur, **3 lampes**, tableau de la vague (essais verts / rouges) |
+| Bandeau OBS | Inchangé | Nom, catégorie, mouvement + essai + charge, lampes, meilleur total provisoire |
+| Chargeurs | Inchangé | Charge et disques par côté, hauteur de rack du mouvement, essais suivants (2 ou 3 à l'avance) |
+| Salle de chauffe | Inchangé | Ordre des prochains essais avec leurs charges |
+| Classement (local et en ligne) | Inchangé | Par catégorie : 9 essais (ou 3), total, rang ; onglet « Meilleur athlète » en points GL |
+
+## Découpage en étapes
+
+Chaque étape est livrable et testée seule.
+
+1. **Socle des formats** — *fait (branche `formats-competition`)* : `format` et `mouvement` sur la compétition (verrouillés une fois démarrée), max reps sur squat / soulevé de terre / libre. Rack et sécurités demandés à la pesée et affichés aux chargeurs pour le squat et le bench seulement ; classement général (GL bench) réservé au développé couché, onglets masqués sinon (local et en ligne). Les formats IPF apparaissent « bientôt » dans le formulaire.
+2. **Pesée IPF** : n° de tirage, premières barres, hauteurs de rack par mouvement ; import CSV étendu.
+3. **Moteur d'essais** (service et tests unitaires, sans écran) : création des essais, ordre de passage par tours, règles d'annonce et de changement, décision à 2 contre 1, total, zéro.
+4. **Régie IPF** : déroulé complet ; la régie peut saisir la décision elle-même (secours si une tablette tombe).
+5. **Tablettes arbitres** : rôle, page, choix du poste, votes en temps réel (Reverb), lampes.
+6. **Écrans IPF** : écran salle, bandeau, chargeurs, salle de chauffe, minuteurs.
+7. **Classements IPF** : par catégorie, meilleur athlète GL, sans total, publication en ligne (Vercel) adaptée.
+8. **Finitions** : compétitions de test pour chaque format, tests Dusk d'un déroulé IPF, documentation (jour J, README).
+
+## Questions ouvertes
+
+1. **Classement général du max reps sur squat / soulevé de terre** : la formule actuelle (Wathan, puis GL bench) n'a pas d'équivalent officiel. Proposition :
+   - même e1RM de Wathan, puis points GL du **total** divisés par 3 ;
+   - ou pas de classement général pour ces mouvements ;
+   - en mouvement libre : classement aux répétitions seulement.
+2. **Nombre d'arbitres** : toujours 3, ou un mode « 1 arbitre » pour les petites compétitions de club ?
+3. **Motifs de refus** (cartons rouge / bleu / jaune de l'IPF) : à afficher, ou lampe seule ?

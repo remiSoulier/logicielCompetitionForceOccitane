@@ -20,7 +20,7 @@
 
             <div class="mt-6 text-center">
                 <div class="fo-kicker">Espace staff</div>
-                <div class="font-display text-4xl mt-2">Challenge <span class="text-force-red fo-skew">développé couché</span></div>
+                <div class="font-display text-4xl mt-2">Logiciel de <span class="text-force-red fo-skew">compétition</span></div>
             </div>
 
             <div class="relative w-full sm:max-w-md mt-8 bg-white shadow-sm border-t-4 border-force-black px-8 py-8">

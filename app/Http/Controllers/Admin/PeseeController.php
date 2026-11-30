@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 /**
  * Weigh-in: one row per athlete, in passage order, to record the bodyweight
- * and the bench settings (rack, safety arms) as each athlete comes by.
+ * and, for the squat and the bench press, the rack and safety heights.
  * Each row is saved on its own, without reloading the page.
  */
 class PeseeController extends Controller
@@ -29,7 +29,8 @@ class PeseeController extends Controller
     {
         $competition = $this->currentCompetitionService->getOrFail();
         $plan = $this->passageOrderService->plan($competition)->filter(fn (array $entry) => $entry['athletes']->isNotEmpty())->values();
-        $athletes = $plan->flatMap(fn (array $entry) => $entry['athletes']);
+        $athletes = $plan->flatMap(fn (array $entry) => $entry['athletes'])
+            ->each(fn (Athlete $athlete) => $athlete->setRelation('competition', $competition));
 
         return view('admin.pesee.index', [
             'competition' => $competition,
@@ -68,6 +69,7 @@ class PeseeController extends Controller
             'hauteur_rack' => $athlete->hauteur_rack,
             'hauteur_securites' => $athlete->hauteur_securites,
             'weight_category' => $athlete->weightCategory?->displayName(),
+            'complete' => $athlete->isWeighedIn(),
         ]);
     }
 }

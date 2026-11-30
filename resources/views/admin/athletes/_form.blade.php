@@ -56,7 +56,8 @@
         <p class="text-xs text-gray-500 mt-2">Le choix de barre est indépendant des catégories de poids et d'âge.</p>
     </fieldset>
 
-    {{-- Réglages du banc donnés par l'athlète à la pesée, affichés aux chargeurs-pareurs --}}
+    {{-- Réglages du rack (squat, développé couché) donnés à la pesée, affichés aux chargeurs-pareurs --}}
+    @if ($competition->usesRack())
     <div>
         <label for="hauteur_rack" class="block text-sm font-medium mb-1">Hauteur du rack</label>
         <input type="text" id="hauteur_rack" name="hauteur_rack" maxlength="10" placeholder="ex. 12"
@@ -70,6 +71,7 @@
                class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
     </div>
     <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">Numéros de trou donnés par l'athlète à la pesée, affichés sur l'écran des chargeurs-pareurs. Saisie rapide pour tous : page Pesée.</p>
+    @endif
 
     {{-- Catégories : détectées automatiquement, corrigeables par l'admin --}}
     <div class="sm:col-span-2 border border-dashed border-gray-300 p-4">

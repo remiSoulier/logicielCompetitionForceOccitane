@@ -42,7 +42,10 @@ class OnlineRankingPublisher
         return [
             'competition' => $this->liveStateService->serializeCompetition($competition),
             'groups' => $this->rankingService->serialize($this->rankingService->rankingForCompetition($competition)),
-            'general' => $this->generalRankingService->serialize($this->generalRankingService->ranking($competition)),
+            // Bench press only (IPF GL bench points): empty for the other movements.
+            'general' => $competition->hasGeneralRanking()
+                ? $this->generalRankingService->serialize($this->generalRankingService->ranking($competition))
+                : [],
             // Every passage group with all its athletes, for the « Par groupe » tab.
             'passage_groupes' => $this->generalRankingService->passageGroups($competition),
         ];

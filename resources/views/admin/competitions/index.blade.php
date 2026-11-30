@@ -28,6 +28,7 @@
                             @if ($current?->id === $competition->id)
                                 <span class="font-bold ml-2 text-xs text-force-red uppercase">Active</span>
                             @endif
+                            <span class="block text-xs text-gray-500">{{ $competition->formatLabel() }} — {{ $competition->mouvementLabel() }}</span>
                         </td>
                         <td class="px-4 py-3">{{ $competition->date?->translatedFormat('d/m/Y') }}</td>
                         <td class="px-4 py-3">{{ $competition->lieu ?? '—' }}</td>
