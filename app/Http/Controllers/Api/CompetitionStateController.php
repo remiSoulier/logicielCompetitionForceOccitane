@@ -68,7 +68,10 @@ class CompetitionStateController extends Controller
         return response()->json([
             'groups' => $this->rankingService->serialize($groups),
             // Classement général (indice e1RM × GL), toutes catégories confondues.
-            'general' => $this->generalRankingService->serialize($this->generalRankingService->ranking($competition)),
+            // Bench press only (IPF GL bench points): empty for the other movements.
+            'general' => $competition->hasGeneralRanking()
+                ? $this->generalRankingService->serialize($this->generalRankingService->ranking($competition))
+                : [],
         ]);
     }
 }

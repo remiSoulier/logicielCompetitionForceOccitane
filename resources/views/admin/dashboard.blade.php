@@ -20,6 +20,7 @@
                         {{ $competition->date?->translatedFormat('d/m/Y') }}
                         @if ($competition->lieu) — {{ $competition->lieu }} @endif
                     </p>
+                    <p class="fo-kicker !text-[10px] mt-1">{{ $competition->formatLabel() }} — {{ $competition->mouvementLabel() }}</p>
                 </div>
                 <span @class([
                     'px-3 py-1 text-[11px] font-bold uppercase tracking-[.12em]',

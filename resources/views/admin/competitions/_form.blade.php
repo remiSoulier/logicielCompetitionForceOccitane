@@ -17,6 +17,47 @@
                class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
     </div>
 
+    {{-- Format : verrouillé une fois la compétition démarrée --}}
+    @php
+        $locked = $competition && ! $competition->isEnPreparation();
+        $format = old('format', $competition?->format ?? 'max_reps');
+        $mouvement = old('mouvement', $competition?->mouvement ?? 'bench');
+    @endphp
+    <fieldset class="grid gap-4 border border-dashed border-gray-300 p-4" x-data="{ mouvement: @js($mouvement) }">
+        <legend class="fo-kicker px-1">Format</legend>
+        <div>
+            <label for="format" class="block text-sm font-medium mb-1">Type de compétition</label>
+            <select id="format" name="format" @disabled($locked)
+                    class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red disabled:bg-gray-100">
+                @foreach (\App\Models\Competition::FORMATS as $key => $label)
+                    @php $available = in_array($key, \App\Models\Competition::AVAILABLE_FORMATS, true); @endphp
+                    <option value="{{ $key }}" @selected($format === $key) @disabled(! $available)>{{ $label }}{{ $available ? '' : ' (bientôt)' }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label for="mouvement" class="block text-sm font-medium mb-1">Mouvement</label>
+            <select id="mouvement" name="mouvement" x-model="mouvement" @disabled($locked)
+                    class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red disabled:bg-gray-100">
+                @foreach (\App\Models\Competition::MOUVEMENTS as $key => $label)
+                    <option value="{{ $key }}" @selected($mouvement === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div x-show="mouvement === 'libre'" x-cloak>
+            <label for="mouvement_libelle" class="block text-sm font-medium mb-1">Nom du mouvement</label>
+            <input type="text" id="mouvement_libelle" name="mouvement_libelle" maxlength="60" placeholder="ex. Tractions"
+                   value="{{ old('mouvement_libelle', $competition?->mouvement_libelle) }}" :required="mouvement === 'libre'"
+                   class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
+        </div>
+        <p class="text-xs text-gray-500">
+            Max reps : chaque athlète fait le plus de répétitions possible à la charge de sa barre.
+            Le rack et les sécurités sont demandés à la pesée pour le squat et le développé couché ;
+            le classement général (points IPF GL) n'existe que pour le développé couché.
+            @if ($locked) <strong>Verrouillé : la compétition a démarré.</strong> @endif
+        </p>
+    </fieldset>
+
     {{-- Pour l'écran des chargeurs : disques à mettre de chaque côté --}}
     <fieldset class="grid grid-cols-2 gap-4 border border-dashed border-gray-300 p-4">
         <legend class="fo-kicker px-1">Chargement de la barre</legend>

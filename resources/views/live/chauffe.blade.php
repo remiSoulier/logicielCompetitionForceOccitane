@@ -42,9 +42,9 @@
         </div>
     </header>
 
-    {{-- Athlète sur le banc --}}
+    {{-- Athlète en place (sur le banc, sur le plateau) --}}
     <section id="cf-current" class="hidden mx-4 md:mx-[4vw] mt-3 md:mt-[2vh] bg-force-charcoal text-white px-3 md:px-[2.5vw] py-2 md:py-[1.6vh] flex items-center gap-3 md:gap-[2.5vw]">
-        <div class="fo-band shrink-0" style="font-size: var(--cf-band)"><span class="font-bold uppercase tracking-[.15em]">Sur le banc</span></div>
+        <div class="fo-band shrink-0" style="font-size: var(--cf-band)"><span class="font-bold uppercase tracking-[.15em]">{{ $competition?->enPlaceLabel() ?? 'Sur le banc' }}</span></div>
         <div id="cf-current-name" class="font-display truncate min-w-0" style="font-size: var(--cf-current)">—</div>
         <div id="cf-current-bar" class="font-display ml-auto shrink-0" style="font-size: var(--cf-current)"></div>
     </section>

@@ -5,8 +5,13 @@
         <div>
             <h1 class="font-display text-4xl sm:text-5xl">Pesée</h1>
             <p class="text-sm text-gray-500 mt-2 max-w-2xl">
-                Poids de corps et réglages du banc donnés par chaque athlète ; la catégorie de poids se calcule au poids saisi. Chaque ligne s'enregistre seule
-                (Entrée passe à la case suivante) ; le rack et les sécurités s'affichent sur l'écran des chargeurs-pareurs.
+                @if ($competition->usesRack())
+                    Poids de corps et réglages du rack donnés par chaque athlète ; la catégorie de poids se calcule au poids saisi. Chaque ligne s'enregistre seule
+                    (Entrée passe à la case suivante) ; le rack et les sécurités s'affichent sur l'écran des chargeurs-pareurs.
+                @else
+                    Poids de corps de chaque athlète ; la catégorie de poids se calcule au poids saisi. Chaque ligne s'enregistre seule
+                    (Entrée passe à la case suivante).
+                @endif
             </p>
         </div>
         <div class="flex items-end gap-4">
@@ -42,8 +47,10 @@
                                 <th class="px-4 py-2 text-right">Barre</th>
                                 <th class="px-4 py-2">Poids de corps</th>
                                 <th class="px-4 py-2">Catégorie</th>
-                                <th class="px-4 py-2">Rack</th>
-                                <th class="px-4 py-2">Sécurités</th>
+                                @if ($competition->usesRack())
+                                    <th class="px-4 py-2">Rack</th>
+                                    <th class="px-4 py-2">Sécurités</th>
+                                @endif
                                 <th class="px-4 py-2 w-28"><span class="sr-only">État</span></th>
                             </tr>
                         </thead>
@@ -70,6 +77,7 @@
                                                class="w-24 border-gray-300 text-sm py-1 tabular-nums">
                                     </td>
                                     <td class="px-4 py-2 whitespace-nowrap text-gray-600" data-category>{{ $athlete->weightCategory?->displayName() ?? ($athlete->poids === null ? 'À peser' : 'Sans catégorie') }}</td>
+                                    @if ($competition->usesRack())
                                     <td class="px-4 py-2">
                                         <input type="text" maxlength="10" data-field="hauteur_rack" value="{{ $athlete->hauteur_rack }}"
                                                aria-label="Hauteur du rack de {{ $athlete->nomComplet() }}"
@@ -80,6 +88,7 @@
                                                aria-label="Hauteur des sécurités de {{ $athlete->nomComplet() }}"
                                                class="w-20 border-gray-300 text-sm py-1 font-semibold">
                                     </td>
+                                    @endif
                                     <td class="px-4 py-2 text-xs font-semibold whitespace-nowrap" data-status role="status">
                                         @if ($complete)<span class="text-green-700">✓ Pesé</span>@endif
                                     </td>
@@ -122,7 +131,7 @@
                     }
 
                     row.querySelector('[data-category]').textContent = data.weight_category ?? (data.poids === null ? 'À peser' : 'Sans catégorie');
-                    const complete = data.poids !== null && data.hauteur_rack !== null && data.hauteur_securites !== null;
+                    const complete = Boolean(data.complete);
                     row.dataset.complete = complete ? '1' : '0';
                     doneCounter.textContent = document.querySelectorAll('tr[data-pesee-row][data-complete="1"]').length;
                     setStatus(row, complete ? '✓ Pesé' : '✓ Enregistré', 'ok');

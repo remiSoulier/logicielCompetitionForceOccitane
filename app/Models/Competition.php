@@ -17,6 +17,9 @@ class Competition extends Model
         'nom',
         'date',
         'lieu',
+        'format',
+        'mouvement',
+        'mouvement_libelle',
         'poids_barre',
         'poids_collier',
         'statut',
@@ -35,6 +38,70 @@ class Competition extends Model
             'poids_barre' => 'decimal:2',
             'poids_collier' => 'decimal:2',
         ];
+    }
+
+    /** Formats: key => label. Only max reps can be run for now. */
+    public const FORMATS = [
+        'max_reps' => 'Max reps',
+        'force_3' => 'Force athlétique IPF (3 mouvements)',
+        'force_bench' => 'Bench only IPF',
+    ];
+
+    /** Formats that can be chosen today (the IPF ones are being built). */
+    public const AVAILABLE_FORMATS = ['max_reps'];
+
+    /** Movements of a max reps competition: key => label. */
+    public const MOUVEMENTS = [
+        'squat' => 'Squat',
+        'bench' => 'Développé couché',
+        'deadlift' => 'Soulevé de terre',
+        'libre' => 'Mouvement libre',
+    ];
+
+    public function isMaxReps(): bool
+    {
+        return ($this->format ?? 'max_reps') === 'max_reps';
+    }
+
+    public function formatLabel(): string
+    {
+        return self::FORMATS[$this->format ?? 'max_reps'] ?? $this->format;
+    }
+
+    /** « Développé couché », « Squat »… or the name typed for a free movement. */
+    public function mouvementLabel(): string
+    {
+        $mouvement = $this->mouvement ?? 'bench';
+
+        if ($mouvement === 'libre') {
+            return filled($this->mouvement_libelle) ? $this->mouvement_libelle : self::MOUVEMENTS['libre'];
+        }
+
+        return self::MOUVEMENTS[$mouvement] ?? $mouvement;
+    }
+
+    /**
+     * Rack and safety heights asked at the weigh-in and shown to the loaders:
+     * squat and bench press only.
+     */
+    public function usesRack(): bool
+    {
+        return in_array($this->mouvement ?? 'bench', ['squat', 'bench'], true);
+    }
+
+    /**
+     * The general ranking converts a result into IPF GL bench points: it only
+     * makes sense for a max reps on the bench press.
+     */
+    public function hasGeneralRanking(): bool
+    {
+        return $this->isMaxReps() && ($this->mouvement ?? 'bench') === 'bench';
+    }
+
+    /** « Sur le banc » / « Sur le plateau », for the loaders and screens. */
+    public function enPlaceLabel(): string
+    {
+        return ($this->mouvement ?? 'bench') === 'bench' ? 'Sur le banc' : 'Sur le plateau';
     }
 
     public function weightCategories(): HasMany

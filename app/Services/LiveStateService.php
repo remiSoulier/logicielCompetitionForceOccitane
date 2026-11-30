@@ -74,6 +74,13 @@ class LiveStateService
             'date' => $competition->date?->toDateString(),
             'lieu' => $competition->lieu,
             'statut' => $competition->statut,
+            'format' => $competition->format ?? 'max_reps',
+            'mouvement' => $competition->mouvement ?? 'bench',
+            'mouvement_libelle' => $competition->mouvementLabel(),
+            // Screens show the rack settings only for the squat and the bench press.
+            'rack' => $competition->usesRack(),
+            'en_place' => $competition->enPlaceLabel(),
+            'classement_general' => $competition->hasGeneralRanking(),
             'pause' => $competition->pauseState(),
         ];
     }
