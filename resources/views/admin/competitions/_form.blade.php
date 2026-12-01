@@ -17,6 +17,19 @@
                class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
     </div>
 
+    @unless ($competition)
+        <div>
+            <label for="grille" class="block text-sm font-medium mb-1">Grille de catégories</label>
+            <select id="grille" name="grille" class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
+                <option value="">Aucune (je crée mes catégories)</option>
+                @foreach (\App\Support\CategoryGrids::options() as $key => $label)
+                    <option value="{{ $key }}" @selected(old('grille') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <p class="text-xs text-gray-500 mt-1">Catégories de poids et d'âge de la fédération, créées avec la compétition (modifiables ensuite).</p>
+        </div>
+    @endunless
+
     {{-- Format : verrouillé une fois la compétition démarrée --}}
     @php
         $locked = $competition && ! $competition->isEnPreparation();

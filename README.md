@@ -78,6 +78,20 @@ Si aucune catégorie ne correspond, ou si plusieurs se chevauchent,
 l'application le signale au lieu d'en choisir une au hasard. Toutes les bornes
 se règlent par compétition ; rien n'est codé en dur.
 
+**Grilles de fédération** : à la création d'une compétition (« Grille de
+catégories ») ou depuis la page Catégories (« Importer une grille de
+fédération »), les catégories de poids et d'âge d'une fédération s'ajoutent à
+celles déjà là (une catégorie du même nom est gardée), puis les athlètes sont
+recatégorisés (sauf corrections à la main). Grille disponible :
+
+- **IPF / FFForce** (règlement technique IPF 2026, règlement sportif FFForce
+  2026) : femmes -43 à +84 kg, hommes -53 à +120 kg ; Subjunior (14-18 ans),
+  Junior (19-23), Senior (24-39), Master 1 à 4 (40-49, 50-59, 60-69, 70+).
+
+Une catégorie de poids peut être **réservée jusqu'à un âge** (colonne
+« Jusqu'à (ans) ») : les -53 kg hommes et -43 kg femmes IPF sont réservés aux
+Subjuniors et Juniors ; un Senior de 50 kg va en -59 kg.
+
 **Le classement** compare uniquement les athlètes qui ont poussé la même barre
 dans la même catégorie de poids de corps : un podium par combinaison
 barre × poids de corps, tous âges confondus, femmes puis hommes. Les ex æquo

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Competition;
+use App\Support\CategoryGrids;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,6 +33,8 @@ class StoreCompetitionRequest extends FormRequest
             // Used to tell the loaders which plates to put on the bar.
             'poids_barre' => ['sometimes', 'required', 'numeric', 'min:0', 'max:50'],
             'poids_collier' => ['sometimes', 'required', 'numeric', 'min:0', 'max:5'],
+            // Federation category grid created with the competition.
+            'grille' => ['nullable', Rule::in(array_keys(CategoryGrids::GRIDS))],
         ];
     }
 }

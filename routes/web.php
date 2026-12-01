@@ -122,6 +122,7 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
 
             Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
             Route::post('categories/recalculer', [CategoryController::class, 'recalculate'])->name('categories.recalculate');
+            Route::post('categories/grille', [CategoryController::class, 'importGrid'])->name('categories.grid');
 
             Route::post('categories/weight', [WeightCategoryController::class, 'store'])->name('categories.weight.store');
             Route::put('categories/weight/{weightCategory}', [WeightCategoryController::class, 'update'])->name('categories.weight.update');

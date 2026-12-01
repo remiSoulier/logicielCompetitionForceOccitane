@@ -20,6 +20,7 @@ class WeightCategory extends Model
         'nom',
         'poids_min',
         'poids_max',
+        'age_max',
         'ordre',
     ];
 
@@ -28,6 +29,7 @@ class WeightCategory extends Model
         return [
             'poids_min' => 'decimal:2',
             'poids_max' => 'decimal:2',
+            'age_max' => 'integer',
         ];
     }
 

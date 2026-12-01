@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCompetitionRequest;
 use App\Http\Requests\Admin\UpdateCompetitionRequest;
 use App\Models\Competition;
+use App\Services\CategoryGridService;
 use App\Services\CompetitionService;
 use App\Services\CurrentCompetitionService;
 use App\Services\OnlineRankingPublisher;
@@ -38,7 +39,14 @@ class CompetitionController extends Controller
 
     public function store(StoreCompetitionRequest $request): RedirectResponse
     {
-        $competition = Competition::create($this->normalizeFormat($request->validated()) + ['user_id' => $request->user()->id]);
+        $data = $request->validated();
+        $grid = $data['grille'] ?? null;
+        unset($data['grille']);
+
+        $competition = Competition::create($this->normalizeFormat($data) + ['user_id' => $request->user()->id]);
+        if ($grid) {
+            app(CategoryGridService::class)->import($competition, $grid);
+        }
         $this->currentCompetitionService->set($competition);
 
         return redirect()->route('admin.dashboard')->with('success', "« {$competition->nom} » créée : vous êtes dans la compétition.");

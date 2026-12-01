@@ -15,18 +15,20 @@ class CategoryService
     /**
      * Find every weight category of the competition matching the given
      * weight, restricted to the athlete's sex (men and women have separate
-     * weight category tables).
+     * weight category tables). A category reserved to the young (age_max)
+     * only matches an athlete of that age or younger.
      */
-    public function matchingWeightCategories(float $weight, string $sexe, Competition $competition): Collection
+    public function matchingWeightCategories(float $weight, string $sexe, Competition $competition, ?int $age = null): Collection
     {
         return $competition->weightCategories()
             ->where('sexe', $sexe)
             ->get()
-            ->filter(function (WeightCategory $category) use ($weight) {
+            ->filter(function (WeightCategory $category) use ($weight, $age) {
                 $min = $category->poids_min !== null ? (float) $category->poids_min : null;
                 $max = $category->poids_max !== null ? (float) $category->poids_max : null;
+                $allowed = $category->age_max === null || ($age !== null && $age <= $category->age_max);
 
-                return ($min === null || $weight >= $min) && ($max === null || $weight <= $max);
+                return $allowed && ($min === null || $weight >= $min) && ($max === null || $weight <= $max);
             })
             ->values();
     }
@@ -49,10 +51,16 @@ class CategoryService
 
     /**
      * Resolve the single weight category for a weight, or throw if none/ambiguous.
+     * A category reserved to the young wins over an open one (a Junior of
+     * 50 kg goes in -53 kg, a Senior of 50 kg in -59 kg).
      */
-    public function getWeightCategory(float $weight, string $sexe, Competition $competition): WeightCategory
+    public function getWeightCategory(float $weight, string $sexe, Competition $competition, ?int $age = null): WeightCategory
     {
-        $matches = $this->matchingWeightCategories($weight, $sexe, $competition);
+        $matches = $this->matchingWeightCategories($weight, $sexe, $competition, $age);
+        $reserved = $matches->whereNotNull('age_max');
+        if ($matches->count() > 1 && $reserved->count() === 1) {
+            return $reserved->first();
+        }
         $sexeLabel = $sexe === 'F' ? 'femmes' : 'hommes';
 
         if ($matches->isEmpty()) {
@@ -111,7 +119,7 @@ class CategoryService
         // No bodyweight yet: it is measured at the weigh-in. Not an error.
         if ($weight !== null) {
             try {
-                $result['weight_category'] = $this->getWeightCategory($weight, $sexe, $competition);
+                $result['weight_category'] = $this->getWeightCategory($weight, $sexe, $competition, self::ageInCompetitionYear($birthDate, $competition));
             } catch (DomainActionException $exception) {
                 $result['messages'][] = $exception->getMessage();
             }

@@ -59,6 +59,21 @@
         $kg = fn ($value) => $value === null ? '' : rtrim(rtrim((string) $value, '0'), '.');
     @endphp
 
+    {{-- Grille d'une fédération : ajoutée aux catégories existantes --}}
+    <form action="{{ route('admin.categories.grid') }}" method="POST" class="bg-white shadow-sm p-5 mb-6 flex flex-wrap items-end gap-3">
+        @csrf
+        <div class="grow min-w-[14rem]">
+            <label for="grille" class="block font-display text-xl">Importer une grille de fédération</label>
+            <p class="text-xs text-gray-500 mb-2">Ajoute ses catégories de poids et d'âge à celles déjà là (même nom : gardée), puis recatégorise les athlètes (sauf corrections à la main).</p>
+            <select id="grille" name="grille" class="w-full sm:w-auto border-gray-300 text-sm">
+                @foreach ($grids as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button class="font-bold bg-force-black text-white text-sm uppercase tracking-[.08em] px-4 py-2 hover:bg-force-red">Importer</button>
+    </form>
+
     {{-- Catégories de poids : une colonne par sexe, de la plus légère à la plus lourde --}}
     <div class="bg-white shadow-sm p-6 mb-6">
         <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
@@ -81,6 +96,7 @@
                                 <th class="py-2">Nom</th>
                                 <th class="py-2">Min (kg)</th>
                                 <th class="py-2">Max (kg)</th>
+                                <th class="py-2" title="Réservée aux athlètes de cet âge ou moins (âge dans l'année) : -53 / -43 kg IPF, jusqu'à 23 ans">Jusqu'à (ans)</th>
                                 <th class="py-2 text-right">Actions</th>
                             </tr>
                         </thead>
@@ -103,6 +119,10 @@
                                         <input form="weight-form-{{ $category->id }}" name="poids_max" type="number" step="0.01"
                                                value="{{ $kg($category->poids_max) }}" placeholder="—" class="w-24 border-gray-300 text-sm" aria-label="Poids maximum">
                                     </td>
+                                    <td class="py-2">
+                                        <input form="weight-form-{{ $category->id }}" name="age_max" type="number" min="5" max="99"
+                                               value="{{ $category->age_max }}" placeholder="tous" class="w-20 border-gray-300 text-sm" aria-label="Réservée jusqu'à (ans)">
+                                    </td>
                                     <td class="py-2 text-right space-x-2 whitespace-nowrap">
                                         <button form="weight-form-{{ $category->id }}" class="text-force-red hover:underline">Enregistrer</button>
                                         <form action="{{ route('admin.categories.weight.destroy', $category) }}" method="POST" class="inline"
@@ -113,7 +133,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="py-4 text-center text-gray-400">Aucune catégorie pour les {{ strtolower($sexeLabel) }}.</td></tr>
+                                <tr><td colspan="5" class="py-4 text-center text-gray-400">Aucune catégorie pour les {{ strtolower($sexeLabel) }}.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -132,6 +152,10 @@
                         <div>
                             <label class="block text-xs text-gray-500">Max</label>
                             <input name="poids_max" type="number" step="0.01" class="w-24 border-gray-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500">Jusqu'à (ans)</label>
+                            <input name="age_max" type="number" min="5" max="99" placeholder="tous" class="w-20 border-gray-300 text-sm">
                         </div>
                         <button class="font-bold bg-force-red text-white text-sm uppercase px-3 py-2 hover:bg-force-red-dark">Ajouter</button>
                     </form>
