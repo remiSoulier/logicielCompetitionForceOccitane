@@ -15,7 +15,8 @@ use ZipArchive;
  * a missed attempt negative (-72.5), an attempt not taken empty, the total
  * empty without a good lift in every movement and Place « DQ » then,
  * Division = age category, WeightClassKg « 63 » or « 84+ » for the last
- * class, Equipment « Raw » (classic). No birth date: the year only.
+ * class, Equipment « Raw » (classic) or « Single-ply » (equipped). No
+ * birth date: the year only.
  */
 class OpenPowerliftingExportService
 {
@@ -54,7 +55,8 @@ class OpenPowerliftingExportService
                     'Sex' => $athlete->sexe === 'F' ? 'F' : 'M',
                     'Division' => self::clean($athlete->ageCategory?->nom ?? ''),
                     'Event' => $event,
-                    'Equipment' => 'Raw',
+                    // IPF equipped = single-ply.
+                    'Equipment' => $athlete->isEquipped() ? 'Single-ply' : 'Raw',
                     'BirthYear' => $athlete->date_naissance ? (string) $athlete->date_naissance->year : '',
                     'Age' => $athlete->date_naissance && $competition->date
                         ? (string) (int) $athlete->date_naissance->copy()->startOfDay()->diffInYears(Carbon::parse($competition->date)->startOfDay()) : '',

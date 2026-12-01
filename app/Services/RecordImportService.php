@@ -10,12 +10,13 @@ use Illuminate\Support\Str;
 
 /**
  * Import of a records file (CSV, « ; » or « , »):
- * niveau;sexe;categorie_poids;categorie_age;mouvement;charge;detenteur;club;date;lieu
+ * niveau;sexe;equipement;categorie_poids;categorie_age;mouvement;charge;detenteur;club;date;lieu
+ * (« equipement » optional: classique by default)
  * A line replaces the record of the same level, sex, categories and lift.
  */
 class RecordImportService
 {
-    public const HEADERS = ['niveau', 'sexe', 'categorie_poids', 'categorie_age', 'mouvement', 'charge', 'detenteur', 'club', 'date', 'lieu'];
+    public const HEADERS = ['niveau', 'sexe', 'equipement', 'categorie_poids', 'categorie_age', 'mouvement', 'charge', 'detenteur', 'club', 'date', 'lieu'];
 
     /** @return array{crees: int, mis_a_jour: int, erreurs: list<string>} */
     public function import(User $owner, string $content): array
@@ -46,6 +47,8 @@ class RecordImportService
             $data = [
                 'niveau' => $this->level($row['niveau']),
                 'sexe' => $this->sex($row['sexe']),
+                // Optional column: classic when absent or empty.
+                'equipement' => $this->equipment($row['equipement'] ?? ''),
                 'categorie_poids' => $row['categorie_poids'],
                 'categorie_age' => $row['categorie_age'],
                 'mouvement' => $this->lift($row['mouvement']),
@@ -60,7 +63,7 @@ class RecordImportService
             }
 
             $record = Record::updateOrCreate(
-                ['user_id' => $owner->id] + array_intersect_key($data, array_flip(['niveau', 'sexe', 'categorie_poids', 'categorie_age', 'mouvement'])),
+                ['user_id' => $owner->id] + array_intersect_key($data, array_flip(['niveau', 'sexe', 'equipement', 'categorie_poids', 'categorie_age', 'mouvement'])),
                 [
                     'charge' => $data['charge'],
                     'detenteur' => ($row['detenteur'] ?? '') ?: null,
@@ -81,6 +84,15 @@ class RecordImportService
             'regional', 'region', 'r' => 'regional',
             'national', 'france', 'n' => 'national',
             'international', 'monde', 'europe', 'i' => 'international',
+            default => null,
+        };
+    }
+
+    public function equipment(string $value): ?string
+    {
+        return match (Str::slug($value)) {
+            '', 'classique', 'classic', 'raw', 'c' => 'classique',
+            'equipe', 'equipped', 'single-ply', 'e' => 'equipe',
             default => null,
         };
     }

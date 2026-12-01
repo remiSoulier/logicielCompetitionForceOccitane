@@ -29,7 +29,7 @@
                             <tr class="border-t border-gray-100">
                                 <td class="px-4 py-2">
                                     <div class="font-bold">{{ $broken->record->levelLabel() }} · {{ Record::LIFTS[$broken->record->mouvement] }}</div>
-                                    <div class="text-xs text-gray-500">{{ $broken->record->sexe === 'F' ? 'Femmes' : 'Hommes' }} {{ $broken->record->categorie_poids }} · {{ $broken->record->categorie_age }}</div>
+                                    <div class="text-xs text-gray-500">{{ $broken->record->sexe === 'F' ? 'Femmes' : 'Hommes' }} {{ $broken->record->categorie_poids }} · {{ $broken->record->categorie_age }}{{ $broken->record->equipement === 'equipe' ? ' · Équipé' : '' }}</div>
                                 </td>
                                 <td class="px-4 py-2">{{ $broken->athlete?->nomComplet() }}<div class="text-xs text-gray-500">{{ $broken->athlete?->club }}</div></td>
                                 <td class="px-4 py-2">{{ $broken->competition?->nom }}</td>
@@ -72,6 +72,8 @@
                 <select name="niveau" class="mt-1 w-full border-gray-300">@foreach (Record::LEVELS as $k => $v)<option value="{{ $k }}" @selected(old('niveau') === $k)>{{ $v }}</option>@endforeach</select></label>
             <label class="text-sm">Sexe
                 <select name="sexe" class="mt-1 w-full border-gray-300"><option value="F" @selected(old('sexe') === 'F')>Femmes</option><option value="M" @selected(old('sexe') === 'M')>Hommes</option></select></label>
+            <label class="text-sm">Division
+                <select name="equipement" class="mt-1 w-full border-gray-300"><option value="classique">Classique</option><option value="equipe" @selected(old('equipement') === 'equipe')>Équipé</option></select></label>
             <label class="text-sm">Catégorie de poids
                 <input name="categorie_poids" value="{{ old('categorie_poids') }}" placeholder="-74 kg" required class="mt-1 w-full border-gray-300"></label>
             <label class="text-sm">Catégorie d'âge
@@ -94,8 +96,9 @@
             @csrf
             <h2 class="fo-kicker">Importer un fichier CSV</h2>
             <p class="text-sm text-gray-600">Une ligne par record, séparateur « ; » ou « , ». Une ligne remplace le record existant du même niveau, sexe, catégories et mouvement.</p>
-            <pre class="text-xs bg-gray-50 p-3 overflow-x-auto">niveau;sexe;categorie_poids;categorie_age;mouvement;charge;detenteur;club;date;lieu
-national;F;-63 kg;Open;squat;180;Jeanne Exemple;Club A;12/05/2025;Lyon</pre>
+            <pre class="text-xs bg-gray-50 p-3 overflow-x-auto">niveau;sexe;equipement;categorie_poids;categorie_age;mouvement;charge;detenteur;club;date;lieu
+national;F;classique;-63 kg;Open;squat;180;Jeanne Exemple;Club A;12/05/2025;Lyon</pre>
+            <p class="text-xs text-gray-500">Colonne « equipement » facultative : classique (raw) si absente, sinon « classique » ou « equipe ».</p>
             <input type="file" name="fichier" accept=".csv,text/csv,text/plain" required class="text-sm">
             <div><button class="bg-force-black text-white text-xs font-bold uppercase tracking-[.12em] px-5 py-3 hover:bg-force-red">Importer</button></div>
         </form>
@@ -123,7 +126,7 @@ national;F;-63 kg;Open;squat;180;Jeanne Exemple;Club A;12/05/2025;Lyon</pre>
                         @foreach ($records as $record)
                             <tr class="border-t border-gray-100">
                                 <td class="px-4 py-2">{{ Record::LEVELS[$record->niveau] }}</td>
-                                <td class="px-4 py-2 whitespace-nowrap">{{ $record->sexe === 'F' ? 'F' : 'H' }} {{ $record->categorie_poids }} · {{ $record->categorie_age }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ $record->sexe === 'F' ? 'F' : 'H' }} {{ $record->categorie_poids }} · {{ $record->categorie_age }}{{ $record->equipement === 'equipe' ? ' · Équipé' : '' }}</td>
                                 <td class="px-4 py-2">{{ Record::LIFTS[$record->mouvement] }}</td>
                                 <td class="px-4 py-2 text-right tabular-nums font-bold">{{ $kg($record->charge) }}</td>
                                 <td class="px-4 py-2">{{ $record->detenteur }}<div class="text-xs text-gray-500">{{ $record->club }}</div></td>

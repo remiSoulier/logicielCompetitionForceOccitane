@@ -210,14 +210,23 @@ arbitres et record signalé sont retirés.
   réalisé ; ses essais restants ne sont pas tentés. Avec un total complet, il
   garde son rang ; sinon il apparaît « Abandon ». Un forfait avant le premier
   essai n'apparaît pas ;
-- **meilleur athlète**, femmes et hommes, en points IPF GL :
+- **classique et équipé** : chaque athlète a sa division (fiche athlète,
+  colonne facultative « Equipement » de l'import). Les deux sont classés à
+  part (« … · Équipé »), chacun avec ses coefficients GL, ses records (colonne
+  « equipement » des records) et son équipement dans l'export
+  OpenPowerlifting (« Raw » ou « Single-ply ») ;
+- **meilleur athlète**, femmes et hommes (et équipé à part), en points IPF GL :
 
-| Points GL (classic) | A | B | C |
+| Points GL | A | B | C |
 |---|---|---|---|
 | Total, hommes | 1199,72839 | 1025,18162 | 0,00921 |
 | Total, femmes | 610,32796 | 1045,59282 | 0,03048 |
 | Bench, hommes | 320,98041 | 281,40258 | 0,01008 |
 | Bench, femmes | 142,40398 | 442,52671 | 0,04724 |
+| Équipé : total, hommes | 1236,25115 | 1449,21864 | 0,01644 |
+| Équipé : total, femmes | 758,63878 | 949,31382 | 0,02435 |
+| Équipé : bench, hommes | 381,22073 | 733,79378 | 0,02398 |
+| Équipé : bench, femmes | 221,82209 | 357,00377 | 0,02937 |
 
 `points = 100 × résultat / (A − B × e^(−C × poids de corps))`. Calculs dans
 `app/Services/AttemptService.php` (règles et ordre), `RefereeService.php`

@@ -41,6 +41,8 @@ class AthleteImportService
         'categorie_poids' => ['categorie (valeur)', 'categorie de poids', 'categorie poids'],
         'barre' => ['categorie_barre (valeur)', 'charge', 'barre'],
         'club' => ['club'],
+        // IPF: « Équipé » / « Classique » (classic when empty).
+        'equipement' => ['equipement', 'division'],
     ];
 
     private const REQUIRED = ['prenom', 'nom', 'date_naissance', 'sexe', 'barre'];
@@ -183,6 +185,9 @@ class AthleteImportService
             ];
             if (($row['club'] ?? '') !== '') {
                 $data['club'] = $row['club'];
+            }
+            if (($row['equipement'] ?? '') !== '') {
+                $data['equipement'] = preg_match('/^equip|^eq$|single|ply/i', Str::ascii(trim($row['equipement']))) ? 'equipe' : 'classique';
             }
 
             // Age: the declared category, unless it is the one the birth

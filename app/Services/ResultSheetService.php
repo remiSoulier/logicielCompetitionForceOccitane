@@ -87,8 +87,9 @@ class ResultSheetService
             ])->all(),
         ])->all();
 
-        foreach (['F' => 'Femmes', 'M' => 'Hommes'] as $sexe => $label) {
-            $best = $data['meilleurs_athletes'][$sexe] ?? [];
+        foreach ($data['meilleurs_listes'] as $list) {
+            $best = $list['athletes'];
+            $label = ($list['sexe'] === 'F' ? 'Femmes' : 'Hommes').($list['equipe'] ? ', équipé' : '');
             if ($best) {
                 $sections[] = [
                     'titre' => "Meilleur athlète · {$label} (points IPF GL)",

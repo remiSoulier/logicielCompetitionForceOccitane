@@ -37,7 +37,7 @@ class Record extends Model
     public const OPEN = 'Open';
 
     protected $fillable = [
-        'user_id', 'niveau', 'sexe', 'categorie_poids', 'categorie_age', 'mouvement',
+        'user_id', 'niveau', 'sexe', 'equipement', 'categorie_poids', 'categorie_age', 'mouvement',
         'charge', 'detenteur', 'club', 'date', 'lieu',
     ];
 

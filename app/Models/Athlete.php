@@ -34,6 +34,7 @@ class Athlete extends Model
         'hauteur_rack_squat',
         'hauteur_securites_squat',
         'club',
+        'equipement',
         'ordre_passage',
         'statut',
     ];
@@ -105,7 +106,13 @@ class Athlete extends Model
             return null;
         }
 
-        return "{$this->ageCategory->nom} — {$this->weightCategory->displayName()}";
+        return "{$this->ageCategory->nom} — {$this->weightCategory->displayName()}".($this->isEquipped() ? ' · Équipé' : '');
+    }
+
+    /** IPF division: equipped (single-ply) rather than classic (raw). */
+    public function isEquipped(): bool
+    {
+        return $this->equipement === 'equipe';
     }
 
     public function passages(): HasMany

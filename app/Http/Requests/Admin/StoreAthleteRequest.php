@@ -26,6 +26,8 @@ class StoreAthleteRequest extends FormRequest
             // Measured at the weigh-in: may be unknown at registration.
             'poids' => ['nullable', 'numeric', 'min:0'],
             'club' => ['nullable', 'string', 'max:255'],
+            // IPF division.
+            'equipement' => ['sometimes', 'in:classique,equipe'],
             // Rack settings given at the weigh-in (hole numbers): the bench
             // press (or the max reps movement) and, in IPF, the squat.
             'hauteur_rack' => ['nullable', 'string', 'max:10'],

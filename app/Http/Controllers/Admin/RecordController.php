@@ -33,7 +33,7 @@ class RecordController extends Controller
             ->when($filters['mouvement'] ?? null, fn ($q, $v) => $q->where('mouvement', $v))
             ->get()
             ->sortBy(fn (Record $r) => [
-                array_search($r->niveau, array_keys(Record::LEVELS), true), $r->sexe === 'F' ? 0 : 1,
+                array_search($r->niveau, array_keys(Record::LEVELS), true), $r->equipement === 'equipe' ? 1 : 0, $r->sexe === 'F' ? 0 : 1,
                 (float) ltrim($r->categorie_poids, '-+ kg'), str_starts_with($r->categorie_poids, '+') ? 1 : 0,
                 $r->categorie_age, array_search($r->mouvement, array_keys(Record::LIFTS), true),
             ]);
@@ -52,6 +52,7 @@ class RecordController extends Controller
         $data = $request->validate([
             'niveau' => ['required', Rule::in(array_keys(Record::LEVELS))],
             'sexe' => ['required', Rule::in(['F', 'M'])],
+            'equipement' => ['sometimes', Rule::in(['classique', 'equipe'])],
             'categorie_poids' => ['required', 'string', 'max:20'],
             'categorie_age' => ['required', 'string', 'max:30'],
             'mouvement' => ['required', Rule::in(array_keys(Record::LIFTS))],
@@ -62,7 +63,8 @@ class RecordController extends Controller
             'lieu' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $keys = ['niveau', 'sexe', 'categorie_poids', 'categorie_age', 'mouvement'];
+        $data['equipement'] ??= 'classique';
+        $keys = ['niveau', 'sexe', 'equipement', 'categorie_poids', 'categorie_age', 'mouvement'];
         Record::updateOrCreate(['user_id' => $request->user()->id] + array_intersect_key($data, array_flip($keys)), array_diff_key($data, array_flip($keys)));
 
         return back()->with('success', 'Record enregistré.');

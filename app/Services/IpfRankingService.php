@@ -33,9 +33,26 @@ class IpfRankingService
         'F' => [610.32796, 1045.59282, 0.03048],
     ];
 
-    public static function glPoints(float $result, float $bodyweight, string $sexe, bool $benchOnly): float
+    /** IPF GL coefficients, equipped powerlifting total and bench press (same table, May 2020). */
+    public const GL_TOTAL_EQUIPPED = [
+        'M' => [1236.25115, 1449.21864, 0.01644],
+        'F' => [758.63878, 949.31382, 0.02435],
+    ];
+
+    public const GL_BENCH_EQUIPPED = [
+        'M' => [381.22073, 733.79378, 0.02398],
+        'F' => [221.82209, 357.00377, 0.02937],
+    ];
+
+    public static function glPoints(float $result, float $bodyweight, string $sexe, bool $benchOnly, bool $equipped = false): float
     {
-        [$a, $b, $c] = ($benchOnly ? GeneralRankingService::GL_BENCH_CLASSIC : self::GL_TOTAL_CLASSIC)[$sexe === 'F' ? 'F' : 'M'];
+        $table = match (true) {
+            $equipped && $benchOnly => self::GL_BENCH_EQUIPPED,
+            $equipped => self::GL_TOTAL_EQUIPPED,
+            $benchOnly => GeneralRankingService::GL_BENCH_CLASSIC,
+            default => self::GL_TOTAL_CLASSIC,
+        };
+        [$a, $b, $c] = $table[$sexe === 'F' ? 'F' : 'M'];
 
         return 100 * $result / ($a - $b * exp(-$c * $bodyweight));
     }
@@ -89,7 +106,8 @@ class IpfRankingService
                     'sans_total' => $bombOut,
                     'abandon' => $withdrawn,
                     'termine' => $withdrawn || $athlete->attempts->whereIn('statut', ['a_venir', 'en_cours'])->isEmpty() && $athlete->attempts->isNotEmpty(),
-                    'gl' => $total !== null && $bodyweight ? round(self::glPoints($total, $bodyweight, $athlete->sexe, $benchOnly), 2) : null,
+                    'gl' => $total !== null && $bodyweight ? round(self::glPoints($total, $bodyweight, $athlete->sexe, $benchOnly, $athlete->isEquipped()), 2) : null,
+                    'equipe' => $athlete->isEquipped(),
                     'bodyweight' => $bodyweight,
                     'achieved_at' => $achieved,
                 ];
@@ -103,8 +121,9 @@ class IpfRankingService
     public function byCategory(Competition $competition, ?Collection $entries = null): Collection
     {
         return ($entries ?? $this->entries($competition))
+            // Classic and equipped are ranked apart (same weight × age category).
             ->groupBy(fn (array $e) => $e['athlete']->weight_category_id && $e['athlete']->age_category_id
-                ? "{$e['athlete']->weight_category_id}-{$e['athlete']->age_category_id}" : 'aucune')
+                ? "{$e['athlete']->weight_category_id}-{$e['athlete']->age_category_id}".($e['equipe'] ? '-equipe' : '') : 'aucune')
             ->map(function (Collection $entries, string $key) {
                 $athlete = $entries->first()['athlete'];
 
@@ -112,7 +131,7 @@ class IpfRankingService
                     'key' => $key,
                     'titre' => $key === 'aucune' ? 'Sans catégorie' : $athlete->categoryLabel(),
                     'sexe' => $athlete->weightCategory?->sexe ?? $athlete->sexe,
-                    'sort' => $key === 'aucune' ? [9] : [...$athlete->weightCategory->sortKey(), $athlete->ageCategory->ordre],
+                    'sort' => $key === 'aucune' ? [9] : [$entries->first()['equipe'] ? 1 : 0, ...$athlete->weightCategory->sortKey(), $athlete->ageCategory->ordre],
                     'entries' => $this->rank($entries, fn (array $e) => $e['total']),
                 ];
             })
@@ -125,9 +144,24 @@ class IpfRankingService
     {
         $entries ??= $this->entries($competition);
 
-        return collect(['F', 'M'])->mapWithKeys(fn (string $sexe) => [
-            $sexe => $this->rank($entries->where('athlete.sexe', $sexe)->filter(fn (array $e) => $e['gl'] !== null), fn (array $e) => $e['gl'])->values(),
-        ])->all();
+        // « F », « M » (classic), then « F-equipe », « M-equipe » when there are equipped lifters.
+        $lists = [];
+        foreach ([false, true] as $equipped) {
+            foreach (['F', 'M'] as $sexe) {
+                $group = $entries->filter(fn (array $e) => $e['athlete']->sexe === $sexe && $e['equipe'] === $equipped && $e['gl'] !== null);
+                if (! $equipped || $entries->contains(fn (array $e) => $e['equipe'])) {
+                    $lists[$sexe.($equipped ? '-equipe' : '')] = $this->rank($group, fn (array $e) => $e['gl'])->values();
+                }
+            }
+        }
+
+        return $lists;
+    }
+
+    /** « Meilleure athlète — Femmes », « … — Hommes (équipé) ». */
+    public static function bestLiftersTitle(string $key): string
+    {
+        return (str_starts_with($key, 'F') ? 'Meilleure athlète — Femmes' : 'Meilleur athlète — Hommes').(str_ends_with($key, 'equipe') ? ' (équipé)' : '');
     }
 
     /**
@@ -177,6 +211,7 @@ class IpfRankingService
             'abandon' => $e['abandon'],
             'termine' => $e['termine'],
             'gl' => $e['gl'],
+            'equipe' => $e['equipe'],
         ];
 
         return [
@@ -188,9 +223,16 @@ class IpfRankingService
                 'sexe' => $group['sexe'],
                 'athletes' => $group['entries']->map($row)->values()->all(),
             ])->all(),
-            'meilleurs_athletes' => collect($this->bestLifters($competition, $entries))
+            // Classic only, by sex (pages published before the equipped division).
+            'meilleurs_athletes' => collect($this->bestLifters($competition, $entries))->only(['F', 'M'])
                 ->map(fn (Collection $list) => $list->map($row)->values()->all())
                 ->all(),
+            // Every best lifter list, classic then equipped, with its title.
+            'meilleurs_listes' => collect($this->bestLifters($competition, $entries))
+                ->map(fn (Collection $list, string $key) => [
+                    'key' => $key, 'sexe' => $key[0], 'equipe' => str_ends_with($key, 'equipe'),
+                    'titre' => self::bestLiftersTitle($key), 'athletes' => $list->map($row)->values()->all(),
+                ])->values()->all(),
         ];
     }
 }

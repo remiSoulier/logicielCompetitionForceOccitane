@@ -37,6 +37,8 @@ class RecordService
         return Record::query()
             ->where('user_id', $competition->user_id)
             ->where('sexe', $athlete->sexe)
+            // Classic and equipped records are apart.
+            ->where('equipement', $athlete->isEquipped() ? 'equipe' : 'classique')
             ->where('categorie_poids', $weight)
             ->where('mouvement', $lift)
             ->where(fn ($q) => $q->where('categorie_age', $age)->orWhere('categorie_age', Record::OPEN))

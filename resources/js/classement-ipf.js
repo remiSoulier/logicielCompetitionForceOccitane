@@ -89,9 +89,11 @@ if (root) {
             $('ci-help').textContent = `Classement au ${data.mouvements.length > 1 ? 'total' : 'meilleur essai'} ; à égalité, le plus léger passe devant. Provisoire tant que la compétition se déroule.`;
             html = data.categories.filter((g) => !sexe || g.sexe === sexe).map(categoryTable).join('');
         } else {
-            $('ci-help').textContent = `Points IPF GL (${data.mouvements.length > 1 ? 'total' : 'développé couché'} classique), selon le poids de corps de la pesée.`;
-            html = ['F', 'M'].filter((s) => !sexe || s === sexe)
-                .map((s) => bestTable(s === 'F' ? 'Meilleure athlète — Femmes' : 'Meilleur athlète — Hommes', data.meilleurs_athletes[s] ?? []))
+            const lists = data.meilleurs_listes ?? ['F', 'M'].map((s) => ({ sexe: s, titre: s === 'F' ? 'Meilleure athlète — Femmes' : 'Meilleur athlète — Hommes', athletes: data.meilleurs_athletes[s] ?? [] }));
+            const equipped = lists.some((l) => l.equipe);
+            $('ci-help').textContent = `Points IPF GL (${data.mouvements.length > 1 ? 'total' : 'développé couché'} ${equipped ? 'classique ou équipé' : 'classique'}), selon le poids de corps de la pesée.`;
+            html = lists.filter((l) => !sexe || l.sexe === sexe)
+                .map((l) => bestTable(l.titre, l.athletes))
                 .join('');
         }
         $('ci-content').innerHTML = html;

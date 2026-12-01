@@ -24,6 +24,15 @@
         <input type="text" name="club" value="{{ old('club', $athlete?->club) }}"
                class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
     </div>
+    @if ($competition->isIpf())
+        <div>
+            <label for="equipement" class="block text-sm font-medium mb-1">Division</label>
+            <select id="equipement" name="equipement" class="w-full border-gray-300 focus:border-force-black focus:ring-force-black">
+                <option value="classique" @selected(old('equipement', $athlete?->equipement ?? 'classique') === 'classique')>Classique (raw)</option>
+                <option value="equipe" @selected(old('equipement', $athlete?->equipement) === 'equipe')>Équipé</option>
+            </select>
+        </div>
+    @endif
     <div>
         <label class="block text-sm font-medium mb-1">Date de naissance</label>
         <input type="date" name="date_naissance" x-model="dateNaissance" @change="detect()"
