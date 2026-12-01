@@ -26,6 +26,7 @@ class Competition extends Model
         'mouvement_libelle',
         'nombre_arbitres',
         'jeton_arbitres',
+        'niveau_records',
         'poids_barre',
         'poids_collier',
         'statut',

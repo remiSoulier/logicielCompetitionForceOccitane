@@ -254,6 +254,18 @@ class AttemptService
      */
     public function decide(Attempt $attempt, bool $good, string $by = 'table'): Attempt
     {
+        $attempt = $this->decideLocked($attempt, $good, $by);
+
+        // A good lift may beat records (validated later by the organiser).
+        if ($good) {
+            app(RecordService::class)->detect($attempt->fresh());
+        }
+
+        return $attempt;
+    }
+
+    private function decideLocked(Attempt $attempt, bool $good, string $by): Attempt
+    {
         return DB::transaction(function () use ($attempt, $good, $by) {
             $attempt = Attempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
             $competition = Competition::query()->whereKey($attempt->athlete->competition_id)->lockForUpdate()->firstOrFail();
@@ -287,6 +299,16 @@ class AttemptService
      * minimum weight (it falls back to its default weight).
      */
     public function correct(Attempt $attempt, bool $good): Attempt
+    {
+        $attempt = $this->correctLocked($attempt, $good);
+
+        // The records follow the corrected decision.
+        $good ? app(RecordService::class)->detect($attempt->fresh()) : app(RecordService::class)->retract($attempt);
+
+        return $attempt;
+    }
+
+    private function correctLocked(Attempt $attempt, bool $good): Attempt
     {
         return DB::transaction(function () use ($attempt, $good) {
             $attempt = Attempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();

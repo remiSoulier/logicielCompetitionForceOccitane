@@ -47,6 +47,7 @@
                         </div>
                     </div>
                     <div id="ipf-plates" class="mt-2 text-sm text-gray-600"></div>
+                    <div id="ipf-records" class="hidden mt-2 text-sm font-bold text-force-red"></div>
 
                     {{-- Aucun essai en cours : lancer le suivant --}}
                     <div id="ipf-idle" class="hidden mt-6">

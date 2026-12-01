@@ -52,6 +52,9 @@ if (root) {
         $('ipf-rack-box').classList.toggle('hidden', !rack);
         $('ipf-rack').textContent = rack ?? '—';
         $('ipf-plates').textContent = attempt ? plates(attempt.chargement) : '';
+        const records = attempt?.records ?? [];
+        $('ipf-records').classList.toggle('hidden', records.length === 0);
+        $('ipf-records').textContent = records.length ? `Tentative : ${records.join(' · ')}` : '';
 
         $('ipf-idle').classList.toggle('hidden', onPlatform || !state.prochain);
         $('ipf-start').disabled = !state.prochain || state.prochain.charge_effective === null || state.competition.statut !== 'en_cours';
@@ -65,7 +68,8 @@ if (root) {
         $('ipf-last').classList.toggle('hidden', !last);
         if (last) {
             const lift = { squat: 'squat', bench: 'bench', deadlift: 'terre' }[last.mouvement];
-            $('ipf-last-text').textContent = `${last.nom_complet} — ${lift} ${last.numero} à ${kg(last.charge)} : ${last.statut === 'valide' ? 'valide' : 'refusé'}${last.corrige ? ' (corrigé)' : ''}`;
+            const beaten = last.statut === 'valide' && (last.records ?? []).length ? ` — ${last.records.join(', ')} battu` : '';
+            $('ipf-last-text').textContent = `${last.nom_complet} — ${lift} ${last.numero} à ${kg(last.charge)} : ${last.statut === 'valide' ? 'valide' : 'refusé'}${last.corrige ? ' (corrigé)' : ''}${beaten}`;
             $('ipf-last-correct').textContent = last.statut === 'valide' ? 'Corriger en refusé' : 'Corriger en valide';
             $('ipf-last-lights').innerHTML = (last.lumieres ?? []).map((light) => {
                 const color = light.blanche === null ? 'bg-gray-200' : light.blanche ? 'bg-white ring-2 ring-force-black' : 'bg-force-red';

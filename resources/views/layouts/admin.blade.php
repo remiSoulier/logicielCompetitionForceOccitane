@@ -126,6 +126,7 @@
                         </form>
                     @else
                     @if ($isAdmin)
+                        <a href="{{ route('admin.records.index') }}" class="hidden sm:inline text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap {{ request()->routeIs('admin.records.*') ? 'text-force-red' : 'text-gray-600 hover:text-force-red' }}">Records</a>
                         <a href="{{ route('admin.apparence') }}" class="hidden sm:inline text-[11px] font-bold uppercase tracking-[.1em] whitespace-nowrap {{ request()->routeIs('admin.apparence*') ? 'text-force-red' : 'text-gray-600 hover:text-force-red' }}">Apparence</a>
                     @endif
                     <a href="{{ route('profile.edit') }}" title="Mon compte"

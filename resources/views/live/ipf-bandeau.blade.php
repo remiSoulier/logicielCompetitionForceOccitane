@@ -33,6 +33,7 @@
                 <span id="b-firstname">—</span> <span id="b-lastname" class="text-force-red"></span>
             </div>
             <div id="b-category" class="b-kicker fo-kicker !text-force-black mt-[2vh] truncate">&nbsp;</div>
+            <div id="b-records" class="hidden b-kicker fo-kicker !text-force-red mt-[1vh] truncate"></div>
         </div>
 
         <div class="flex flex-col items-center justify-center px-[5vh] bg-force-gray shrink-0">

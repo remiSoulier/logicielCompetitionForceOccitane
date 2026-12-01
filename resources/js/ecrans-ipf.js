@@ -27,6 +27,19 @@ function setCharge(node, kg) {
     node.append(unit);
 }
 
+// « Tentative de record de France (non officiel) » avant l'essai,
+// « Record de France battu (non officiel) » après un essai valide.
+function recordText(attempt) {
+    const labels = attempt?.records ?? [];
+    if (labels.length === 0) return null;
+    return labels.map((label) => {
+        const unofficial = label.endsWith(' (non officiel)');
+        const base = unofficial ? label.slice(0, -' (non officiel)'.length) : label;
+        const text = attempt.records_battus ? `${base} battu` : `Tentative de ${base.charAt(0).toLowerCase()}${base.slice(1)}`;
+        return unofficial ? `${text} (non officiel)` : text;
+    }).join(' · ');
+}
+
 function whereLine(state) {
     if (!state.mouvement) return '';
     return [LIFT_SHORT[state.mouvement], state.vague, state.tour ? `Tour ${state.tour} / 3` : null].filter(Boolean).join(' · ');
@@ -183,6 +196,10 @@ function salle(root) {
             $('s-clock').textContent = mmss(clock);
             $('s-clock').classList.toggle('text-force-red', clock <= 10);
         }
+        const records = kind === 'decision' && attempt.statut !== 'valide' ? null : recordText(attempt);
+        $('s-records').classList.toggle('hidden', !records);
+        $('s-records').className = `${records && attempt.records_battus ? 'fo-band' : 'fo-band-black'} mt-[2.5vh]${records ? '' : ' hidden'}`;
+        $('s-records').firstElementChild.textContent = records ?? '';
         $('s-lights-block').classList.toggle('hidden', kind !== 'decision');
         $('s-idle').classList.toggle('hidden', kind !== 'next');
         if (kind === 'decision') {
@@ -225,6 +242,9 @@ function bandeau(root) {
         $('b-category').textContent = attempt ? (attempt.categorie ?? '').toUpperCase() || ' ' : ' ';
         $('b-attempt').textContent = attempt ? `${LIFT_SHORT[attempt.mouvement]} · essai ${attempt.numero}` : 'Essai';
         setCharge($('b-charge'), attempt ? (attempt.charge_effective ?? attempt.charge) : null);
+        const records = attempt && !(decision && attempt.statut !== 'valide') ? recordText(attempt) : null;
+        $('b-records').classList.toggle('hidden', !records);
+        $('b-records').textContent = records ?? '';
 
         const clock = state.en_cours ? secondsLeft(state.horloge_fin) : null;
         $('b-clock').classList.toggle('hidden', Boolean(decision) || clock === null);

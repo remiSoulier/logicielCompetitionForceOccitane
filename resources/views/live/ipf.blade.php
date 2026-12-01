@@ -58,6 +58,8 @@
                     <div class="fo-band" style="font-size: 2.8vh"><span id="s-attempt" class="font-bold uppercase tracking-[.2em]">Essai —</span></div>
                     <div id="s-charge" class="font-display" style="font-size: 12vh">—</div>
                 </div>
+                {{-- Tentative de record, puis record battu --}}
+                <div id="s-records" class="hidden mt-[2.5vh] fo-band-black" style="font-size: 2.6vh"><span class="font-bold uppercase tracking-[.15em]"></span></div>
             </div>
 
             <div class="text-center border-l-[3px] border-force-red pl-[4vw]">

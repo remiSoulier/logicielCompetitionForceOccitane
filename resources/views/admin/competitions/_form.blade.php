@@ -65,6 +65,17 @@
                 <option value="1" @selected($referees === 1)>1 arbitre</option>
             </select>
         </div>
+        <div x-show="format !== 'max_reps'" x-cloak>
+            <label for="niveau_records" class="block text-sm font-medium mb-1">Niveau de la compétition (records)</label>
+            @php $level = old('niveau_records', $competition?->niveau_records ?? 'regional'); @endphp
+            <select id="niveau_records" name="niveau_records"
+                    class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
+                <option value="regional" @selected($level === 'regional')>Régionale : records régionaux homologables</option>
+                <option value="national" @selected($level === 'national')>Nationale : records régionaux et de France</option>
+                <option value="international" @selected($level === 'international')>Internationale : tous les records</option>
+            </select>
+            <p class="text-xs text-gray-500 mt-1">Un record d'un niveau supérieur (record de France en compétition régionale) s'affiche « non officiel ».</p>
+        </div>
         <p class="text-xs text-gray-500" x-show="format !== 'max_reps'" x-cloak>
             IPF : 3 essais par mouvement, jugés par 3 arbitres. À la pesée : poids de corps, n° de tirage, premières barres et hauteurs de rack.
             Le jour J, la régie IPF gère les annonces et le chrono ; les arbitres votent sur tablette ou téléphone (QR code « Arbitres » de la page Connecter un appareil), la table peut saisir la décision en secours.

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrdrePassageController;
 use App\Http\Controllers\Admin\PeseeController;
+use App\Http\Controllers\Admin\RecordController;
 use App\Http\Controllers\Admin\WeightCategoryController;
 use App\Http\Controllers\Api\CompetitionStateController;
 use App\Http\Controllers\AppareilsController;
@@ -93,6 +94,14 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
         Route::get('apparence', [ThemeController::class, 'edit'])->name('apparence');
         Route::put('apparence', [ThemeController::class, 'update'])->name('apparence.update');
         Route::post('apparence/defaut', [ThemeController::class, 'reset'])->name('apparence.reset');
+
+        // The organiser's records (IPF): table, import, records beaten to validate.
+        Route::get('records', [RecordController::class, 'index'])->name('records.index');
+        Route::post('records', [RecordController::class, 'store'])->name('records.store');
+        Route::post('records/import', [RecordController::class, 'import'])->name('records.import');
+        Route::delete('records/{record}', [RecordController::class, 'destroy'])->name('records.destroy');
+        Route::post('records/battus/{broken}/valider', [RecordController::class, 'validateBroken'])->name('records.validate');
+        Route::post('records/battus/{broken}/rejeter', [RecordController::class, 'reject'])->name('records.reject');
 
         // The admin's competitions: the list, « → » to enter one, « ← Sortir ».
         Route::resource('competitions', CompetitionController::class)->except(['show']);

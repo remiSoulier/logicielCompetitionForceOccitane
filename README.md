@@ -23,6 +23,7 @@ Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
 - [Le jour J en bref](#le-jour-j-en-bref)
 - [Fonctionnement](#fonctionnement)
 - [Compétitions IPF](#compétitions-ipf)
+- [Records (IPF)](#records-ipf)
 - [Interfaces](#interfaces)
 - [Charte graphique](#charte-graphique)
 - [Temps réel et fiabilité](#temps-réel-et-fiabilité)
@@ -185,6 +186,36 @@ table peut décider à la place des tablettes et le jury corriger une décision.
 `app/Services/AttemptService.php` (règles et ordre), `RefereeService.php`
 (arbitres) et `IpfRankingService.php` (classements). À relire avec le
 règlement technique IPF / FFForce en vigueur.
+
+## Records (IPF)
+
+Chaque organisateur tient ses tables de records dans **Records** (en haut à
+droite de l'administration) : niveaux **régional**, **national** (Record de
+France) et **international**, par sexe, catégorie de poids, catégorie d'âge
+(« Open » vaut pour tous les âges) et mouvement (squat, développé couché,
+soulevé de terre, total). Saisie une par une ou **import CSV** (« ; » ou
+« , ») :
+
+```
+niveau;sexe;categorie_poids;categorie_age;mouvement;charge;detenteur;club;date;lieu
+national;F;-63 kg;Open;squat;180;Jeanne Exemple;Club A;12/05/2025;Lyon
+```
+
+Une ligne remplace le record existant de mêmes niveau, sexe, catégories et
+mouvement. Les catégories s'écrivent comme dans les compétitions.
+
+- **Avant l'essai** : une barre plus lourde qu'un record est annoncée sur
+  l'écran salle, le bandeau OBS et la régie (« Tentative de record de
+  France »). Le total est vérifié sur le soulevé de terre.
+- **Après un essai valide** : le record battu est signalé (« Record de
+  France battu ») et attend la validation de l'organisateur dans **Records ›
+  À valider**. Valider met la table à jour (charge, athlète, club, date,
+  compétition) ; rejeter la laisse telle quelle. Une correction du jury en
+  « non valide » retire le signalement.
+- **Niveau de la compétition** (fiche compétition, IPF) : un record d'un
+  niveau supérieur, par exemple un Record de France en compétition
+  régionale, est annoncé **« non officiel »** et n'est jamais homologué ; il
+  apparaît pour information sous la liste à valider.
 
 ## Interfaces
 

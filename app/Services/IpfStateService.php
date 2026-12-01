@@ -18,6 +18,7 @@ class IpfStateService
         private PlateLoadingService $plateLoadingService,
         private LiveStateService $liveStateService,
         private RefereeService $refereeService,
+        private RecordService $recordService,
     ) {}
 
     public function build(Competition $competition): array
@@ -43,8 +44,8 @@ class IpfStateService
             'mouvement_libelle' => $queue ? Competition::LIFTS[$queue['lift']] : null,
             'vague' => $queue ? ($queue['group']?->nom ?? 'Sans groupe') : null,
             'tour' => $queue['round'] ?? null,
-            'en_cours' => $current ? $this->serializeAttempt($current, $competition) : null,
-            'prochain' => $next ? $this->serializeAttempt($next, $competition) : null,
+            'en_cours' => $current ? $this->serializeAttempt($current, $competition) + $this->records($current, $competition) : null,
+            'prochain' => $next ? $this->serializeAttempt($next, $competition) + $this->records($next, $competition) : null,
             // The attempts after the next one in this round (loaders, warm-up room).
             'suivants' => $waiting->slice(1, 3)->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all(),
             // Announced during a break: the flight about to lift.
@@ -52,7 +53,7 @@ class IpfStateService
             'lifts' => $competition->lifts(),
             'ordre' => $queue ? $queue['attempts']->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all() : [],
             'feuille' => $queue ? $this->sheet($queue) : [],
-            'dernier' => $last ? $this->serializeAttempt($last, $competition) + [
+            'dernier' => $last ? $this->serializeAttempt($last, $competition) + $this->records($last, $competition) + [
                 'lumieres' => $this->refereeService->lights($last, $competition),
                 'decide_par' => $last->decide_par,
                 'decide_le' => $last->decide_le?->toIso8601ZuluString('millisecond'),
@@ -113,6 +114,28 @@ class IpfStateService
             'total' => $bombOut || $sum == 0 ? null : (float) $sum,
             'sans_total' => $bombOut,
         ];
+    }
+
+    /**
+     * Records of an attempt: those its weight would beat (before the lift),
+     * or those it beat (good lift). « (non officiel) » above the level of
+     * the competition.
+     */
+    private function records(Attempt $attempt, Competition $competition): array
+    {
+        $attempt->athlete->setRelation('competition', $competition);
+
+        if ($attempt->statut === 'valide') {
+            return ['records' => $this->recordService->beatenLabels($attempt), 'records_battus' => true];
+        }
+
+        if ($attempt->statut === 'refuse') {
+            return ['records' => [], 'records_battus' => false];
+        }
+
+        $charge = $attempt->charge_effective ?? ($attempt->charge !== null ? (float) $attempt->charge : null);
+
+        return ['records' => $this->recordService->labels($this->recordService->threatened($attempt, $charge), $competition), 'records_battus' => false];
     }
 
     /** Rack settings of the lift: squat and bench press only. */
