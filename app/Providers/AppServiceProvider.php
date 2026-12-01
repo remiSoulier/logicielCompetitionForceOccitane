@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Competition;
 use App\Services\ThemeService;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -22,6 +24,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Screens of one competition: /c/{code}/… Declared here, not in
+        // routes/web.php: that file is not read once the routes are cached
+        // (Docker), and the screens would redirect to themselves.
+        Route::bind('competitionPublique', fn (string $code) => Competition::where('code_public', $code)->firstOrFail());
+
         // Strong passwords for every account (creation, change, reset):
         // 12 characters, upper and lower case, digits and symbols; in
         // production, also refused if it appears in a known data leak.

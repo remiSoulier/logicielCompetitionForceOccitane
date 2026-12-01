@@ -27,7 +27,6 @@ use App\Http\Controllers\Regie\RegieController;
 use App\Http\Controllers\Regie\RegieIpfController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Middleware\BroadcastOrderChange;
-use App\Models\Competition;
 use App\Services\CurrentCompetitionService;
 use Illuminate\Support\Facades\Route;
 
@@ -35,7 +34,7 @@ Route::get('/', fn () => redirect()->route('live'));
 
 // Public screens of one competition, by its public code (/c/x8k2m/live):
 // no auth, safe to leave open on a TV / projector.
-Route::bind('competitionPublique', fn (string $code) => Competition::where('code_public', $code)->firstOrFail());
+// {competitionPublique} is bound in AppServiceProvider (kept with cached routes).
 Route::prefix('c/{competitionPublique}')->name('c.')->group(function () {
     Route::get('live', [LiveController::class, 'show'])->name('live');
     Route::get('chargeurs', [LiveController::class, 'chargeurs'])->name('chargeurs');
