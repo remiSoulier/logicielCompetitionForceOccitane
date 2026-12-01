@@ -52,14 +52,14 @@ class AccesController extends Controller
     {
         $competition = $this->currentCompetitionService->getOrFail();
         $data = $request->validate([
-            'role' => ['required', Rule::in(['regie', 'feuille', 'passage', 'arbitre', 'arbitres'])],
+            'role' => ['required', Rule::in(['regie', 'feuille', 'passage', 'jury', 'arbitre', 'arbitres'])],
             'poste' => ['nullable', 'string'],
             'nombre' => ['nullable', 'integer', 'min:1', 'max:10'],
         ]);
 
         try {
             $made = match ($data['role']) {
-                'regie', 'feuille', 'passage' => collect(range(1, $data['nombre'] ?? 1))->map(fn () => $this->accessCodeService->generate($competition, $data['role'], null, $request->user())),
+                'regie', 'feuille', 'passage', 'jury' => collect(range(1, $data['nombre'] ?? 1))->map(fn () => $this->accessCodeService->generate($competition, $data['role'], null, $request->user())),
                 'arbitre' => collect([$this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $data['poste'] ?? null, $request->user())]),
                 // One code per referee position of the competition.
                 'arbitres' => collect($competition->refereePosts())->map(fn (string $post) => $this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $post, $request->user())),

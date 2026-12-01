@@ -88,46 +88,16 @@
 
                     <p id="ipf-finished" class="hidden mt-6 fo-kicker">Tous les essais sont passés.</p>
 
-                    {{-- Dernière décision, corrigeable par le jury --}}
+                    {{-- Dernière décision (le jury la corrige depuis sa page) --}}
                     <div id="ipf-last" class="hidden mt-6 border-t border-gray-100 pt-4 flex flex-wrap items-center gap-3 text-sm">
                         <span class="fo-kicker !text-[10px]">Dernier essai</span>
                         <span id="ipf-last-text" class="font-semibold"></span>
                         <span id="ipf-last-lights" class="flex items-center gap-1.5"></span>
-                        <span class="ml-auto flex flex-wrap gap-4">
-                            <button type="button" id="ipf-last-redo" class="text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red" aria-expanded="false" aria-controls="ipf-redo">Essai à refaire…</button>
-                            <button type="button" id="ipf-last-correct" class="text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red"></button>
-                        </span>
+                        {{-- Corrections et essais à refaire : page du jury --}}
+                        @if (auth()->check())
+                            <a href="{{ route('jury') }}" class="ml-auto text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red">Jury →</a>
+                        @endif
                     </div>
-
-                    {{-- Essai à refaire : erreur de chargement, de pareur, matériel, d'annonce ou d'arbitrage --}}
-                    <form id="ipf-redo" class="hidden mt-3 bg-force-gray/60 p-4 grid sm:grid-cols-3 gap-3 text-sm">
-                        <label class="block">
-                            <span class="block fo-kicker !text-[10px] mb-1">Motif</span>
-                            <select name="motif" class="w-full border-gray-300 text-sm">
-                                @foreach (\App\Models\Reattempt::REASONS as $key => $label)
-                                    <option value="{{ $key }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <label class="block">
-                            <span class="block fo-kicker !text-[10px] mb-1">Charge correcte (kg)</span>
-                            <input name="charge" type="number" step="0.5" min="0" inputmode="decimal" class="w-full border-gray-300 text-sm tabular-nums">
-                        </label>
-                        <label class="block">
-                            <span class="block fo-kicker !text-[10px] mb-1">Passage</span>
-                            <select name="placement" class="w-full border-gray-300 text-sm">
-                                <option value="">Selon le règlement</option>
-                                @foreach (\App\Models\Reattempt::PLACEMENTS as $key => $label)
-                                    <option value="{{ $key }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <p class="sm:col-span-3 text-xs text-gray-600">Le résultat est annulé (gardé dans l'historique) et l'essai repasse à la charge correcte : à la fin du tour, ou tout de suite avec 4 minutes pour une tentative de record et le dernier essai du dernier mouvement.</p>
-                        <div class="sm:col-span-3 flex gap-3">
-                            <button class="bg-force-black text-white text-xs font-bold uppercase tracking-[.12em] px-4 py-2 hover:bg-force-red">Accorder l'essai à refaire</button>
-                            <button type="button" id="ipf-redo-cancel" class="text-xs font-bold uppercase tracking-[.12em] underline">Annuler</button>
-                        </div>
-                    </form>
                 </section>
 
                 {{-- Ordre du tour --}}

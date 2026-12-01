@@ -38,8 +38,8 @@ class AccessCodeService
             throw new DomainActionException('Les arbitres ne votent que dans une compétition IPF.');
         }
 
-        if (in_array($role, [AccessCode::ROLE_FEUILLE, AccessCode::ROLE_PASSAGE], true) && ! $competition->isIpf()) {
-            throw new DomainActionException('Feuille de match et régie passage : compétitions IPF seulement.');
+        if (in_array($role, [AccessCode::ROLE_FEUILLE, AccessCode::ROLE_PASSAGE, AccessCode::ROLE_JURY], true) && ! $competition->isIpf()) {
+            throw new DomainActionException('Feuille de match, régie passage et jury : compétitions IPF seulement.');
         }
 
         return AccessCode::create([

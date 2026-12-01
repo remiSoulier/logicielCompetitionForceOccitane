@@ -190,10 +190,16 @@ Essai valide avec 2 blanches sur 3 (3 arbitres), au moins une blanche (2
 arbitres, un partage est valide) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
 table peut décider à la place des tablettes et le jury corriger une décision.
 
+**Jury** (`/jury`, menu Jour J, ou code d'accès « Jury ») : chaque essai jugé
+avec les lampes et les cartons des arbitres, en direct, et l'essai sur le
+plateau (qui a voté). Le jury **corrige une décision** ou **accorde un essai à
+refaire** ; chaque décision est tracée dans l'historique du jury, avec son
+auteur (compte organisateur ou code Jury). Ces actions ne sont plus sur la
+régie.
+
 **Essai à refaire** (règlement technique IPF 2026, § 3.2 h et 6.3.5) : barre
 mal chargée, erreur de pareur ou de chargeur, incident matériel, erreur
-d'annonce ou d'arbitrage. Dans le bloc « Dernier essai » de la régie, « Essai
-à refaire… » annule le résultat (gardé dans l'historique `essais_rejoues` avec
+d'annonce ou d'arbitrage. Sur la page du jury, « À refaire… » annule le résultat (gardé dans l'historique `essais_rejoues` avec
 le motif) et l'essai repasse à la charge correcte : à la **fin du tour**, ou
 **tout de suite avec 4 minutes** pour une tentative de record et le dernier
 essai du dernier mouvement (la table peut choisir l'un ou l'autre). Votes des
@@ -292,7 +298,7 @@ compétition n'est pas clôturée, « Résultats officiels » ensuite.
 |---|---|
 | Préparation | Compétition (date, lieu, barre à vide et colliers) · Catégories et barres · Athlètes · **Importer les inscriptions** (CSV de la plateforme, aperçu avant import, sans doublons) · Ordre de passage (groupes) |
 | Écrans | **Connecter un appareil** (`/appareils`) : QR code de chaque adresse (régie, écrans, classement, administration, page publique), à scanner ou à imprimer |
-| Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier ; en IPF : n° de tirage, premières barres, racks squat et bench) · **Régie** (max reps : démarrer / compter / terminer ; IPF : barre chargée et chrono, décision de secours, ordre du tour, feuille de vague et annonces, correction jury ; + bloc **pause**) |
+| Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier ; en IPF : n° de tirage, premières barres, racks squat et bench) · **Régie** (max reps : démarrer / compter / terminer ; IPF : barre chargée et chrono, décision de secours, ordre du tour, feuille de vague et annonces ; + bloc **pause**) · **Jury** (IPF : lampes et cartons, corrections, essais à refaire, historique) |
 
 **Écrans** (publics, sans connexion). Chaque compétition a ses propres
 adresses, avec son code public de 6 caractères : `/c/{code}/live`,
@@ -512,7 +518,7 @@ créer.
 table peut se partager entre deux codes : la **Feuille de match**
 (`/regie/feuille` : feuille de vague et annonces des essais suivants) et la
 **Régie passage** (`/regie/passage` : barre à charger, lancement et chrono,
-décision de secours, ordre du tour, correction jury, pause). Chaque code ne
+décision de secours, ordre du tour, pause). Chaque code ne
 voit et ne fait que sa partie (le serveur refuse le reste). L'organisateur et
 la régie complète passent d'une page à l'autre par des onglets.
 

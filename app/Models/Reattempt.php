@@ -23,7 +23,7 @@ class Reattempt extends Model
 
     public const PLACEMENTS = ['fin' => 'À la fin du tour', 'suite' => 'Tout de suite (4 min)'];
 
-    protected $fillable = ['essai_id', 'user_id', 'ancienne_charge', 'ancien_statut', 'nouvelle_charge', 'motif', 'placement'];
+    protected $fillable = ['essai_id', 'user_id', 'code_acces_id', 'ancienne_charge', 'ancien_statut', 'nouvelle_charge', 'motif', 'placement'];
 
     protected function casts(): array
     {
@@ -33,5 +33,10 @@ class Reattempt extends Model
     public function attempt(): BelongsTo
     {
         return $this->belongsTo(Attempt::class, 'essai_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

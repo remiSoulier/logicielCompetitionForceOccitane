@@ -30,7 +30,8 @@
         ]],
         ['label' => 'Jour J', 'items' => [
             ['route' => 'admin.pesee.index', 'routes' => ['admin.pesee.*'], 'label' => 'Pesée', 'hint' => 'Poids, rack, sécurités'],
-            ['route' => 'regie.index', 'routes' => ['regie.index'], 'label' => 'Régie', 'hint' => 'Passages, comptage, pause entre les groupes'],
+            ['route' => 'regie.index', 'routes' => ['regie.index', 'regie.feuille', 'regie.passage'], 'label' => 'Régie', 'hint' => 'Passages, comptage, pause entre les groupes'],
+            ...($menuCompetition?->isIpf() ? [['route' => 'jury', 'routes' => ['jury'], 'label' => 'Jury', 'hint' => 'Lampes et cartons, corrections, essais à refaire']] : []),
             ['route' => 'admin.acces.index', 'routes' => ['admin.acces.*'], 'label' => 'Accès régie et arbitres', 'hint' => 'Codes à usage unique, appareils connectés'],
         ]],
         ['label' => 'Écrans', 'items' => [
@@ -47,7 +48,8 @@
 
     // Un compte régie ne voit que ce qu'il peut utiliser : régie (avec la pause) et écrans.
     if (! $isAdmin) {
-        $allowed = ['regie.index', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
+        // A jury code: the jury page instead of the régie.
+        $allowed = [$accessCode?->role === \App\Models\AccessCode::ROLE_JURY ? 'jury' : 'regie.index', 'live', 'ecran', 'chargeurs', 'chauffe', 'classement'];
         $navGroups = collect($navGroups)
             ->map(fn ($group) => isset($group['items'])
                 ? ['items' => array_values(array_filter($group['items'], fn ($item) => in_array($item['route'], $allowed, true)))] + $group
@@ -74,12 +76,12 @@
     <header class="bg-white border-b-[3px] border-force-red relative z-40 print:hidden" x-data="{ mobile: false }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between gap-6 h-20">
-                <a href="{{ $accessCode ? route('regie.index') : route('dashboard') }}" class="flex items-center gap-3 shrink-0">
+                <a href="{{ $accessCode ? route($accessCode->homeRoute()) : route('dashboard') }}" class="flex items-center gap-3 shrink-0">
                     <img src="{{ $theme->logoUrl() }}" alt="{{ $theme->nom }}" class="h-14 w-auto">
                     <span class="hidden sm:block leading-tight">
                         @php [$themeStart, $themeEnd] = $theme->nameParts(); @endphp
                         <span class="block font-display text-xl">{{ $themeStart }} <span class="text-force-red">{{ $themeEnd }}</span></span>
-                        <span class="block fo-kicker !text-[10px]">{{ $isAdmin ? 'Administration' : 'Régie' }}</span>
+                        <span class="block fo-kicker !text-[10px]">{{ $isAdmin ? 'Administration' : ($accessCode?->label() ?? 'Régie') }}</span>
                     </span>
                 </a>
 

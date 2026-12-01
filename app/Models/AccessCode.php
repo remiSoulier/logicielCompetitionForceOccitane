@@ -24,13 +24,20 @@ class AccessCode extends Model
     /** IPF: the platform (bar loaded, clock, decision, round order) only. */
     public const ROLE_PASSAGE = 'passage';
 
+    /** IPF: the jury (corrections and attempts to redo). */
+    public const ROLE_JURY = 'jury';
+
     /** Codes of the table: the whole régie, or one of its two halves. */
-    public const STAFF_ROLES = [self::ROLE_REGIE, self::ROLE_FEUILLE, self::ROLE_PASSAGE];
+    public const TABLE_ROLES = [self::ROLE_REGIE, self::ROLE_FEUILLE, self::ROLE_PASSAGE];
+
+    /** Every code that is not a referee's. */
+    public const STAFF_ROLES = [...self::TABLE_ROLES, self::ROLE_JURY];
 
     public const ROLE_LABELS = [
         self::ROLE_REGIE => 'Régie',
         self::ROLE_FEUILLE => 'Feuille de match',
         self::ROLE_PASSAGE => 'Régie passage',
+        self::ROLE_JURY => 'Jury',
     ];
 
     protected $fillable = [
@@ -80,6 +87,7 @@ class AccessCode extends Model
         return match ($this->role) {
             self::ROLE_FEUILLE => 'regie.feuille',
             self::ROLE_PASSAGE => 'regie.passage',
+            self::ROLE_JURY => 'jury',
             self::ROLE_ARBITRE => 'arbitre',
             default => 'regie.index',
         };

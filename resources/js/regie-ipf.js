@@ -1,7 +1,8 @@
 import './bootstrap';
 
 // Régie d'une compétition IPF : plateau (lancer l'essai, décision de
-// secours), ordre du tour, feuille de vague (annonces) et correction jury.
+// secours), ordre du tour, feuille de vague (annonces). Corrections et essais
+// à refaire : page du jury (jury.js).
 // La table peut se partager sur deux appareils : la feuille de match (annonces
 // seulement) et la régie passage (plateau seulement) ; data-mode dit quelles
 // parties la page contient.
@@ -75,24 +76,12 @@ if (root) {
             const lift = { squat: 'squat', bench: 'bench', deadlift: 'terre' }[last.mouvement];
             const beaten = last.statut === 'valide' && (last.records ?? []).length ? ` — ${last.records.join(', ')} battu` : '';
             $('ipf-last-text').textContent = `${last.nom_complet} — ${lift} ${last.numero} à ${kg(last.charge)} : ${last.statut === 'valide' ? 'valide' : 'refusé'}${last.corrige ? ' (corrigé)' : ''}${beaten}`;
-            $('ipf-last-correct').textContent = last.statut === 'valide' ? 'Corriger en refusé' : 'Corriger en valide';
-            const redo = $('ipf-redo');
-            if (redo.dataset.attempt !== String(last.id)) {
-                redo.dataset.attempt = String(last.id);
-                redo.charge.value = last.charge ?? '';
-                toggleRedo(false);
-            }
             $('ipf-last-lights').innerHTML = (last.lumieres ?? []).map((light) => {
                 const color = light.blanche === null ? 'bg-gray-200' : light.blanche ? 'bg-white ring-2 ring-force-black' : 'bg-force-red';
                 const cards = (light.cartons ?? []).map((c) => `<span class="inline-block w-2.5 h-3.5 ${CARD_CLASSES[c]}" title="Carton ${c}"></span>`).join('');
                 return `<span class="inline-flex items-center gap-0.5" title="${escapeHtml(POSTS[light.poste])}"><span class="inline-block w-4 h-4 rounded-full ${color}"></span>${cards}</span>`;
             }).join('');
         }
-    }
-
-    function toggleRedo(open) {
-        $('ipf-redo')?.classList.toggle('hidden', !open);
-        $('ipf-last-redo')?.setAttribute('aria-expanded', String(open));
     }
 
     // Repasse à refaire : « fin de tour » ou « tout de suite ».
@@ -240,28 +229,6 @@ if (root) {
         button.addEventListener('click', () => {
             if (state?.en_cours) act(state.en_cours.id, 'decision', { valide: button.dataset.decision === '1' });
         });
-    });
-
-    $('ipf-last-correct')?.addEventListener('click', () => {
-        const last = state?.dernier;
-        if (!last) return;
-        const target = last.statut !== 'valide';
-        if (!window.confirm(`Correction du jury : ${last.nom_complet}, essai ${last.numero} → ${target ? 'valide' : 'refusé'} ?`)) return;
-        act(last.id, 'correction', { valide: target });
-    });
-
-    $('ipf-last-redo')?.addEventListener('click', () => toggleRedo($('ipf-redo').classList.contains('hidden')));
-    $('ipf-redo-cancel')?.addEventListener('click', () => toggleRedo(false));
-    $('ipf-redo')?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const last = state?.dernier;
-        const form = event.target;
-        if (!last) return;
-        const body = { motif: form.motif.value, placement: form.placement.value || null };
-        const charge = form.charge.value.trim().replace(',', '.');
-        if (charge !== '') body.charge = Number(charge);
-        if (!window.confirm(`Essai à refaire : ${last.nom_complet}, ${last.mouvement} ${last.numero} ? Le résultat actuel est annulé.`)) return;
-        act(last.id, 'refaire', body, () => toggleRedo(false));
     });
 
     $('ipf-sheet')?.addEventListener('submit', (event) => {

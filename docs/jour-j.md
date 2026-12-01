@@ -65,6 +65,8 @@ connectent par le réseau local, avec l'IP fixe du serveur.
       régie. En cas de panne : « Remplacer » sur la page Accès.
       En IPF, la table peut se partager : un code « Feuille de match » (annonces)
       et un code « Régie passage » (plateau), chacun sur sa tablette.
+      Le jury a son code « Jury » : page des lampes et cartons, corrections et
+      essais à refaire.
 - [ ] Dans l'administration, **entrer dans la compétition** (flèche → sur
       « Mes compétitions ») puis **la démarrer** depuis son tableau de bord.
 - [ ] **Test à blanc** sur le premier athlète : démarrer le passage, +1, −1 sur

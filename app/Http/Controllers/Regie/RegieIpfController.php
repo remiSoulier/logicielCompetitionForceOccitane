@@ -7,19 +7,18 @@ use App\Exceptions\DomainActionException;
 use App\Http\Controllers\Controller;
 use App\Models\Attempt;
 use App\Models\Competition;
-use App\Models\Reattempt;
 use App\Services\AttemptService;
 use App\Services\CurrentCompetitionService;
 use App\Services\IpfStateService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Régie of an IPF competition: declarations, the bar loaded (attempt
- * clock), the decision when the referees' tablets are not used, and jury
- * corrections. Every action answers with the new state.
+ * clock) and the decision when the referees' tablets are not used (jury
+ * corrections and attempts to redo: JuryController). Every action answers
+ * with the new state.
  */
 class RegieIpfController extends Controller
 {
@@ -51,27 +50,6 @@ class RegieIpfController extends Controller
         $data = $request->validate(['valide' => ['required', 'boolean']]);
 
         return $this->act($attempt, fn () => $this->attemptService->decide($attempt, (bool) $data['valide']));
-    }
-
-    /** Jury / chief referee: the attempt is taken again (loading, spotter, refereeing error…). */
-    public function reattempt(Request $request, Attempt $attempt): JsonResponse
-    {
-        $data = $request->validate([
-            'motif' => ['required', Rule::in(array_keys(Reattempt::REASONS))],
-            'charge' => ['nullable', 'numeric', 'min:0', 'max:1500'],
-            'placement' => ['nullable', Rule::in(array_keys(Reattempt::PLACEMENTS))],
-        ]);
-
-        return $this->act($attempt, fn () => $this->attemptService->grantReattempt(
-            $attempt, $data['motif'], isset($data['charge']) ? (float) $data['charge'] : null, $data['placement'] ?? null, $request->user()?->id,
-        ));
-    }
-
-    public function correct(Request $request, Attempt $attempt): JsonResponse
-    {
-        $data = $request->validate(['valide' => ['required', 'boolean']]);
-
-        return $this->act($attempt, fn () => $this->attemptService->correct($attempt, (bool) $data['valide']));
     }
 
     private function act(Attempt $attempt, Closure $action): JsonResponse

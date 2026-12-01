@@ -7,6 +7,7 @@ use App\Models\AccessCode;
 use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
+use App\Models\Reattempt;
 use App\Models\User;
 use App\Services\AccessCodeService;
 use App\Services\AttemptService;
@@ -57,9 +58,12 @@ class RegieIpfTest extends TestCase
             ->where('mouvement', $lift)->where('numero', $numero)->firstOrFail();
     }
 
+    /** Régie actions; corrections and attempts to redo go through the jury page. */
     private function act(Attempt $attempt, string $action, array $data = [])
     {
-        return $this->actingAs($this->user)->postJson("/api/regie/ipf/essais/{$attempt->id}/{$action}", $data);
+        $api = in_array($action, ['correction', 'refaire'], true) ? 'jury' : 'regie/ipf';
+
+        return $this->actingAs($this->user)->postJson("/api/{$api}/essais/{$attempt->id}/{$action}", $data);
     }
 
     public function test_the_regie_page_of_an_ipf_competition(): void
@@ -144,15 +148,17 @@ class RegieIpfTest extends TestCase
         $this->assertSame(1, $third->fresh()->changements);
     }
 
-    public function test_a_jury_correction_through_the_regie(): void
+    public function test_a_jury_correction_through_the_jury_page(): void
     {
         $this->act($this->attempt('Zoé', 'squat', 1), 'lancer');
         $this->act($this->attempt('Zoé', 'squat', 1), 'decision', ['valide' => false]);
 
         $this->act($this->attempt('Zoé', 'squat', 1), 'correction', ['valide' => true])
             ->assertOk()
-            ->assertJsonPath('dernier.statut', 'valide')
-            ->assertJsonPath('dernier.corrige', true);
+            ->assertJsonPath('essais.0.statut', 'valide')
+            ->assertJsonPath('essais.0.corrige', true)
+            ->assertJsonPath('historique.0.texte', 'Décision corrigée : refusé → valide');
+        $this->actingAs($this->user)->getJson('/api/regie/ipf/etat')->assertJsonPath('dernier.corrige', true);
     }
 
     public function test_only_the_next_attempt_can_be_started(): void
@@ -245,8 +251,8 @@ class RegieIpfTest extends TestCase
 
         // Wrongly loaded bar: redone at the correct weight, after Yann.
         $this->act($this->attempt('Yann', 'squat', 1), 'refaire', ['motif' => 'chargement'])->assertStatus(422); // Yann not decided
-        $this->act($squat, 'refaire', ['motif' => 'chargement', 'charge' => 122.5])
-            ->assertOk()
+        $this->act($squat, 'refaire', ['motif' => 'chargement', 'charge' => 122.5])->assertOk();
+        $this->actingAs($this->user)->getJson('/api/regie/ipf/etat')
             ->assertJsonPath('prochain.nom', 'Yann')
             ->assertJsonPath('ordre.1.nom', 'Zoé')
             ->assertJsonPath('ordre.1.rejoue', 'fin')
@@ -274,8 +280,8 @@ class RegieIpfTest extends TestCase
         $this->act($squat, 'decision', ['valide' => true]);
 
         // Successful at a lighter weight: the lifter takes it again, following themselves.
-        $this->act($squat, 'refaire', ['motif' => 'pareur', 'placement' => 'suite'])
-            ->assertOk()
+        $this->act($squat, 'refaire', ['motif' => 'pareur', 'placement' => 'suite'])->assertOk();
+        $this->actingAs($this->user)->getJson('/api/regie/ipf/etat')
             ->assertJsonPath('prochain.nom', 'Zoé')
             ->assertJsonPath('prochain.rejoue', 'suite');
         $this->act($squat, 'lancer')->assertOk();
@@ -297,16 +303,20 @@ class RegieIpfTest extends TestCase
         $this->assertSame('suite', $redone->rejoue);
     }
 
-    public function test_the_match_sheet_cannot_grant_an_attempt_to_redo(): void
+    public function test_only_the_jury_grants_an_attempt_to_redo(): void
     {
         $squat = $this->attempt('Zoé', 'squat', 1);
         $this->act($squat, 'lancer');
         $this->act($squat, 'decision', ['valide' => false]);
 
         auth()->logout();
-        $this->asRegie($this->competition, 'feuille')->postJson("/api/regie/ipf/essais/{$squat->id}/refaire", ['motif' => 'chargement'])->assertForbidden();
+        foreach (['regie', 'feuille', 'passage'] as $role) {
+            $this->flushSession();
+            $this->asRegie($this->competition, $role)->postJson("/api/jury/essais/{$squat->id}/refaire", ['motif' => 'chargement'])->assertForbidden();
+        }
         $this->flushSession();
-        $this->asRegie($this->competition, 'passage')->postJson("/api/regie/ipf/essais/{$squat->id}/refaire", ['motif' => 'inconnu'])->assertUnprocessable();
-        $this->postJson("/api/regie/ipf/essais/{$squat->id}/refaire", ['motif' => 'arbitrage'])->assertOk();
+        $this->asRegie($this->competition, 'jury')->postJson("/api/jury/essais/{$squat->id}/refaire", ['motif' => 'inconnu'])->assertUnprocessable();
+        $this->postJson("/api/jury/essais/{$squat->id}/refaire", ['motif' => 'arbitrage'])->assertOk();
+        $this->assertNotNull(Reattempt::first()->code_acces_id);
     }
 }

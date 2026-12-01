@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  * device connected with a table access code (to the code's competition
  * only). « acces.regie:regie,feuille » limits a route to those code roles:
  * the match sheet cannot start or judge an attempt, the platform régie
- * cannot declare one.
+ * cannot declare one. A « Jury » code opens the jury page only.
  */
 class EnsureRegieAccess
 {
@@ -27,7 +27,7 @@ class EnsureRegieAccess
 
         $code = $this->accessCodeService->current();
         if ($code?->isStaff()) {
-            if (in_array($code->role, $roles ?: AccessCode::STAFF_ROLES, true)) {
+            if (in_array($code->role, $roles ?: AccessCode::TABLE_ROLES, true)) {
                 return $next($request);
             }
 

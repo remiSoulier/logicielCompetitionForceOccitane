@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\CompetitionStateController;
 use App\Http\Controllers\AppareilsController;
 use App\Http\Controllers\ArbitreController;
 use App\Http\Controllers\ClassementController;
+use App\Http\Controllers\Jury\JuryController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\PauseController;
 use App\Http\Controllers\ProfileController;
@@ -211,11 +212,18 @@ Route::middleware(['acces.regie', 'competition.proprietaire', 'competition.ouver
             Route::middleware('acces.regie:regie,passage')->group(function () {
                 Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
                 Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
-                Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
-                Route::post('essais/{attempt}/refaire', [RegieIpfController::class, 'reattempt'])->name('reattempt');
+
             });
         });
     });
+});
+
+// IPF jury: an organiser account or a « Jury » access code.
+Route::middleware(['acces.regie:jury', 'competition.proprietaire', 'competition.ouverte'])->group(function () {
+    Route::get('/jury', [JuryController::class, 'index'])->name('jury');
+    Route::get('/api/jury/etat', [JuryController::class, 'state'])->name('api.jury.state');
+    Route::post('/api/jury/essais/{attempt}/correction', [JuryController::class, 'correct'])->name('api.jury.correct');
+    Route::post('/api/jury/essais/{attempt}/refaire', [JuryController::class, 'reattempt'])->name('api.jury.reattempt');
 });
 
 // The organiser's logo, shown by every page of their competitions.

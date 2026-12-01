@@ -21,6 +21,7 @@
                         <option value="regie">Régie complète</option>
                         <option value="feuille">Feuille de match (annonces)</option>
                         <option value="passage">Régie passage (plateau)</option>
+                        <option value="jury">Jury (corrections, essais à refaire)</option>
                     </select>
                 </label>
             @else
