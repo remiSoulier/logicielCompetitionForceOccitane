@@ -31,7 +31,7 @@ class PauseService
     public function suspend(Competition $competition): Competition
     {
         return $this->change($competition, function (Competition $competition) {
-            if ($competition->pause_fin === null) {
+            if ($competition->platform()->pause_fin === null) {
                 throw new DomainActionException('Le minuteur n\'est pas en marche.');
             }
 
@@ -42,11 +42,12 @@ class PauseService
     public function resume(Competition $competition): Competition
     {
         return $this->change($competition, function (Competition $competition) {
-            if ($competition->pause_restant === null) {
+            $platform = $competition->platform();
+            if ($platform->pause_restant === null) {
                 throw new DomainActionException('Le minuteur n\'est pas arrêté.');
             }
 
-            return ['pause_fin' => now()->addSeconds($competition->pause_restant), 'pause_restant' => null];
+            return ['pause_fin' => now()->addSeconds($platform->pause_restant), 'pause_restant' => null];
         });
     }
 
@@ -60,7 +61,7 @@ class PauseService
 
             $remaining = max(0, $competition->pauseState()['restant'] + $seconds);
 
-            return $competition->pause_fin !== null
+            return $competition->platform()->pause_fin !== null
                 ? ['pause_fin' => now()->addSeconds($remaining)]
                 : ['pause_restant' => $remaining];
         });
@@ -96,7 +97,8 @@ class PauseService
     {
         $competition = DB::transaction(function () use ($competition, $changes) {
             $locked = Competition::query()->whereKey($competition->id)->lockForUpdate()->firstOrFail();
-            $locked->update($changes($locked));
+            // The break is on the platform.
+            $locked->platform()->update($changes($locked));
 
             return $locked;
         });

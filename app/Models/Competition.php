@@ -30,12 +30,6 @@ class Competition extends Model
         'poids_collier',
         'statut',
         'en_ligne',
-        'athlete_en_cours_id',
-        'essai_en_cours_id',
-        'horloge_fin',
-        'pause_fin',
-        'pause_restant',
-        'pause_message',
     ];
 
     protected function casts(): array
@@ -44,10 +38,7 @@ class Competition extends Model
             'date' => 'date',
             'en_ligne' => 'boolean',
             'age_au_jour' => 'boolean',
-            'pause_fin' => 'datetime',
-            'horloge_fin' => 'datetime',
             'nombre_arbitres' => 'integer',
-            'pause_restant' => 'integer',
             'poids_barre' => 'decimal:2',
             'poids_collier' => 'decimal:2',
         ];
@@ -64,7 +55,14 @@ class Competition extends Model
     {
         $this->code_public ??= self::newPublicCode();
 
-        return parent::performInsert($query);
+        $inserted = parent::performInsert($query);
+        // Every competition runs on at least one platform (not a model event:
+        // also when events are faked).
+        if ($inserted) {
+            $this->plateaux()->create(['nom' => 'Plateau 1', 'ordre' => 1]);
+        }
+
+        return $inserted;
     }
 
     /** A free public code: 6 characters, not guessable. */
@@ -284,15 +282,19 @@ class Competition extends Model
         return $this->hasMany(Athlete::class)->chaperone();
     }
 
-    /** IPF: the attempt on the platform. */
-    public function essaiEnCours(): BelongsTo
+    /** Platforms, first one first (« Plateau 1 »). */
+    public function plateaux(): HasMany
     {
-        return $this->belongsTo(Attempt::class, 'essai_en_cours_id');
+        return $this->hasMany(Platform::class)->orderBy('ordre')->orderBy('id');
     }
 
-    public function athleteEnCours(): BelongsTo
+    /**
+     * The platform of the competition (the first one): what is happening on
+     * it, the attempt clock, the break. Created if the competition has none.
+     */
+    public function platform(): Platform
     {
-        return $this->belongsTo(Athlete::class, 'athlete_en_cours_id');
+        return $this->plateaux()->first() ?? $this->plateaux()->create(['nom' => 'Plateau 1', 'ordre' => 1]);
     }
 
     public function isEnPreparation(): bool
@@ -310,33 +312,14 @@ class Competition extends Model
         return $this->statut === 'terminee';
     }
 
-    /**
-     * Break between groups: "aucune", "en_cours" (counting down), "suspendue"
-     * (countdown stopped by the operator) or "depassee" (time is up, the
-     * next passage has not started yet).
-     */
+    /** Break between groups on the platform (see Platform::pauseState). */
     public function pauseState(): array
     {
-        $remaining = match (true) {
-            $this->pause_fin !== null => max(0, (int) ceil(now()->diffInMilliseconds($this->pause_fin, false) / 1000)),
-            $this->pause_restant !== null => $this->pause_restant,
-            default => null,
-        };
-
-        return [
-            'statut' => match (true) {
-                $this->pause_fin !== null => $remaining > 0 ? 'en_cours' : 'depassee',
-                $this->pause_restant !== null => 'suspendue',
-                default => 'aucune',
-            },
-            'fin' => $this->pause_fin?->toIso8601ZuluString('millisecond'),
-            'restant' => $remaining,
-            'message' => $this->pause_message,
-        ];
+        return $this->platform()->pauseState();
     }
 
     public function hasPause(): bool
     {
-        return $this->pause_fin !== null || $this->pause_restant !== null;
+        return $this->platform()->hasPause();
     }
 }

@@ -34,7 +34,7 @@ class PassageService
                 throw new DomainActionException('Compétition IPF : les essais se lancent depuis la régie IPF.');
             }
 
-            if ($competition->athlete_en_cours_id !== null) {
+            if ($competition->platform()->athlete_en_cours_id !== null) {
                 throw new DomainActionException('Impossible de démarrer deux passages simultanément.');
             }
 
@@ -59,7 +59,7 @@ class PassageService
 
             $athlete->update(['statut' => 'en_cours']);
             // Starting the next passage ends the break between groups.
-            $competition->update(['athlete_en_cours_id' => $athlete->id, 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null]);
+            $competition->platform()->update(['athlete_en_cours_id' => $athlete->id, 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null]);
 
             return $passage;
         }, 5);
@@ -135,7 +135,7 @@ class PassageService
             ]);
 
             $athlete->update(['statut' => 'termine']);
-            $competition->update(['athlete_en_cours_id' => null]);
+            $competition->platform()->update(['athlete_en_cours_id' => null]);
 
             return $locked;
         }, 5);

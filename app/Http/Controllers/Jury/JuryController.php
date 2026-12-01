@@ -90,7 +90,8 @@ class JuryController extends Controller
      */
     public function build(Competition $competition): array
     {
-        $current = $competition->essai_en_cours_id ? Attempt::with('athlete')->find($competition->essai_en_cours_id) : null;
+        $currentId = $competition->platform()->essai_en_cours_id;
+        $current = $currentId ? Attempt::with('athlete')->find($currentId) : null;
         $decided = Attempt::query()
             ->whereIn('statut', ['valide', 'refuse'])
             ->whereHas('athlete', fn ($q) => $q->where('competition_id', $competition->id))

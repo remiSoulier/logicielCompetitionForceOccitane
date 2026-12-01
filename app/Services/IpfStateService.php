@@ -38,7 +38,7 @@ class IpfStateService
         return [
             'competition' => $this->liveStateService->serializeCompetition($competition),
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
-            'horloge_fin' => $competition->horloge_fin?->toIso8601ZuluString('millisecond'),
+            'horloge_fin' => $competition->platform()->horloge_fin?->toIso8601ZuluString('millisecond'),
             'termine' => $queue === null,
             'mouvement' => $queue['lift'] ?? null,
             'mouvement_libelle' => $queue ? Competition::LIFTS[$queue['lift']] : null,

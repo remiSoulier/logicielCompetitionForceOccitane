@@ -46,7 +46,7 @@ class CompetitionService
 
             // Closing mid-passage would leave the passage and athlete stuck
             // "en_cours" forever: the régie must finish the passage first.
-            if ($locked->athlete_en_cours_id !== null) {
+            if ($locked->platform()->athlete_en_cours_id !== null) {
                 throw new DomainActionException('Terminez le passage en cours avant de clôturer la compétition.');
             }
 
@@ -60,9 +60,9 @@ class CompetitionService
 
     public function getCurrentAthlete(Competition $competition): ?Athlete
     {
-        return $competition->athlete_en_cours_id
-            ? $competition->athleteEnCours()->first()
-            : null;
+        $platform = $competition->platform();
+
+        return $platform->athlete_en_cours_id ? $platform->athleteEnCours()->first() : null;
     }
 
     /**

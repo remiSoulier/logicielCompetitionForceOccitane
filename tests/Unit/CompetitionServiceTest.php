@@ -44,7 +44,7 @@ class CompetitionServiceTest extends TestCase
 
         $fresh = $competition->fresh();
         $this->assertSame('terminee', $fresh->statut);
-        $this->assertNull($fresh->athlete_en_cours_id);
+        $this->assertNull($fresh->platform()->athlete_en_cours_id);
     }
 
     public function test_an_already_closed_competition_cannot_be_closed_again(): void
@@ -68,7 +68,7 @@ class CompetitionServiceTest extends TestCase
             $this->fail('La clôture aurait dû être refusée.');
         } catch (DomainActionException) {
             $this->assertSame('en_cours', $competition->fresh()->statut);
-            $this->assertSame($athlete->id, $competition->fresh()->athlete_en_cours_id);
+            $this->assertSame($athlete->id, $competition->fresh()->platform()->athlete_en_cours_id);
         }
     }
 

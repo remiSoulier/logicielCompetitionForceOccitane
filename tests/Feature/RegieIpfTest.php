@@ -97,7 +97,7 @@ class RegieIpfTest extends TestCase
             ->assertOk()
             ->assertJsonPath('en_cours.nom', 'Zoé');
 
-        $clock = $this->competition->fresh()->horloge_fin;
+        $clock = $this->competition->fresh()->platform()->horloge_fin;
         $this->assertEqualsWithDelta(now()->addMinute()->getTimestamp(), $clock->getTimestamp(), 2);
 
         $this->act($this->attempt('Zoé', 'squat', 1), 'decision', ['valide' => true])
@@ -268,7 +268,7 @@ class RegieIpfTest extends TestCase
 
         // Taken again with the usual minute, then judged as any attempt.
         $this->act($squat, 'lancer')->assertOk();
-        $this->assertEqualsWithDelta(now()->addMinute()->getTimestamp(), $this->competition->fresh()->horloge_fin->getTimestamp(), 2);
+        $this->assertEqualsWithDelta(now()->addMinute()->getTimestamp(), $this->competition->fresh()->platform()->horloge_fin->getTimestamp(), 2);
         $this->act($squat, 'decision', ['valide' => true])->assertOk();
         $this->assertSame(['valide', null, 1], [$squat->fresh()->statut, $squat->fresh()->rejoue, $squat->fresh()->refait]);
     }
@@ -285,7 +285,7 @@ class RegieIpfTest extends TestCase
             ->assertJsonPath('prochain.nom', 'Zoé')
             ->assertJsonPath('prochain.rejoue', 'suite');
         $this->act($squat, 'lancer')->assertOk();
-        $this->assertEqualsWithDelta(now()->addMinutes(4)->getTimestamp(), $this->competition->fresh()->horloge_fin->getTimestamp(), 2);
+        $this->assertEqualsWithDelta(now()->addMinutes(4)->getTimestamp(), $this->competition->fresh()->platform()->horloge_fin->getTimestamp(), 2);
 
         // Nothing can be redone while an attempt is on the platform.
         $this->act($squat, 'decision', ['valide' => true]);

@@ -35,7 +35,7 @@ class PassageWorkflowTest extends TestCase
         $this->assertSame('en_cours', $passage->statut);
         $this->assertNotNull($passage->started_at);
         $this->assertSame('en_cours', $athlete->fresh()->statut);
-        $this->assertSame($athlete->id, $competition->fresh()->athlete_en_cours_id);
+        $this->assertSame($athlete->id, $competition->fresh()->platform()->athlete_en_cours_id);
     }
 
     public function test_it_refuses_to_start_a_second_passage_while_one_is_in_progress(): void
@@ -135,7 +135,7 @@ class PassageWorkflowTest extends TestCase
         $this->assertSame('termine', $finished->statut);
         $this->assertNotNull($finished->finished_at);
         $this->assertSame('termine', $athlete->fresh()->statut);
-        $this->assertNull($competition->fresh()->athlete_en_cours_id);
+        $this->assertNull($competition->fresh()->platform()->athlete_en_cours_id);
     }
 
     public function test_next_athlete_excludes_forfeits_and_follows_ordre_passage(): void

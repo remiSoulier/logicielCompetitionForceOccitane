@@ -49,7 +49,8 @@ class ArbitreController extends Controller
         $data = $request->validate(['poste' => ['nullable', 'string'], 'appareil' => ['required', 'string', 'max:64']]);
         $post = $data['poste'] ?? null;
 
-        $current = $competition->essai_en_cours_id ? Attempt::with(['athlete', 'decisions'])->find($competition->essai_en_cours_id) : null;
+        $currentId = $competition->platform()->essai_en_cours_id;
+        $current = $currentId ? Attempt::with(['athlete', 'decisions'])->find($currentId) : null;
         $last = Attempt::query()
             ->whereIn('statut', ['valide', 'refuse'])
             ->whereHas('athlete', fn ($q) => $q->where('competition_id', $competition->id))

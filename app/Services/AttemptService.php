@@ -226,7 +226,8 @@ class AttemptService
                 throw new DomainActionException("La compétition n'est pas en cours.");
             }
 
-            if ($competition->essai_en_cours_id !== null) {
+            $platform = $competition->platform();
+            if ($platform->essai_en_cours_id !== null) {
                 throw new DomainActionException('Un essai est déjà en cours : il doit être jugé avant le suivant.');
             }
 
@@ -242,7 +243,7 @@ class AttemptService
             $attempt = Attempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
             $attempt->update(['charge' => $next->charge_effective, 'statut' => 'en_cours']);
             $attempt->athlete->update(['statut' => 'en_cours']);
-            $competition->update([
+            $platform->update([
                 'essai_en_cours_id' => $attempt->id,
                 'athlete_en_cours_id' => $attempt->athlete_id,
                 // Bar loaded: one minute to start the attempt (four for a
@@ -282,7 +283,7 @@ class AttemptService
             }
 
             $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now(), 'decide_par' => $by, 'rejoue' => null]);
-            $competition->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
+            $competition->platform()->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
 
             // One minute to declare the next attempt of the lift.
             Attempt::query()
@@ -317,7 +318,7 @@ class AttemptService
             if (! in_array($attempt->statut, ['valide', 'refuse'], true)) {
                 throw new DomainActionException('Seul un essai déjà jugé peut être refait.');
             }
-            if ($competition->essai_en_cours_id !== null) {
+            if ($competition->platform()->essai_en_cours_id !== null) {
                 throw new DomainActionException("Un essai est sur le plateau : jugez-le avant d'accorder un essai à refaire.");
             }
 

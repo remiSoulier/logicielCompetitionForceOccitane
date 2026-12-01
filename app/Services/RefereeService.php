@@ -109,9 +109,8 @@ class RefereeService
 
         return DB::transaction(function () use ($competition, $post, $white, $cards) {
             $competition = Competition::query()->whereKey($competition->id)->lockForUpdate()->firstOrFail();
-            $attempt = $competition->essai_en_cours_id
-                ? Attempt::query()->whereKey($competition->essai_en_cours_id)->lockForUpdate()->first()
-                : null;
+            $current = $competition->platform()->essai_en_cours_id;
+            $attempt = $current ? Attempt::query()->whereKey($current)->lockForUpdate()->first() : null;
 
             if (! $attempt || $attempt->statut !== 'en_cours') {
                 throw new DomainActionException("Aucun essai n'est en cours.");

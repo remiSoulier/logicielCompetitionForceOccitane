@@ -51,7 +51,7 @@ class PurgeAthleteData extends Command
 
         DB::transaction(function () use ($competition, $delete) {
             if ($delete) {
-                $competition->update(['athlete_en_cours_id' => null]);
+                $competition->platform()->update(['athlete_en_cours_id' => null, 'essai_en_cours_id' => null]);
                 $competition->athletes()->delete();
 
                 return;

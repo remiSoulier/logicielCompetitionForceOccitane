@@ -650,10 +650,12 @@ calculs) vit dans `app/Services`.
 ## Modèle de données
 
 - `competitions` : nom, date, lieu, statut, **format** (max reps, IPF 3
-  mouvements, bench only) et mouvement, athlète en cours, poids de la barre à
-  vide et des colliers, état de la pause (fin, temps restant, message) ; en
-  IPF : nombre d'arbitres, lien secret des arbitres, essai en cours et fin du
-  chrono.
+  mouvements, bench only) et mouvement, poids de la barre à vide et des
+  colliers, publication en ligne ; en IPF : nombre d'arbitres, niveau des
+  records, calcul de l'âge.
+- `plateaux` : le ou les plateaux de la compétition (au moins « Plateau 1 »)
+  et ce qui s'y passe : athlète en cours, état de la pause (fin, temps
+  restant, message) ; en IPF, essai en cours et fin du chrono.
 - `weight_categories` et `age_categories` : bornes configurables par
   compétition.
 - `bars` : barres proposées par compétition et par sexe, en `DECIMAL(6,2)`.
@@ -666,8 +668,8 @@ calculs) vit dans `app/Services`.
   - catégories (avec un indicateur « corrigée à la main ») et barre ;
   - groupe individuel, ordre, statut ;
   - référence d'inscription (pour le réimport).
-- `passage_groups` et `passage_group_categories` : groupes de passage et
-  catégories qui leur sont affectées.
+- `passage_groups` et `passage_group_categories` : groupes de passage (chacun
+  sur un plateau) et catégories qui leur sont affectées.
 - `passages` : le passage d'un athlète (répétitions, statut, horodatage).
 - `repetition_events` : l'historique de chaque modification du compteur.
 - `essais` (IPF) : les 3 essais de chaque mouvement (charge annoncée, statut,

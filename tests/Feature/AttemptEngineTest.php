@@ -275,12 +275,12 @@ class AttemptEngineTest extends TestCase
         $this->assertRefused(fn () => $this->engine->start($this->attempt($yann, 'squat', 1)), 'pas le tour');
 
         $this->engine->start($this->attempt($zoe, 'squat', 1));
-        $this->assertSame($this->attempt($zoe, 'squat', 1)->id, $this->competition->fresh()->essai_en_cours_id);
+        $this->assertSame($this->attempt($zoe, 'squat', 1)->id, $this->competition->fresh()->platform()->essai_en_cours_id);
         $this->assertSame('en_cours', $zoe->fresh()->statut);
         $this->assertRefused(fn () => $this->engine->start($this->attempt($zoe, 'squat', 1)), 'déjà en cours');
 
         $this->engine->decide($this->attempt($zoe, 'squat', 1), true);
-        $this->assertNull($this->competition->fresh()->essai_en_cours_id);
+        $this->assertNull($this->competition->fresh()->platform()->essai_en_cours_id);
         $this->assertSame('a_venir', $zoe->fresh()->statut);
     }
 
