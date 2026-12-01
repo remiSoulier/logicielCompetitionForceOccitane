@@ -90,6 +90,9 @@ class IpfStateService
             'charge_effective' => $charge,
             'statut' => $attempt->statut,
             'corrige' => (bool) $attempt->corrige,
+            // Attempt to redo: « fin » (end of the round) or « suite » (at once); times redone.
+            'rejoue' => $attempt->rejoue,
+            'refait' => (int) $attempt->refait,
             'annonce_avant' => $attempt->annonce_avant?->toIso8601ZuluString('millisecond'),
             'rack' => $this->rack($athlete, $attempt->mouvement),
             'chargement' => $charge !== null ? $this->plateLoadingService->perSide($charge, $competition) : null,

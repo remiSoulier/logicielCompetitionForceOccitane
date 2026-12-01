@@ -26,6 +26,8 @@ class Attempt extends Model
         'decide_le',
         'decide_par',
         'corrige',
+        'rejoue',
+        'refait',
     ];
 
     protected function casts(): array

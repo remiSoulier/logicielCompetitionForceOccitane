@@ -190,6 +190,15 @@ Essai valide avec 2 blanches sur 3 (3 arbitres), au moins une blanche (2
 arbitres, un partage est valide) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
 table peut décider à la place des tablettes et le jury corriger une décision.
 
+**Essai à refaire** (règlement technique IPF 2026, § 3.2 h et 6.3.5) : barre
+mal chargée, erreur de pareur ou de chargeur, incident matériel, erreur
+d'annonce ou d'arbitrage. Dans le bloc « Dernier essai » de la régie, « Essai
+à refaire… » annule le résultat (gardé dans l'historique `essais_rejoues` avec
+le motif) et l'essai repasse à la charge correcte : à la **fin du tour**, ou
+**tout de suite avec 4 minutes** pour une tentative de record et le dernier
+essai du dernier mouvement (la table peut choisir l'un ou l'autre). Votes des
+arbitres et record signalé sont retirés.
+
 **Classements** :
 
 - par catégorie poids × âge sur le **total** (meilleur essai réussi de chaque

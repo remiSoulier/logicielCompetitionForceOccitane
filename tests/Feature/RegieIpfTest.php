@@ -236,4 +236,77 @@ class RegieIpfTest extends TestCase
         $this->expectException(DomainActionException::class);
         app(AccessCodeService::class)->generate($other, 'feuille', null, null);
     }
+
+    public function test_an_attempt_to_redo_at_the_end_of_the_round(): void
+    {
+        $squat = $this->attempt('Zoé', 'squat', 1);
+        $this->act($squat, 'lancer');
+        $this->act($squat, 'decision', ['valide' => false]);
+
+        // Wrongly loaded bar: redone at the correct weight, after Yann.
+        $this->act($this->attempt('Yann', 'squat', 1), 'refaire', ['motif' => 'chargement'])->assertStatus(422); // Yann not decided
+        $this->act($squat, 'refaire', ['motif' => 'chargement', 'charge' => 122.5])
+            ->assertOk()
+            ->assertJsonPath('prochain.nom', 'Yann')
+            ->assertJsonPath('ordre.1.nom', 'Zoé')
+            ->assertJsonPath('ordre.1.rejoue', 'fin')
+            ->assertJsonPath('ordre.1.charge', 122.5);
+
+        $squat->refresh();
+        $this->assertSame(['a_venir', 'fin', 1], [$squat->statut, $squat->rejoue, $squat->refait]);
+        $this->assertDatabaseHas('essais_rejoues', ['essai_id' => $squat->id, 'ancien_statut' => 'refuse', 'motif' => 'chargement', 'placement' => 'fin', 'user_id' => $this->user->id]);
+
+        $yann = $this->attempt('Yann', 'squat', 1);
+        $this->act($yann, 'lancer');
+        $this->act($yann, 'decision', ['valide' => true])->assertJsonPath('prochain.nom', 'Zoé');
+
+        // Taken again with the usual minute, then judged as any attempt.
+        $this->act($squat, 'lancer')->assertOk();
+        $this->assertEqualsWithDelta(now()->addMinute()->getTimestamp(), $this->competition->fresh()->horloge_fin->getTimestamp(), 2);
+        $this->act($squat, 'decision', ['valide' => true])->assertOk();
+        $this->assertSame(['valide', null, 1], [$squat->fresh()->statut, $squat->fresh()->rejoue, $squat->fresh()->refait]);
+    }
+
+    public function test_an_attempt_to_redo_at_once_gets_four_minutes(): void
+    {
+        $squat = $this->attempt('Zoé', 'squat', 1);
+        $this->act($squat, 'lancer');
+        $this->act($squat, 'decision', ['valide' => true]);
+
+        // Successful at a lighter weight: the lifter takes it again, following themselves.
+        $this->act($squat, 'refaire', ['motif' => 'pareur', 'placement' => 'suite'])
+            ->assertOk()
+            ->assertJsonPath('prochain.nom', 'Zoé')
+            ->assertJsonPath('prochain.rejoue', 'suite');
+        $this->act($squat, 'lancer')->assertOk();
+        $this->assertEqualsWithDelta(now()->addMinutes(4)->getTimestamp(), $this->competition->fresh()->horloge_fin->getTimestamp(), 2);
+
+        // Nothing can be redone while an attempt is on the platform.
+        $this->act($squat, 'decision', ['valide' => true]);
+        $yann = $this->attempt('Yann', 'squat', 1);
+        $this->act($yann, 'lancer');
+        $this->act($squat, 'refaire', ['motif' => 'pareur'])->assertStatus(422)->assertJsonPath('message', "Un essai est sur le plateau : jugez-le avant d'accorder un essai à refaire.");
+    }
+
+    public function test_the_last_attempt_of_the_last_lift_is_redone_at_once(): void
+    {
+        $deadlift = $this->attempt('Zoé', 'deadlift', 3);
+        $deadlift->update(['statut' => 'refuse', 'decide_le' => now(), 'charge' => 200]);
+
+        $redone = app(AttemptService::class)->grantReattempt($deadlift, 'materiel');
+        $this->assertSame('suite', $redone->rejoue);
+    }
+
+    public function test_the_match_sheet_cannot_grant_an_attempt_to_redo(): void
+    {
+        $squat = $this->attempt('Zoé', 'squat', 1);
+        $this->act($squat, 'lancer');
+        $this->act($squat, 'decision', ['valide' => false]);
+
+        auth()->logout();
+        $this->asRegie($this->competition, 'feuille')->postJson("/api/regie/ipf/essais/{$squat->id}/refaire", ['motif' => 'chargement'])->assertForbidden();
+        $this->flushSession();
+        $this->asRegie($this->competition, 'passage')->postJson("/api/regie/ipf/essais/{$squat->id}/refaire", ['motif' => 'inconnu'])->assertUnprocessable();
+        $this->postJson("/api/regie/ipf/essais/{$squat->id}/refaire", ['motif' => 'arbitrage'])->assertOk();
+    }
 }

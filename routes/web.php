@@ -212,6 +212,7 @@ Route::middleware(['acces.regie', 'competition.proprietaire', 'competition.ouver
                 Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
                 Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
                 Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+                Route::post('essais/{attempt}/refaire', [RegieIpfController::class, 'reattempt'])->name('reattempt');
             });
         });
     });

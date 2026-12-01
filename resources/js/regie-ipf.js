@@ -76,6 +76,12 @@ if (root) {
             const beaten = last.statut === 'valide' && (last.records ?? []).length ? ` — ${last.records.join(', ')} battu` : '';
             $('ipf-last-text').textContent = `${last.nom_complet} — ${lift} ${last.numero} à ${kg(last.charge)} : ${last.statut === 'valide' ? 'valide' : 'refusé'}${last.corrige ? ' (corrigé)' : ''}${beaten}`;
             $('ipf-last-correct').textContent = last.statut === 'valide' ? 'Corriger en refusé' : 'Corriger en valide';
+            const redo = $('ipf-redo');
+            if (redo.dataset.attempt !== String(last.id)) {
+                redo.dataset.attempt = String(last.id);
+                redo.charge.value = last.charge ?? '';
+                toggleRedo(false);
+            }
             $('ipf-last-lights').innerHTML = (last.lumieres ?? []).map((light) => {
                 const color = light.blanche === null ? 'bg-gray-200' : light.blanche ? 'bg-white ring-2 ring-force-black' : 'bg-force-red';
                 const cards = (light.cartons ?? []).map((c) => `<span class="inline-block w-2.5 h-3.5 ${CARD_CLASSES[c]}" title="Carton ${c}"></span>`).join('');
@@ -83,6 +89,14 @@ if (root) {
             }).join('');
         }
     }
+
+    function toggleRedo(open) {
+        $('ipf-redo')?.classList.toggle('hidden', !open);
+        $('ipf-last-redo')?.setAttribute('aria-expanded', String(open));
+    }
+
+    // Repasse à refaire : « fin de tour » ou « tout de suite ».
+    const redoTag = (a) => (a.rejoue ? ` <span class="text-[10px] font-bold uppercase tracking-[.1em] text-force-red">à refaire${a.rejoue === 'suite' ? ', tout de suite' : ''}</span>` : '');
 
     const POSTS = { gauche: 'Arbitre de gauche', centre: 'Arbitre central', droit: 'Arbitre de droite' };
     const CARD_CLASSES = { rouge: 'bg-force-red', bleu: 'bg-blue-700', jaune: 'bg-yellow-400' };
@@ -103,7 +117,7 @@ if (root) {
         $('ipf-order').innerHTML = state.ordre.map((a, index) => `
             <li class="py-2 flex items-center gap-3 ${a.statut === 'en_cours' ? 'font-bold text-force-red' : ''}">
                 <span class="w-6 tabular-nums text-gray-400">${index + 1}</span>
-                <span class="flex-1 min-w-0 truncate">${escapeHtml(a.nom_complet)}</span>
+                <span class="flex-1 min-w-0 truncate">${escapeHtml(a.nom_complet)}${redoTag(a)}</span>
                 <span class="text-xs text-gray-400">lot ${escapeHtml(a.lot ?? '—')}</span>
                 <span class="w-20 text-right tabular-nums ${a.charge === null ? 'italic text-gray-500' : 'font-semibold'}">${kg(a.charge_effective)}</span>
             </li>`).join('') || '<li class="py-2 text-gray-500">—</li>';
@@ -123,7 +137,7 @@ if (root) {
         }
 
         const shown = attempt.charge !== null
-            ? `<span class="font-semibold tabular-nums">${kg(attempt.charge)}</span>`
+            ? `<span class="font-semibold tabular-nums">${kg(attempt.charge)}</span>${redoTag(attempt)}`
             : `<span class="italic text-gray-500 tabular-nums">${attempt.charge_effective !== null ? `${kg(attempt.charge_effective)} (défaut)` : 'à annoncer'}</span>`;
         if (!editable) return `<td class="${base}">${shown}</td>`;
 
@@ -234,6 +248,20 @@ if (root) {
         const target = last.statut !== 'valide';
         if (!window.confirm(`Correction du jury : ${last.nom_complet}, essai ${last.numero} → ${target ? 'valide' : 'refusé'} ?`)) return;
         act(last.id, 'correction', { valide: target });
+    });
+
+    $('ipf-last-redo')?.addEventListener('click', () => toggleRedo($('ipf-redo').classList.contains('hidden')));
+    $('ipf-redo-cancel')?.addEventListener('click', () => toggleRedo(false));
+    $('ipf-redo')?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const last = state?.dernier;
+        const form = event.target;
+        if (!last) return;
+        const body = { motif: form.motif.value, placement: form.placement.value || null };
+        const charge = form.charge.value.trim().replace(',', '.');
+        if (charge !== '') body.charge = Number(charge);
+        if (!window.confirm(`Essai à refaire : ${last.nom_complet}, ${last.mouvement} ${last.numero} ? Le résultat actuel est annulé.`)) return;
+        act(last.id, 'refaire', body, () => toggleRedo(false));
     });
 
     $('ipf-sheet')?.addEventListener('submit', (event) => {

@@ -7,6 +7,7 @@ use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
 use App\Models\PassageGroup;
+use App\Models\Reattempt;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -34,6 +35,9 @@ class AttemptService
 
     /** One minute to start the attempt, one minute to declare the next one. */
     public const CLOCK_SECONDS = 60;
+
+    /** IPF: a lifter following themselves on an attempt to redo has four minutes. */
+    public const FOLLOWING_CLOCK_SECONDS = 240;
 
     public function __construct(
         private PassageOrderService $passageOrderService,
@@ -102,6 +106,8 @@ class AttemptService
                     ->where('numero', $round)
                     ->sortBy([
                         fn (Attempt $a, Attempt $b) => ($b->statut === 'en_cours') <=> ($a->statut === 'en_cours'),
+                        // An attempt to redo: at once (« suite ») or at the end of the round (« fin »).
+                        fn (Attempt $a, Attempt $b) => self::reattemptRank($a) <=> self::reattemptRank($b),
                         fn (Attempt $a, Attempt $b) => ($a->charge_effective ?? PHP_INT_MAX) <=> ($b->charge_effective ?? PHP_INT_MAX),
                         fn (Attempt $a, Attempt $b) => ($a->athlete->numero_tirage ?? PHP_INT_MAX) <=> ($b->athlete->numero_tirage ?? PHP_INT_MAX),
                         fn (Attempt $a, Attempt $b) => $a->athlete_id <=> $b->athlete_id,
@@ -239,8 +245,9 @@ class AttemptService
             $competition->update([
                 'essai_en_cours_id' => $attempt->id,
                 'athlete_en_cours_id' => $attempt->athlete_id,
-                // Bar loaded: one minute to start the attempt.
-                'horloge_fin' => now()->addSeconds(self::CLOCK_SECONDS),
+                // Bar loaded: one minute to start the attempt (four for a
+                // lifter following themselves on an attempt to redo).
+                'horloge_fin' => now()->addSeconds($attempt->rejoue === 'suite' ? self::FOLLOWING_CLOCK_SECONDS : self::CLOCK_SECONDS),
                 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null,
             ]);
 
@@ -274,7 +281,7 @@ class AttemptService
                 throw new DomainActionException("Cet essai n'est pas en cours.");
             }
 
-            $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now(), 'decide_par' => $by]);
+            $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now(), 'decide_par' => $by, 'rejoue' => null]);
             $competition->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
 
             // One minute to declare the next attempt of the lift.
@@ -291,6 +298,62 @@ class AttemptService
 
             return $attempt;
         });
+    }
+
+    /**
+     * IPF attempt to redo (wrongly loaded bar, spotter or loader error,
+     * equipment, announcement, refereeing error): the decided attempt is
+     * taken again at the correct weight, at the end of the round, or at once
+     * (« suite ») for a record attempt and the last attempt of the last lift
+     * (IPF technical rules 2026, § 3.2 (h) and 6.3.5). Its referee votes and
+     * flagged records are withdrawn; the cancelled result is kept.
+     */
+    public function grantReattempt(Attempt $attempt, string $reason, ?float $charge = null, ?string $placement = null, ?int $userId = null): Attempt
+    {
+        return DB::transaction(function () use ($attempt, $reason, $charge, $placement, $userId) {
+            $attempt = Attempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            $competition = Competition::query()->whereKey($attempt->athlete->competition_id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($attempt->statut, ['valide', 'refuse'], true)) {
+                throw new DomainActionException('Seul un essai déjà jugé peut être refait.');
+            }
+            if ($competition->essai_en_cours_id !== null) {
+                throw new DomainActionException("Un essai est sur le plateau : jugez-le avant d'accorder un essai à refaire.");
+            }
+
+            $charge ??= (float) $attempt->charge;
+            $placement ??= $this->defaultPlacement($attempt, $competition, $charge);
+
+            Reattempt::create([
+                'essai_id' => $attempt->id, 'user_id' => $userId,
+                'ancienne_charge' => $attempt->charge, 'ancien_statut' => $attempt->statut,
+                'nouvelle_charge' => $charge, 'motif' => $reason, 'placement' => $placement,
+            ]);
+
+            $attempt->decisions()->delete();
+            app(RecordService::class)->retract($attempt);
+            $attempt->update([
+                'statut' => 'a_venir', 'charge' => $charge, 'decide_le' => null, 'decide_par' => null,
+                'corrige' => false, 'rejoue' => $placement, 'refait' => $attempt->refait + 1,
+            ]);
+            $attempt->athlete->update(['statut' => 'a_venir']);
+
+            return $attempt->fresh();
+        });
+    }
+
+    /** At once for a record attempt or the third attempt of the last lift; else end of the round. */
+    private function defaultPlacement(Attempt $attempt, Competition $competition, float $charge): string
+    {
+        $lifts = $competition->lifts();
+        $lastAttempt = $attempt->numero === self::ATTEMPTS_PER_LIFT && $attempt->mouvement === end($lifts);
+
+        return $lastAttempt || app(RecordService::class)->threatened($attempt, $charge)->isNotEmpty() ? 'suite' : 'fin';
+    }
+
+    private static function reattemptRank(Attempt $attempt): int
+    {
+        return ['suite' => 0, 'fin' => 2][$attempt->rejoue] ?? 1;
     }
 
     /**
