@@ -24,8 +24,9 @@ use Illuminate\Support\Collection;
 class IpfRankingService
 {
     /**
-     * IPF GL coefficients, classic powerlifting total: [A, B, C]. The bench
-     * press ones are GeneralRankingService::GL_BENCH_CLASSIC.
+     * IPF GL coefficients, classic powerlifting total: [A, B, C] (« The IPF
+     * GL coefficients for relative scoring », May 2020, checked against the
+     * official table). The bench press ones are GeneralRankingService::GL_BENCH_CLASSIC.
      */
     public const GL_TOTAL_CLASSIC = [
         'M' => [1199.72839, 1025.18162, 0.00921],

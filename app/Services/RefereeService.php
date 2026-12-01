@@ -32,24 +32,25 @@ class RefereeService
     ];
 
     /**
-     * IPF cards by lift: why the light is red. To be checked against the
-     * IPF technical rules in force.
+     * IPF cards by lift: why the light is red (IPF Technical Rulebook
+     * effective 1 March 2026, « Failure cards / Paddles », pp. 10-12).
+     * Red = failure 1, blue = failure 2, yellow = failure 3.
      */
     public const CARDS = [
         'squat' => [
             'rouge' => 'Profondeur insuffisante',
-            'bleu' => 'Pas de verrouillage / redescente de la barre',
-            'jaune' => 'Autre (pieds, signaux, pareurs, coudes…)',
+            'bleu' => 'Genoux non verrouillés (début, fin) / redescente pendant la montée',
+            'jaune' => 'Autre (pieds, signaux, pareurs, coudes sur les cuisses, barre lâchée…)',
         ],
         'bench' => [
-            'rouge' => 'Barre non amenée à la poitrine / enfoncée',
-            'bleu' => 'Redescente de la barre / bras non verrouillés',
-            'jaune' => 'Autre (fesses, pieds, tête, signaux…)',
+            'rouge' => 'Barre non amenée à la poitrine, ceinture touchée, coudes pas au niveau des épaules',
+            'bleu' => 'Bras non verrouillés (avant « Start », à la fin) / redescente pendant la poussée',
+            'jaune' => 'Autre (barre enfoncée ou soulevée, tête, épaules, fesses, pieds, signaux…)',
         ],
         'deadlift' => [
-            'rouge' => 'Pas de verrouillage (genoux, épaules)',
-            'bleu' => 'Redescente / barre soutenue sur les cuisses',
-            'jaune' => 'Autre (signaux, barre lâchée, pieds…)',
+            'rouge' => 'Genoux non verrouillés / pas debout, épaules en arrière',
+            'bleu' => 'Redescente avant la fin / barre soutenue sur les cuisses',
+            'jaune' => 'Autre (descente avant le signal, barre lâchée, pieds…)',
         ],
     ];
 
