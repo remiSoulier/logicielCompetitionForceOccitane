@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\DomainActionException;
+use App\Models\AccessCode;
 use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
 use App\Models\User;
+use App\Services\AccessCodeService;
 use App\Services\AttemptService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -172,5 +175,65 @@ class RegieIpfTest extends TestCase
 
         $this->actingAs($this->user)->postJson('/api/regie/passage/start', ['athlete_id' => $athlete->id])
             ->assertUnprocessable()->assertJsonPath('message', 'Compétition IPF : les essais se lancent depuis la régie IPF.');
+    }
+
+    public function test_the_table_split_on_two_devices(): void
+    {
+        auth()->logout();
+        $first = $this->competition->fresh()->athletes()->where('nom', 'Zoé')->first();
+        $squat = $this->attempt('Zoé', 'squat', 1);
+
+        // Match sheet: its page, declarations, nothing on the platform.
+        $this->asRegie($this->competition, 'feuille')->get('/regie')->assertRedirect('/regie/feuille');
+        $this->get('/regie/feuille')->assertOk()->assertSee('ipf-sheet', false)->assertDontSee('ipf-start', false)->assertDontSee('Régie complète');
+        $this->get('/regie/passage')->assertRedirect('/regie/feuille');
+        $this->getJson('/api/regie/ipf/etat')->assertOk();
+        $this->postJson("/api/regie/ipf/essais/{$squat->id}/lancer")->assertForbidden();
+        $this->postJson('/pause/gestion', ['action' => 'stop'])->assertForbidden();
+        $this->postJson('/api/regie/passage/start', ['athlete_id' => $first->id])->assertForbidden();
+
+        // Platform régie: its page, start and decide, no declaration.
+        $this->flushSession();
+        $this->asRegie($this->competition, 'passage')->get('/regie')->assertRedirect('/regie/passage');
+        $this->get('/regie/passage')->assertOk()->assertSee('ipf-start', false)->assertDontSee('id="ipf-sheet"', false);
+        $this->get('/regie/feuille')->assertRedirect('/regie/passage');
+        $this->postJson("/api/regie/ipf/essais/{$this->attempt('Zoé', 'squat', 2)->id}/annonce", ['charge' => 130])->assertForbidden();
+        $this->postJson("/api/regie/ipf/essais/{$squat->id}/lancer")->assertOk();
+        $this->postJson("/api/regie/ipf/essais/{$squat->id}/decision", ['valide' => true])->assertOk();
+
+        // Back to the sheet: the next attempt is declared there.
+        $this->flushSession();
+        $this->asRegie($this->competition, 'feuille')->postJson("/api/regie/ipf/essais/{$this->attempt('Zoé', 'squat', 2)->id}/annonce", ['charge' => 130])->assertOk();
+        $this->assertEquals(130, (float) $this->attempt('Zoé', 'squat', 2)->charge);
+
+        // The full régie and the organiser see the three pages.
+        $this->flushSession();
+        $this->asRegie($this->competition)->get('/regie')->assertOk()->assertSee('Régie complète')->assertSee('ipf-sheet', false)->assertSee('ipf-start', false);
+        $this->actingAs($this->user)->get('/regie/feuille')->assertOk()->assertSee('Feuille de match');
+    }
+
+    public function test_the_organiser_creates_codes_for_each_half_of_the_table(): void
+    {
+        $admin = User::factory()->create();
+        $this->competition->update(['user_id' => $admin->id]);
+        $this->actingAs($admin)->post("/admin/competitions/{$this->competition->id}/entrer");
+
+        $this->actingAs($admin)->get('/admin/acces')->assertSee('Feuille de match (annonces)')->assertSee('Régie passage (plateau)');
+        $this->actingAs($admin)->post('/admin/acces', ['role' => 'feuille', 'nombre' => 1])->assertSessionHas('success');
+        $this->actingAs($admin)->post('/admin/acces', ['role' => 'passage', 'nombre' => 2])->assertSessionHas('success');
+        $this->assertSame(['feuille', 'passage', 'passage'], AccessCode::orderBy('id')->pluck('role')->all());
+
+        // Typing a sheet code opens the sheet.
+        $code = AccessCode::where('role', 'feuille')->first();
+        auth()->logout();
+        $this->flushSession();
+        $this->post('/acces', ['code' => $code->code])->assertRedirect('/regie/feuille');
+    }
+
+    public function test_max_reps_has_no_split_table(): void
+    {
+        $other = Competition::factory()->create(['format' => 'max_reps']);
+        $this->expectException(DomainActionException::class);
+        app(AccessCodeService::class)->generate($other, 'feuille', null, null);
     }
 }

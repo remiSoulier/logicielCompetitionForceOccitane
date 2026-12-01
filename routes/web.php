@@ -186,25 +186,33 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
 // (then only the code's competition).
 Route::middleware(['acces.regie', 'competition.proprietaire', 'competition.ouverte'])->group(function () {
     Route::get('/regie', [RegieController::class, 'index'])->name('regie.index');
+    // IPF: the table split on two devices (one access code each).
+    Route::get('/regie/feuille', [RegieController::class, 'sheet'])->middleware('acces.regie:regie,feuille')->name('regie.feuille');
+    Route::get('/regie/passage', [RegieController::class, 'platform'])->middleware('acces.regie:regie,passage')->name('regie.passage');
 
     // Break between groups: the table de marque (admin or régie) drives it.
     // The break is driven from the régie page (former address kept).
     Route::get('/pause/gestion', fn () => redirect(route('regie.index').'#pause'))->name('pause.gestion');
-    Route::post('/pause/gestion', [PauseController::class, 'update'])->name('pause.update');
+    Route::post('/pause/gestion', [PauseController::class, 'update'])->middleware('acces.regie:regie,passage')->name('pause.update');
 
     Route::prefix('api/regie')->name('api.regie.')->group(function () {
-        Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
-        Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
-        Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
-        Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+        // Max reps: the whole régie.
+        Route::middleware('acces.regie:regie')->group(function () {
+            Route::post('passage/start', [RegieActionController::class, 'startPassage'])->name('passage.start');
+            Route::post('passage/finish', [RegieActionController::class, 'finishPassage'])->name('passage.finish');
+            Route::post('repetition/increment', [RegieActionController::class, 'increment'])->name('repetition.increment');
+            Route::post('repetition/decrement', [RegieActionController::class, 'decrement'])->name('repetition.decrement');
+        });
 
         // IPF: attempts declared, loaded, judged and corrected.
         Route::prefix('ipf')->name('ipf.')->group(function () {
             Route::get('etat', [RegieIpfController::class, 'state'])->name('state');
-            Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->name('declare');
-            Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
-            Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
-            Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+            Route::post('essais/{attempt}/annonce', [RegieIpfController::class, 'declare'])->middleware('acces.regie:regie,feuille')->name('declare');
+            Route::middleware('acces.regie:regie,passage')->group(function () {
+                Route::post('essais/{attempt}/lancer', [RegieIpfController::class, 'start'])->name('start');
+                Route::post('essais/{attempt}/decision', [RegieIpfController::class, 'decide'])->name('decide');
+                Route::post('essais/{attempt}/correction', [RegieIpfController::class, 'correct'])->name('correct');
+            });
         });
     });
 });

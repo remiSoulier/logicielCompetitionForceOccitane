@@ -56,6 +56,6 @@ class AccesController extends Controller
 
     private function home(AccessCode $code): RedirectResponse
     {
-        return redirect()->route($code->role === AccessCode::ROLE_REGIE ? 'regie.index' : 'arbitre');
+        return redirect()->route($code->homeRoute());
     }
 }

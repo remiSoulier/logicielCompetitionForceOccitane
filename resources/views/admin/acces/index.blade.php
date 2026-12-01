@@ -13,9 +13,21 @@
     <section class="bg-white shadow-sm p-5 mb-6 flex flex-wrap items-end gap-6">
         <form method="POST" action="{{ route('admin.acces.store') }}" class="flex items-end gap-2">
             @csrf
-            <input type="hidden" name="role" value="regie">
+            @if ($posts)
+                {{-- IPF : la table peut se partager sur deux appareils --}}
+                <label class="block">
+                    <span class="block fo-kicker !text-[10px] mb-1">Table de marque</span>
+                    <select name="role" class="border-gray-300 text-sm">
+                        <option value="regie">Régie complète</option>
+                        <option value="feuille">Feuille de match (annonces)</option>
+                        <option value="passage">Régie passage (plateau)</option>
+                    </select>
+                </label>
+            @else
+                <input type="hidden" name="role" value="regie">
+            @endif
             <label class="block">
-                <span class="block fo-kicker !text-[10px] mb-1">Tablettes de régie</span>
+                <span class="block fo-kicker !text-[10px] mb-1">Tablettes</span>
                 <select name="nombre" class="border-gray-300 text-sm">
                     @foreach (range(1, 5) as $n)
                         <option value="{{ $n }}">{{ $n }} code{{ $n > 1 ? 's' : '' }}</option>
@@ -64,7 +76,7 @@
     @else
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
             @foreach ($waiting as $item)
-                <article class="bg-white shadow-sm border-t-4 {{ $item['code']->role === 'regie' ? 'border-force-black' : 'border-force-red' }} p-4 text-center break-inside-avoid">
+                <article class="bg-white shadow-sm border-t-4 {{ $item['code']->isStaff() ? 'border-force-black' : 'border-force-red' }} p-4 text-center break-inside-avoid">
                     <div class="fo-kicker">{{ $item['code']->label() }}</div>
                     <div class="font-display text-4xl tracking-[.15em] mt-1">{{ $item['code']->formatted() }}</div>
                     @if ($item['qr'])

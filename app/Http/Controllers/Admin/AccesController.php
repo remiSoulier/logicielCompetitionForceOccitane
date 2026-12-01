@@ -32,7 +32,7 @@ class AccesController extends Controller
         // Régie first, then the referees from left to right.
         $order = ['gauche' => 1, 'centre' => 2, 'droit' => 3];
         $codes = AccessCode::where('competition_id', $competition->id)->whereNull('revoque_le')->get()
-            ->sortBy(fn (AccessCode $code) => [$code->role === AccessCode::ROLE_REGIE ? 0 : 1, $order[$code->poste] ?? 0, $code->id]);
+            ->sortBy(fn (AccessCode $code) => [array_search($code->role, [...AccessCode::STAFF_ROLES, AccessCode::ROLE_ARBITRE], true), $order[$code->poste] ?? 0, $code->id]);
 
         return view('admin.acces.index', [
             'competition' => $competition,
@@ -52,14 +52,14 @@ class AccesController extends Controller
     {
         $competition = $this->currentCompetitionService->getOrFail();
         $data = $request->validate([
-            'role' => ['required', Rule::in(['regie', 'arbitre', 'arbitres'])],
+            'role' => ['required', Rule::in(['regie', 'feuille', 'passage', 'arbitre', 'arbitres'])],
             'poste' => ['nullable', 'string'],
             'nombre' => ['nullable', 'integer', 'min:1', 'max:10'],
         ]);
 
         try {
             $made = match ($data['role']) {
-                'regie' => collect(range(1, $data['nombre'] ?? 1))->map(fn () => $this->accessCodeService->generate($competition, AccessCode::ROLE_REGIE, null, $request->user())),
+                'regie', 'feuille', 'passage' => collect(range(1, $data['nombre'] ?? 1))->map(fn () => $this->accessCodeService->generate($competition, $data['role'], null, $request->user())),
                 'arbitre' => collect([$this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $data['poste'] ?? null, $request->user())]),
                 // One code per referee position of the competition.
                 'arbitres' => collect($competition->refereePosts())->map(fn (string $post) => $this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $post, $request->user())),

@@ -1,7 +1,18 @@
 <x-admin-layout>
-    <x-slot name="title">Régie</x-slot>
+    <x-slot name="title">{{ ['complete' => 'Régie', 'feuille' => 'Feuille de match', 'passage' => 'Régie passage'][$mode] }}</x-slot>
+
+    {{-- La table sur deux appareils : feuille de match (annonces) et régie passage (plateau) --}}
+    @if ($tabs)
+        <nav class="max-w-6xl mx-auto mb-4 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-[.12em]" aria-label="Pages de la table">
+            @foreach (['regie.index' => ['complete', 'Régie complète'], 'regie.feuille' => ['feuille', 'Feuille de match'], 'regie.passage' => ['passage', 'Régie passage']] as $route => [$key, $label])
+                <a href="{{ route($route) }}" @class(['px-3 py-2 border', 'bg-force-black text-white border-force-black' => $mode === $key, 'border-gray-300 hover:border-force-black' => $mode !== $key])
+                   @if ($mode === $key) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
+    @endif
 
     <div id="ipf-root"
+         data-mode="{{ $mode }}"
          data-competition-id="{{ $competition->id }}"
          data-state-url="{{ route('api.regie.ipf.state') }}"
          data-action-url="{{ url('api/regie/ipf/essais') }}"
@@ -19,6 +30,7 @@
                 <div id="ipf-status" class="ml-auto fo-kicker !text-force-red"></div>
             </div>
 
+            @if ($mode !== 'feuille')
             <div class="grid lg:grid-cols-5 gap-4">
                 {{-- Plateau : essai en cours ou prochain essai --}}
                 <section class="lg:col-span-3 bg-white shadow-sm p-6" aria-labelledby="ipf-platform-title">
@@ -92,6 +104,9 @@
                 </section>
             </div>
 
+            @endif
+
+            @if ($mode !== 'passage')
             {{-- Feuille de vague : annonces des essais suivants --}}
             <section class="bg-white shadow-sm" aria-labelledby="ipf-sheet-title">
                 <div class="px-6 pt-5 pb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -113,12 +128,15 @@
                     </table>
                 </div>
             </section>
+            @endif
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto">
-        @include('regie._pause')
-    </div>
+    @if ($mode !== 'feuille')
+        <div class="max-w-6xl mx-auto">
+            @include('regie._pause')
+        </div>
+    @endif
 
     @vite(['resources/js/regie-ipf.js', 'resources/js/pause-gestion.js'])
 </x-admin-layout>

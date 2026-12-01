@@ -18,6 +18,21 @@ class AccessCode extends Model
 
     public const ROLE_ARBITRE = 'arbitre';
 
+    /** IPF: the match sheet (next attempts declared at the table) only. */
+    public const ROLE_FEUILLE = 'feuille';
+
+    /** IPF: the platform (bar loaded, clock, decision, round order) only. */
+    public const ROLE_PASSAGE = 'passage';
+
+    /** Codes of the table: the whole régie, or one of its two halves. */
+    public const STAFF_ROLES = [self::ROLE_REGIE, self::ROLE_FEUILLE, self::ROLE_PASSAGE];
+
+    public const ROLE_LABELS = [
+        self::ROLE_REGIE => 'Régie',
+        self::ROLE_FEUILLE => 'Feuille de match',
+        self::ROLE_PASSAGE => 'Régie passage',
+    ];
+
     protected $fillable = [
         'competition_id',
         'user_id',
@@ -51,9 +66,23 @@ class AccessCode extends Model
 
     public function label(): string
     {
-        return $this->role === self::ROLE_REGIE
-            ? 'Régie'
-            : (RefereeService::POST_LABELS[$this->poste] ?? 'Arbitre');
+        return self::ROLE_LABELS[$this->role] ?? (RefereeService::POST_LABELS[$this->poste] ?? 'Arbitre');
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, self::STAFF_ROLES, true);
+    }
+
+    /** The page this code opens. */
+    public function homeRoute(): string
+    {
+        return match ($this->role) {
+            self::ROLE_FEUILLE => 'regie.feuille',
+            self::ROLE_PASSAGE => 'regie.passage',
+            self::ROLE_ARBITRE => 'arbitre',
+            default => 'regie.index',
+        };
     }
 
     /** Still gives access: not disconnected, competition not closed. */

@@ -2,6 +2,9 @@ import './bootstrap';
 
 // Régie d'une compétition IPF : plateau (lancer l'essai, décision de
 // secours), ordre du tour, feuille de vague (annonces) et correction jury.
+// La table peut se partager sur deux appareils : la feuille de match (annonces
+// seulement) et la régie passage (plateau seulement) ; data-mode dit quelles
+// parties la page contient.
 const root = document.getElementById('ipf-root');
 
 if (root) {
@@ -9,6 +12,8 @@ if (root) {
     const stateUrl = root.dataset.stateUrl;
     const actionUrl = (attempt, action) => `${root.dataset.actionUrl}/${attempt}/${action}`;
     const $ = (id) => document.getElementById(id);
+    const hasPlatform = Boolean($('ipf-name'));
+    const hasSheet = Boolean($('ipf-sheet'));
 
     let state = null;
     let busy = false;
@@ -166,9 +171,11 @@ if (root) {
         $('ipf-round').textContent = state.tour ? `Tour ${state.tour} / 3` : '—';
         $('ipf-status').textContent = state.competition.statut === 'en_cours' ? '' : 'Compétition non démarrée';
 
-        renderPlatform();
-        renderOrder();
-        renderSheet();
+        if (hasPlatform) {
+            renderPlatform();
+            renderOrder();
+        }
+        if (hasSheet) renderSheet();
         tick();
     }
 
@@ -176,7 +183,7 @@ if (root) {
     function tick() {
         if (!state) return;
         const left = secondsLeft(state.horloge_fin);
-        if (left !== null) {
+        if (left !== null && hasPlatform) {
             $('ipf-clock').textContent = mmss(left);
             $('ipf-clock').classList.toggle('text-force-red', left <= 10);
         }
@@ -213,7 +220,7 @@ if (root) {
         }
     }
 
-    $('ipf-start').addEventListener('click', () => state?.prochain && act(state.prochain.id, 'lancer'));
+    $('ipf-start')?.addEventListener('click', () => state?.prochain && act(state.prochain.id, 'lancer'));
 
     document.querySelectorAll('[data-decision]').forEach((button) => {
         button.addEventListener('click', () => {
@@ -221,7 +228,7 @@ if (root) {
         });
     });
 
-    $('ipf-last-correct').addEventListener('click', () => {
+    $('ipf-last-correct')?.addEventListener('click', () => {
         const last = state?.dernier;
         if (!last) return;
         const target = last.statut !== 'valide';
@@ -229,7 +236,7 @@ if (root) {
         act(last.id, 'correction', { valide: target });
     });
 
-    $('ipf-sheet').addEventListener('submit', (event) => {
+    $('ipf-sheet')?.addEventListener('submit', (event) => {
         const form = event.target.closest('form[data-declare]');
         if (!form) return;
         event.preventDefault();

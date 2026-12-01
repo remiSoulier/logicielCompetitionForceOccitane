@@ -490,6 +490,14 @@ poste), jusqu'à la clôture ou jusqu'à « Déconnecter ». Un code ne sert qu'
 fois ; « Remplacer » en donne un nouveau (tablette en panne). Pas de compte à
 créer.
 
+**IPF : la table sur deux appareils.** Au lieu d'une « Régie complète », la
+table peut se partager entre deux codes : la **Feuille de match**
+(`/regie/feuille` : feuille de vague et annonces des essais suivants) et la
+**Régie passage** (`/regie/passage` : barre à charger, lancement et chrono,
+décision de secours, ordre du tour, correction jury, pause). Chaque code ne
+voit et ne fait que sa partie (le serveur refuse le reste). L'organisateur et
+la régie complète passent d'une page à l'autre par des onglets.
+
 | Accès | Pour qui | Ce qu'il ouvre |
 |---|---|---|
 | Compte organisateur (admin) | Toi et les organisateurs que tu crées | Ses compétitions : préparation, pesée, régie, écrans, codes d'accès |
