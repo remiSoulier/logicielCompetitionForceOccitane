@@ -29,6 +29,8 @@ class UpdateCompetitionRequest extends FormRequest
             'nombre_arbitres' => ['sometimes', 'required', Rule::in([1, 2, 3])],
             // IPF: records homologable in this competition (up to this level).
             'niveau_records' => ['sometimes', 'required', Rule::in(['regional', 'national', 'international'])],
+            // Age of the categories: on the day (WRPF) or in the year (IPF / FFForce).
+            'age_au_jour' => ['sometimes', 'boolean'],
             // Used to tell the loaders which plates to put on the bar.
             'poids_barre' => ['sometimes', 'required', 'numeric', 'min:0', 'max:50'],
             'poids_collier' => ['sometimes', 'required', 'numeric', 'min:0', 'max:5'],

@@ -30,6 +30,25 @@ class CategoryGrids
                 ['Subjunior', 14, 18], ['Junior', 19, 23], ['Senior', 24, 39],
                 ['Master 1', 40, 49], ['Master 2', 50, 59], ['Master 3', 60, 69], ['Master 4', 70, null],
             ],
+            'age_au_jour' => false,
+        ],
+        // Règles techniques des compétitions WRPF, révision du 5 octobre 2026,
+        // § 1.3 (ages, counted on the day of the competition) and 1.4.
+        'wrpf' => [
+            'nom' => 'WRPF',
+            'source' => 'Règles techniques WRPF, révision 05.10.2026',
+            'poids' => [
+                'F' => [['-44 kg', 44, null], ['-48 kg', 48, null], ['-52 kg', 52, null], ['-56 kg', 56, null], ['-60 kg', 60, null],
+                    ['-67,5 kg', 67.5, null], ['-75 kg', 75, null], ['-82,5 kg', 82.5, null], ['-90 kg', 90, null], ['+90 kg', null, null]],
+                'M' => [['-52 kg', 52, null], ['-56 kg', 56, null], ['-60 kg', 60, null], ['-67,5 kg', 67.5, null], ['-75 kg', 75, null],
+                    ['-82,5 kg', 82.5, null], ['-90 kg', 90, null], ['-100 kg', 100, null], ['-110 kg', 110, null], ['-125 kg', 125, null],
+                    ['-140 kg', 140, null], ['+140 kg', null, null]],
+            ],
+            'ages' => [
+                ['Jeunes 14-16', 14, 16], ['Jeunes 17-19', 17, 19], ['Junior', 20, 23], ['Open', 24, 39],
+                ['Master 1', 40, 49], ['Master 2', 50, 59], ['Master 3', 60, 69], ['Master 4', 70, 79], ['Master 5', 80, null],
+            ],
+            'age_au_jour' => true,
         ],
     ];
 

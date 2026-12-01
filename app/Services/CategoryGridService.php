@@ -57,6 +57,9 @@ class CategoryGridService
                 $ages++;
             }
 
+            // How the age is counted follows the federation.
+            $competition->update(['age_au_jour' => $grid['age_au_jour']]);
+
             return ['poids' => $weights, 'ages' => $ages];
         });
 

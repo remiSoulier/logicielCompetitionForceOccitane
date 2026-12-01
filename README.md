@@ -82,11 +82,19 @@ se règlent par compétition ; rien n'est codé en dur.
 catégories ») ou depuis la page Catégories (« Importer une grille de
 fédération »), les catégories de poids et d'âge d'une fédération s'ajoutent à
 celles déjà là (une catégorie du même nom est gardée), puis les athlètes sont
-recatégorisés (sauf corrections à la main). Grille disponible :
+recatégorisés (sauf corrections à la main). Grilles disponibles :
 
 - **IPF / FFForce** (règlement technique IPF 2026, règlement sportif FFForce
   2026) : femmes -43 à +84 kg, hommes -53 à +120 kg ; Subjunior (14-18 ans),
-  Junior (19-23), Senior (24-39), Master 1 à 4 (40-49, 50-59, 60-69, 70+).
+  Junior (19-23), Senior (24-39), Master 1 à 4 (40-49, 50-59, 60-69, 70+) ;
+  âge atteint dans l'année civile.
+- **WRPF** (règles techniques WRPF, révision du 5 octobre 2026) : femmes -44 à
+  +90 kg, hommes -52 à +140 kg (dont -67,5 et -82,5 kg) ; Jeunes 14-16 et
+  17-19, Junior (20-23), Open (24-39), Master 1 à 5 (40-49 … 80+) ; **âge au
+  jour de la compétition**.
+
+Le mode de calcul de l'âge suit la grille importée et se change dans la fiche
+de la compétition (« Âge au jour de la compétition »).
 
 Une catégorie de poids peut être **réservée jusqu'à un âge** (colonne
 « Jusqu'à (ans) ») : les -53 kg hommes et -43 kg femmes IPF sont réservés aux

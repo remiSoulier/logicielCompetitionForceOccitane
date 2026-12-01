@@ -68,6 +68,14 @@
             Le rack et les sécurités sont demandés à la pesée pour le squat et le développé couché ;
             le classement général (points IPF GL) n'existe que pour le développé couché.
         </p>
+        <div>
+            <input type="hidden" name="age_au_jour" value="0">
+            <label class="inline-flex items-start gap-2 text-sm">
+                <input type="checkbox" name="age_au_jour" value="1" @checked(old('age_au_jour', $competition?->age_au_jour)) class="mt-0.5 border-gray-300 text-force-red focus:ring-force-red">
+                <span><span class="font-medium">Âge au jour de la compétition</span> (WRPF).
+                <span class="block text-xs text-gray-500">Sinon, âge atteint dans l'année civile (IPF / FFForce).</span></span>
+            </label>
+        </div>
         <div x-show="format !== 'max_reps'" x-cloak>
             <label for="nombre_arbitres" class="block text-sm font-medium mb-1">Arbitres</label>
             @php $referees = (int) old('nombre_arbitres', $competition?->nombre_arbitres ?? 3); @endphp

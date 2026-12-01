@@ -75,13 +75,21 @@ class CategoryService
     }
 
     /**
-     * Age used for the categories, FFForce / IPF rule: the age reached during
-     * the calendar year of the competition, whatever the birthday. Someone
-     * born on 20/12/2002 is 24 for the whole of 2026, even in March.
+     * Age used for the categories. IPF / FFForce rule (default): the age
+     * reached during the calendar year of the competition, whatever the
+     * birthday: someone born on 20/12/2002 is 24 for the whole of 2026, even
+     * in March. WRPF rule (« age au jour »): the age on the day of the
+     * competition.
      */
     public static function ageInCompetitionYear(Carbon $birthDate, Competition $competition): int
     {
-        return Carbon::parse($competition->date)->year - $birthDate->year;
+        $date = Carbon::parse($competition->date);
+
+        if ($competition->age_au_jour) {
+            return (int) $birthDate->copy()->startOfDay()->diffInYears($date->startOfDay());
+        }
+
+        return $date->year - $birthDate->year;
     }
 
     /**

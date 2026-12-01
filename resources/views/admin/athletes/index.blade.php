@@ -157,7 +157,7 @@
                         </td>
                         {{-- Le poids réel et l'âge restent consultables au survol. --}}
                         <td class="px-3 py-2.5 whitespace-nowrap"
-                            title="{{ $athlete->poids !== null ? number_format((float) $athlete->poids, 2, ',', ' ').' kg' : 'Pas encore pesé' }} · {{ $athlete->ageInCompetitionYear($competition) }} ans dans l'année">
+                            title="{{ $athlete->poids !== null ? number_format((float) $athlete->poids, 2, ',', ' ').' kg' : 'Pas encore pesé' }} · {{ $athlete->ageInCompetitionYear($competition) }} ans {{ $competition->age_au_jour ? 'le jour de la compétition' : 'dans l\'année' }}">
                             @if ($athlete->weightCategory)
                                 <span class="font-semibold">{{ $athlete->weightCategory->nom }}</span>
                             @elseif ($athlete->poids === null)

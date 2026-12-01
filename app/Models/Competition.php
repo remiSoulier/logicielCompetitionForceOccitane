@@ -25,6 +25,7 @@ class Competition extends Model
         'mouvement_libelle',
         'nombre_arbitres',
         'niveau_records',
+        'age_au_jour',
         'poids_barre',
         'poids_collier',
         'statut',
@@ -42,6 +43,7 @@ class Competition extends Model
         return [
             'date' => 'date',
             'en_ligne' => 'boolean',
+            'age_au_jour' => 'boolean',
             'pause_fin' => 'datetime',
             'horloge_fin' => 'datetime',
             'nombre_arbitres' => 'integer',

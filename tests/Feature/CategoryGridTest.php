@@ -90,6 +90,39 @@ class CategoryGridTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/categories/grille', ['grille' => 'inconnue'])->assertSessionHasErrors('grille');
     }
 
+    public function test_the_wrpf_grid_counts_the_age_on_the_day_of_the_competition(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/competitions', [
+            'nom' => 'WRPF Open', 'date' => '2027-03-14', 'format' => 'force_3', 'grille' => 'wrpf',
+        ])->assertRedirect('/admin');
+        $competition = Competition::where('nom', 'WRPF Open')->firstOrFail();
+
+        $this->assertTrue($competition->age_au_jour);
+        $this->assertSame(
+            ['-52 kg', '-56 kg', '-60 kg', '-67,5 kg', '-75 kg', '-82,5 kg', '-90 kg', '-100 kg', '-110 kg', '-125 kg', '-140 kg', '+140 kg'],
+            $competition->weightCategories()->where('sexe', 'M')->orderBy('ordre')->pluck('nom')->all(),
+        );
+        $this->assertSame(['-44 kg', '+90 kg'], [
+            $competition->weightCategories()->where('sexe', 'F')->orderBy('ordre')->value('nom'),
+            $competition->weightCategories()->where('sexe', 'F')->orderByDesc('ordre')->value('nom'),
+        ]);
+        $this->assertEquals(67.51, (float) $competition->weightCategories()->where(['sexe' => 'M', 'nom' => '-75 kg'])->value('poids_min'));
+
+        $service = app(CategoryService::class);
+        // 20 in 2027 but still 19 on 14 March: « Jeunes 17-19 »; 20 the day of the competition: Junior.
+        $this->assertSame('Jeunes 17-19', $service->tryDetectCategory(70, 'M', Carbon::parse('2007-06-01'), $competition)['age_category']->nom);
+        $this->assertSame('Junior', $service->tryDetectCategory(70, 'M', Carbon::parse('2007-03-14'), $competition)['age_category']->nom);
+        $this->assertSame('-67,5 kg', $service->tryDetectCategory(67.5, 'M', Carbon::parse('1990-01-01'), $competition)['weight_category']->nom);
+        $this->assertSame('Master 5', $service->tryDetectCategory(70, 'F', Carbon::parse('1940-01-01'), $competition)['age_category']->nom);
+
+        // The organiser can switch back to the age in the year.
+        $this->actingAs($this->admin)->put("/admin/competitions/{$competition->id}", [
+            'nom' => 'WRPF Open', 'date' => '2027-03-14', 'age_au_jour' => '0',
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($competition->fresh()->age_au_jour);
+        $this->assertSame(20, CategoryService::ageInCompetitionYear(Carbon::parse('2007-06-01'), $competition->fresh()));
+    }
+
     public function test_the_organiser_sets_a_young_only_class_by_hand(): void
     {
         $competition = Competition::factory()->create(['user_id' => $this->admin->id]);
