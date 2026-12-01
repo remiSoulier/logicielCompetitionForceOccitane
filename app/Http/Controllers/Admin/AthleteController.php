@@ -32,6 +32,8 @@ class AthleteController extends Controller
 
         $athletes = $competition->athletes()
             ->with(['weightCategory', 'ageCategory', 'bar', 'passages'])
+            // IPF: attempts already decided (a forfait then is an « abandon »).
+            ->withCount(['attempts as essais_juges' => fn ($q) => $q->whereIn('statut', ['valide', 'refuse'])])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $search = $request->string('q');
                 $query->where(function ($q) use ($search) {
@@ -227,6 +229,11 @@ class AthleteController extends Controller
         }
 
         $athlete->update(['statut' => 'forfait']);
+
+        // IPF, after a decided attempt: stays ranked with what they achieved.
+        if ($athlete->attempts()->whereIn('statut', ['valide', 'refuse'])->exists()) {
+            return back()->with('success', 'Abandon enregistré : ses essais restants sont retirés, ses essais réussis restent au classement.');
+        }
 
         return back()->with('success', 'Athlète déclaré forfait.');
     }

@@ -16,6 +16,10 @@ use Illuminate\Support\Collection;
  * - best lifter, women and men: IPF GL points of the total (classic).
  *
  * In progress, totals and ranks are provisional (best lifts so far).
+ *
+ * An athlete who withdraws (« forfait ») after at least one decided attempt
+ * stays ranked with what they achieved: their remaining attempts are not
+ * taken, and without a good lift in every movement they have no total.
  */
 class IpfRankingService
 {
@@ -35,17 +39,22 @@ class IpfRankingService
         return 100 * $result / ($a - $b * exp(-$c * $bodyweight));
     }
 
-    /** Every athlete (forfaits aside) with their attempts, bests, total and GL points. */
+    /**
+     * Every athlete with their attempts, bests, total and GL points; forfaits
+     * only when they withdrew after a decided attempt (« abandon »).
+     */
     public function entries(Competition $competition): Collection
     {
         $lifts = $competition->lifts();
         $benchOnly = $lifts === ['bench'];
 
         return $competition->athletes()
-            ->where('statut', '!=', 'forfait')
+            ->where(fn ($q) => $q->where('statut', '!=', 'forfait')
+                ->orWhereHas('attempts', fn ($a) => $a->whereIn('statut', ['valide', 'refuse'])))
             ->with(['weightCategory', 'ageCategory', 'attempts'])
             ->get()
             ->map(function (Athlete $athlete) use ($lifts, $benchOnly) {
+                $withdrawn = $athlete->statut === 'forfait';
                 $best = [];
                 $achieved = null;
                 $bombOut = false;
@@ -56,7 +65,7 @@ class IpfRankingService
                     $best[$lift] = $good ? (float) $good->charge : null;
                     $achieved = $good?->decide_le && (! $achieved || $good->decide_le->gt($achieved)) ? $good->decide_le : $achieved;
 
-                    $over = $attempts->isNotEmpty() && $attempts->whereIn('statut', ['a_venir', 'en_cours'])->isEmpty();
+                    $over = $withdrawn || ($attempts->isNotEmpty() && $attempts->whereIn('statut', ['a_venir', 'en_cours'])->isEmpty());
                     $bombOut = $bombOut || ($over && ! $good);
                 }
 
@@ -69,12 +78,16 @@ class IpfRankingService
                     'best' => $best,
                     'attempts' => collect($lifts)->mapWithKeys(fn (string $lift) => [
                         $lift => $athlete->attempts->where('mouvement', $lift)->sortBy('numero')
-                            ->map(fn (Attempt $a) => ['charge' => $a->charge !== null ? (float) $a->charge : null, 'statut' => $a->statut])
+                            // Withdrawn: the attempts left are not taken.
+                            ->map(fn (Attempt $a) => $withdrawn && ! in_array($a->statut, ['valide', 'refuse'], true)
+                                ? ['charge' => null, 'statut' => 'non_tente']
+                                : ['charge' => $a->charge !== null ? (float) $a->charge : null, 'statut' => $a->statut])
                             ->values()->all(),
                     ])->all(),
                     'total' => $total,
                     'sans_total' => $bombOut,
-                    'termine' => $athlete->attempts->whereIn('statut', ['a_venir', 'en_cours'])->isEmpty() && $athlete->attempts->isNotEmpty(),
+                    'abandon' => $withdrawn,
+                    'termine' => $withdrawn || $athlete->attempts->whereIn('statut', ['a_venir', 'en_cours'])->isEmpty() && $athlete->attempts->isNotEmpty(),
                     'gl' => $total !== null && $bodyweight ? round(self::glPoints($total, $bodyweight, $athlete->sexe, $benchOnly), 2) : null,
                     'bodyweight' => $bodyweight,
                     'achieved_at' => $achieved,
@@ -160,6 +173,7 @@ class IpfRankingService
             'meilleurs' => $e['best'],
             'total' => $e['total'],
             'sans_total' => $e['sans_total'],
+            'abandon' => $e['abandon'],
             'termine' => $e['termine'],
             'gl' => $e['gl'],
         ];

@@ -3,6 +3,7 @@
 
     @php
         $statutLabels = ['a_venir' => 'À venir', 'en_cours' => 'En cours', 'termine' => 'Terminé', 'forfait' => 'Forfait'];
+        $statutLabel = fn ($athlete) => $athlete->statut === 'forfait' && ($athlete->essais_juges ?? 0) > 0 ? 'Abandon' : $statutLabels[$athlete->statut];
         $statutClasses = ['a_venir' => 'bg-force-gray text-gray-700', 'en_cours' => 'bg-force-red text-white', 'termine' => 'bg-force-black text-white', 'forfait' => 'bg-white text-gray-400 border border-gray-300 line-through'];
         $sexeLabels = ['F' => 'Femmes', 'M' => 'Hommes'];
     @endphp
@@ -177,7 +178,7 @@
                         <td class="px-3 py-2.5 max-w-[9rem] truncate" title="{{ $order[$athlete->id]['groupe'] ?? '' }}">{{ $order[$athlete->id]['groupe'] ?? '—' }}</td>
                         <td class="px-3 py-2.5">
                             <span class="whitespace-nowrap px-2 py-0.5 text-[11px] font-bold uppercase tracking-[.12em] {{ $statutClasses[$athlete->statut] }}">
-                                {{ $statutLabels[$athlete->statut] }}
+                                {{ $statutLabel($athlete) }}
                             </span>
                         </td>
                         <td class="px-3 py-2.5 text-right font-display text-xl">{{ $athlete->passages->sortByDesc('id')->first()?->repetitions ?? '—' }}</td>
@@ -189,10 +190,13 @@
                                     <button class="font-semibold text-force-black hover:text-force-red hover:underline">Réactiver</button>
                                 </form>
                             @elseif ($athlete->statut === 'a_venir')
+                                @php $abandon = ($athlete->essais_juges ?? 0) > 0; @endphp
                                 <form action="{{ route('admin.athletes.forfait', $athlete) }}" method="POST" class="inline"
-                                      onsubmit="return confirm('Déclarer {{ $athlete->nomComplet() }} forfait ?');">
+                                      onsubmit="return confirm(@js($abandon
+                                          ? 'Abandon de '.$athlete->nomComplet().' ? Ses essais restants sont retirés ; ses essais réussis restent au classement.'
+                                          : 'Déclarer '.$athlete->nomComplet().' forfait ?'));">
                                     @csrf
-                                    <button class="text-gray-600 hover:text-force-red hover:underline">Forfait</button>
+                                    <button class="text-gray-600 hover:text-force-red hover:underline">{{ $abandon ? 'Abandon' : 'Forfait' }}</button>
                                 </form>
                             @endif
                             <form action="{{ route('admin.athletes.destroy', $athlete) }}" method="POST" class="inline"

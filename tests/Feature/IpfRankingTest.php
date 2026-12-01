@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Athlete;
 use App\Models\Competition;
+use App\Models\User;
 use App\Services\IpfRankingService;
 use App\Services\OnlineRankingPublisher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -106,6 +107,58 @@ class IpfRankingTest extends TestCase
         $this->assertNull($entry['total']);
         $this->assertFalse($entry['sans_total']);
         $this->assertSame(['squat' => 120.0, 'bench' => null, 'deadlift' => null], $entry['best']);
+    }
+
+    public function test_an_athlete_who_withdraws_stays_ranked_with_what_they_achieved(): void
+    {
+        $this->competition();
+        // Withdraws during the bench press: no total, listed « abandon ».
+        $abandon = $this->athlete('Abandon', 'F', 62, '-63 kg', [
+            'squat' => [[120, 'valide'], [125, 'refuse'], [125, 'valide']],
+            'bench' => [[70, 'refuse'], [70, 'a_venir'], [null, 'a_venir']],
+            'deadlift' => [[150, 'a_venir'], [null, 'a_venir'], [null, 'a_venir']],
+        ]);
+        // Withdraws after one good deadlift: keeps the total.
+        $keeps = $this->athlete('Garde', 'F', 61, '-63 kg', [
+            'squat' => [[110, 'valide'], [null, 'a_venir'], [null, 'a_venir']],
+            'bench' => [[60, 'valide'], [null, 'a_venir'], [null, 'a_venir']],
+            'deadlift' => [[140, 'valide'], [150, 'a_venir'], [null, 'a_venir']],
+        ]);
+        // Forfait before the first attempt: not in the ranking.
+        $absent = $this->athlete('Absente', 'F', 60, '-63 kg', ['squat' => [[100, 'a_venir']]]);
+
+        foreach ([$abandon, $keeps, $absent] as $athlete) {
+            $athlete->update(['statut' => 'forfait']);
+        }
+
+        $entries = app(IpfRankingService::class)->byCategory($this->competition)->first()['entries']->keyBy(fn ($e) => $e['athlete']->nom);
+
+        $this->assertSame(['Garde', 'Abandon'], $entries->keys()->all());
+        $this->assertSame(310.0, $entries['Garde']['total']);
+        $this->assertSame(1, $entries['Garde']['rank']);
+        $this->assertTrue($entries['Garde']['termine']);
+        $this->assertNull($entries['Abandon']['rank']);
+        $this->assertTrue($entries['Abandon']['sans_total']);
+        $this->assertTrue($entries['Abandon']['abandon']);
+        $this->assertSame(125.0, $entries['Abandon']['best']['squat']);
+        // The attempts left are not taken.
+        $this->assertSame([['charge' => 70.0, 'statut' => 'refuse'], ['charge' => null, 'statut' => 'non_tente'], ['charge' => null, 'statut' => 'non_tente']], $entries['Abandon']['attempts']['bench']);
+
+        $this->getJson('/api/competition/ranking')->assertOk()->assertJsonPath('ipf.categories.0.athletes.1.abandon', true);
+    }
+
+    public function test_the_admin_records_an_abandon_after_a_decided_attempt(): void
+    {
+        $this->competition();
+        $admin = User::factory()->create();
+        $this->competition->update(['user_id' => $admin->id]);
+        $this->actingAs($admin)->post("/admin/competitions/{$this->competition->id}/entrer");
+        $started = $this->athlete('Partie', 'F', 62, '-63 kg', ['squat' => [[120, 'valide'], [125, 'a_venir']]]);
+        $this->athlete('Attend', 'F', 60, '-63 kg', ['squat' => [[100, 'a_venir']]]);
+
+        $this->actingAs($admin)->get('/admin/athletes')->assertSee('Abandon de X Partie', false)->assertSee('X Attend forfait', false)->assertDontSee('Abandon de X Attend', false);
+        $this->actingAs($admin)->post("/admin/athletes/{$started->id}/forfait")->assertSessionHas('success', fn ($m) => str_starts_with($m, 'Abandon enregistré'));
+        $this->assertSame('forfait', $started->fresh()->statut);
     }
 
     public function test_best_lifter_by_sex_in_gl_points(): void

@@ -25,7 +25,7 @@ if (root) {
     };
 
     const result = (a) => (a.sans_total
-        ? '<span class="text-force-red text-xs font-bold uppercase tracking-[.1em]">Sans total</span>'
+        ? `<span class="text-force-red text-xs font-bold uppercase tracking-[.1em]">${a.abandon ? 'Abandon' : 'Sans total'}</span>`
         : `<span class="font-display text-2xl">${number(a.total) || '<span class="text-gray-300">—</span>'}</span>`);
 
     function categoryTable(group) {

@@ -173,6 +173,11 @@ table peut décider à la place des tablettes et le jury corriger une décision.
   mouvement ; bench only : meilleur bench). À égalité, le plus léger devant,
   puis celui qui a réalisé son total le premier. Aucun essai réussi dans un
   mouvement : « sans total » ;
+- **abandon** : un athlète déclaré forfait après un premier essai jugé
+  (bouton « Abandon » de la liste des athlètes) reste classé avec ce qu'il a
+  réalisé ; ses essais restants ne sont pas tentés. Avec un total complet, il
+  garde son rang ; sinon il apparaît « Abandon ». Un forfait avant le premier
+  essai n'apparaît pas ;
 - **meilleur athlète**, femmes et hommes, en points IPF GL :
 
 | Points GL (classic) | A | B | C |
