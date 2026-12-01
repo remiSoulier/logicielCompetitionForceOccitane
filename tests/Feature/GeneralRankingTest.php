@@ -128,10 +128,11 @@ class GeneralRankingTest extends TestCase
         config(['services.classement_en_ligne' => ['url' => 'https://classement.example.test/api/classement', 'token' => 'cle']]);
         Http::fake(['*' => Http::response(['ok' => true])]);
         $this->finished('Homme100', 'M', 100, 37, 95.4);
+        Competition::query()->update(['en_ligne' => true]);
 
         app(OnlineRankingPublisher::class)->tick();
 
-        Http::assertSent(fn (Request $request) => $request['general'][0]['indice'] === 89.85
+        Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request['general'][0]['indice'] === 89.85
             && ! array_key_exists('poids', $request['general'][0])
             && ! str_contains($request->body(), '95.4'));
     }

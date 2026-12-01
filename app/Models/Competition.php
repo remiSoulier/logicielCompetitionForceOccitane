@@ -30,6 +30,7 @@ class Competition extends Model
         'poids_barre',
         'poids_collier',
         'statut',
+        'en_ligne',
         'athlete_en_cours_id',
         'essai_en_cours_id',
         'horloge_fin',
@@ -42,6 +43,7 @@ class Competition extends Model
     {
         return [
             'date' => 'date',
+            'en_ligne' => 'boolean',
             'pause_fin' => 'datetime',
             'horloge_fin' => 'datetime',
             'nombre_arbitres' => 'integer',
@@ -85,6 +87,23 @@ class Competition extends Model
     public function publicRoute(string $name, array $parameters = []): string
     {
         return route("c.{$name}", ['competitionPublique' => $this->code_public] + $parameters);
+    }
+
+    /**
+     * Address of the competition's page on the online ranking site
+     * (…/c/{code}), or null when no site is configured.
+     */
+    public function onlineUrl(): ?string
+    {
+        $api = config('services.classement_en_ligne.url');
+
+        return $api ? self::onlineSite($api).'c/'.$this->code_public : null;
+    }
+
+    /** Home of the online ranking site, from its API address. */
+    public static function onlineSite(string $api): string
+    {
+        return preg_replace('#/api/classement/?$#', '', rtrim($api, '/')).'/';
     }
 
     /** Formats: key => label. */

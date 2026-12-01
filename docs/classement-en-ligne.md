@@ -1,14 +1,24 @@
 # Classement en ligne (Vercel)
 
 La compétition tourne sur le Mac, en réseau local, comme d'habitude. En plus,
-le Mac envoie le classement à une page publique hébergée sur Vercel, que le
-public consulte sur son téléphone.
+le Mac envoie le classement à un site public hébergé sur Vercel, que le
+public consulte sur son téléphone. **Une page par compétition** :
+
+- `https://<ton-projet>.vercel.app/c/<code>` : le classement d'une
+  compétition (son code est celui de ses écrans, `/c/<code>/live`) ;
+- `https://<ton-projet>.vercel.app/` : la liste des compétitions en ligne.
+
+Une compétition n'est en ligne que si l'organisateur l'a publiée : bouton
+**« Publier en ligne »** du tableau de bord (puis « Retirer du site en
+ligne »). Plusieurs compétitions peuvent être en ligne en même temps. Le
+tableau de bord et la page « Connecter un appareil » (QR code) donnent
+l'adresse de la page.
 
 ```
 Mac (régie, TV, chargeurs…) ──classement──▶ Vercel (page publique) ◀── spectateurs
 ```
 
-- Le Mac envoie le classement dès qu'il change (vérification toutes les 5 s),
+- Le Mac envoie le classement de chaque compétition publiée dès qu'il change (vérification toutes les 5 s),
   et au moins une fois par minute pour signaler qu'il est en vie.
 - Sans internet dans la salle, la compétition continue normalement ; l'envoi
   réessaie tout seul et la page en ligne indique depuis quand elle n'a pas été
@@ -43,8 +53,9 @@ propre dépôt Git).
    ```bash
    php artisan fo:publier-classement
    ```
-   « Classement : publie. » = c'est en ligne. « Clé refusée » = les deux clés
-   diffèrent.
+   « Classement : publie. » = c'est en ligne. « Aucune compétition à
+   publier » = aucune n'a été publiée depuis le tableau de bord. « Clé
+   refusée » = les deux clés diffèrent.
 
 Ensuite, « Lancer la compétition » démarre l'envoi automatiquement (service
 Docker « en-ligne » ; journal : `docker compose logs -f en-ligne`). Chaque `git push` sur le dépôt de la
@@ -54,11 +65,17 @@ page la redéploie.
 
 | Commande | Effet |
 |---|---|
-| `php artisan fo:publier-classement` | Envoie le classement une fois |
+| `php artisan fo:publier-classement` | Envoie une fois le classement des compétitions publiées |
 | `php artisan fo:publier-classement --boucle` | Envoie en continu (lancé par le script de démarrage) |
-| `php artisan fo:publier-classement --vider` | Vide la page en ligne |
+| `php artisan fo:publier-classement --vider` | Vide tout le site en ligne |
 
-`php artisan fo:purger-donnees` vide aussi la page en ligne.
+Retirer une compétition du site efface sa page aussitôt (ou, sans internet,
+dès que l'envoi reprend : la boucle retire aussi les pages qui ne sont plus
+publiées). `php artisan fo:purger-donnees` retire la page de la compétition
+purgée.
+
+Les compétitions en cours avant cette version sont publiées d'office (c'était
+le comportement d'avant : la compétition en cours partait en ligne).
 
 ## Bon à savoir
 

@@ -32,6 +32,13 @@
                 </span>
             </div>
 
+            @if ($competition->en_ligne && $competition->onlineUrl())
+                <p class="mt-3 text-sm">
+                    <span class="fo-kicker !text-[10px] text-force-red">En ligne</span>
+                    <a href="{{ $competition->onlineUrl() }}" target="_blank" rel="noopener" class="ml-2 underline break-all">{{ $competition->onlineUrl() }}</a>
+                </p>
+            @endif
+
             {{-- Actions sur la compétition (auparavant dans la liste) --}}
             <div class="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-[.12em]">
                 @if ($competition->isEnPreparation())
@@ -45,6 +52,16 @@
                           onsubmit="return confirm('Clôturer cette compétition ?');">
                         @csrf
                         <button class="bg-force-black text-white px-4 py-2 hover:bg-force-red">Clôturer la compétition</button>
+                    </form>
+                @endif
+                @if (config('services.classement_en_ligne.url') && config('services.classement_en_ligne.token'))
+                    <form action="{{ route('admin.competitions.online', $competition) }}" method="POST">
+                        @csrf
+                        @if ($competition->en_ligne)
+                            <button class="border border-force-red text-force-red px-4 py-2 hover:bg-force-red hover:text-white">Retirer du site en ligne</button>
+                        @else
+                            <button class="border border-gray-300 px-4 py-2 hover:border-force-black">Publier en ligne</button>
+                        @endif
                     </form>
                 @endif
                 @unless ($competition->isTerminee())

@@ -70,14 +70,15 @@ class PurgeAthleteData extends Command
 
         $this->info($delete ? "{$count} athlète(s) supprimé(s)." : "{$count} athlète(s) anonymisé(s).");
 
-        // The online ranking page still shows the names: empty it too.
+        // The online ranking page still shows the names: remove it too.
+        $competition->update(['en_ligne' => false]);
         if ($publisher->isConfigured()) {
             rescue(
-                function () use ($publisher) {
-                    $publisher->clear();
-                    $this->info('Page de classement en ligne vidée.');
+                function () use ($publisher, $competition) {
+                    $publisher->unpublish($competition);
+                    $this->info('Page de classement en ligne retirée.');
                 },
-                fn () => $this->warn('La page de classement en ligne n\'a pas pu être vidée : relancer « php artisan fo:publier-classement --vider » avec internet.'),
+                fn () => $this->warn('La page de classement en ligne n\'a pas pu être retirée : elle le sera dès que la publication en ligne tournera avec internet.'),
                 report: false,
             );
         }

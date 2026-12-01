@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\UpdateCompetitionRequest;
 use App\Models\Competition;
 use App\Services\CompetitionService;
 use App\Services\CurrentCompetitionService;
+use App\Services\OnlineRankingPublisher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -130,6 +131,28 @@ class CompetitionController extends Controller
         }
 
         return back()->with('success', 'Compétition démarrée.');
+    }
+
+    /**
+     * « Publier en ligne » / « Retirer du site »: the competition's own page
+     * on the online ranking site, updated by the publication loop.
+     */
+    public function online(Competition $competition, OnlineRankingPublisher $publisher): RedirectResponse
+    {
+        if (! $publisher->isConfigured()) {
+            return back()->with('error', 'Classement en ligne non configuré (CLASSEMENT_EN_LIGNE_URL et CLASSEMENT_EN_LIGNE_TOKEN dans .env).');
+        }
+
+        $competition->update(['en_ligne' => ! $competition->en_ligne]);
+
+        if ($competition->en_ligne) {
+            return back()->with('success', 'Compétition publiée : sa page en ligne se met à jour en quelques secondes ('.$competition->onlineUrl().').');
+        }
+
+        // Removed now when internet is there, otherwise by the publication loop.
+        rescue(fn () => $publisher->unpublish($competition), report: false);
+
+        return back()->with('success', 'Compétition retirée du site en ligne.');
     }
 
     public function close(Competition $competition): RedirectResponse

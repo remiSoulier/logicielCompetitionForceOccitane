@@ -109,6 +109,7 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
         Route::post('competitions/sortir', [CompetitionController::class, 'leave'])->name('competitions.leave');
         Route::post('competitions/{competition}/start', [CompetitionController::class, 'start'])->name('competitions.start');
         Route::post('competitions/{competition}/close', [CompetitionController::class, 'close'])->name('competitions.close');
+        Route::post('competitions/{competition}/en-ligne', [CompetitionController::class, 'online'])->name('competitions.online');
 
         // Pages of the competition the admin opened.
         Route::middleware('competition.ouverte')->group(function () {

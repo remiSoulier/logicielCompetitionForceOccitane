@@ -7,22 +7,28 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Sends the ranking of the current competition to the online page. The
+ * Sends the ranking of each competition published online (« Publier en
+ * ligne ») to its own page of the online site (…/c/{code}). The
  * competition itself never waits for it: a background loop (see the
  * fo:publier-classement command) calls tick() every few seconds, and a
  * failed send (no internet in the hall) is simply retried at the next tick.
+ * Pages of competitions no longer published are removed.
  */
 class OnlineRankingPublisher
 {
     /** Even when nothing changes, the page is told every minute that the Mac is alive. */
     public const HEARTBEAT_SECONDS = 60;
 
-    private ?string $lastHash = null;
+    /** @var array<string, string> code => hash of the last ranking sent */
+    private array $lastHash = [];
 
-    private ?int $lastSuccessAt = null;
+    /** @var array<string, int> code => time of the last successful send */
+    private array $lastSuccessAt = [];
+
+    /** @var array<string, true>|null codes online on the site; null = not read yet */
+    private ?array $online = null;
 
     public function __construct(
-        private CurrentCompetitionService $currentCompetitionService,
         private RankingService $rankingService,
         private LiveStateService $liveStateService,
         private GeneralRankingService $generalRankingService,
@@ -63,49 +69,90 @@ class OnlineRankingPublisher
     }
 
     /**
-     * One step of the loop. Returns "publie" (sent, the ranking changed),
-     * "maintenu" (sent unchanged, heartbeat), "inchange" (nothing to send),
-     * "aucune" (no competition) or "echec: <reason>".
+     * One step of the loop. Returns "publie" (a ranking changed and was
+     * sent), "maintenu" (sent unchanged, heartbeat), "inchange" (nothing to
+     * send), "aucune" (no competition published) or "echec: <reason>".
      */
     public function tick(): string
     {
         try {
-            $competition = $this->currentCompetitionService->get();
+            $competitions = Competition::where('en_ligne', true)->get()->keyBy('code_public');
+            $this->removeOthers(array_keys($competitions->all()));
 
-            if (! $competition) {
+            if ($competitions->isEmpty()) {
                 return 'aucune';
             }
 
-            $payload = $this->payload($competition);
-            $hash = md5(json_encode($payload));
-            $changed = $hash !== $this->lastHash;
+            $results = $competitions->map(fn (Competition $competition) => $this->publish($competition));
 
-            if (! $changed && $this->lastSuccessAt !== null && now()->getTimestamp() - $this->lastSuccessAt < self::HEARTBEAT_SECONDS) {
-                return 'inchange';
-            }
-
-            $this->send($payload + ['publie_le' => now()->toIso8601String()]);
-            $this->lastHash = $hash;
-            $this->lastSuccessAt = now()->getTimestamp();
-
-            return $changed ? 'publie' : 'maintenu';
+            return $results->contains('publie') ? 'publie' : ($results->contains('maintenu') ? 'maintenu' : 'inchange');
         } catch (Throwable $e) {
             return 'echec: '.$e->getMessage();
         }
     }
 
-    /**
-     * Empty the online page (after the competition, with the personal data purge).
-     */
-    public function clear(): void
+    /** Remove a competition's page now (« Retirer du site », data purge). */
+    public function unpublish(Competition $competition): void
     {
-        $this->request()->delete(config('services.classement_en_ligne.url'))->throw();
-        $this->lastHash = null;
+        $this->remove($competition->code_public);
     }
 
-    private function send(array $payload): void
+    /** Empty the whole online site. */
+    public function clear(): void
     {
-        $this->request()->post(config('services.classement_en_ligne.url'), $payload)->throw();
+        $this->request()->delete($this->url())->throw();
+        $this->lastHash = $this->lastSuccessAt = [];
+        $this->online = [];
+    }
+
+    private function publish(Competition $competition): string
+    {
+        $code = $competition->code_public;
+        $payload = $this->payload($competition);
+        $hash = md5(json_encode($payload));
+        $changed = $hash !== ($this->lastHash[$code] ?? null);
+
+        if (! $changed && isset($this->lastSuccessAt[$code]) && now()->getTimestamp() - $this->lastSuccessAt[$code] < self::HEARTBEAT_SECONDS) {
+            return 'inchange';
+        }
+
+        $this->request()->post($this->url($code), $payload + ['publie_le' => now()->toIso8601String()])->throw();
+        $this->lastHash[$code] = $hash;
+        $this->lastSuccessAt[$code] = now()->getTimestamp();
+        $this->online[$code] = true;
+
+        return $changed ? 'publie' : 'maintenu';
+    }
+
+    /**
+     * Pages on the site that are no longer published here (unticked, deleted
+     * competition, or published before the loop restarted) are removed.
+     *
+     * @param  list<string>  $published
+     */
+    private function removeOthers(array $published): void
+    {
+        if ($this->online === null) {
+            $listed = $this->request()->get($this->url())->throw()->json('competitions') ?? [];
+            $this->online = array_fill_keys(array_column($listed, 'code'), true);
+        }
+
+        foreach (array_diff(array_keys($this->online), $published) as $code) {
+            $this->remove((string) $code);
+        }
+    }
+
+    private function remove(string $code): void
+    {
+        $this->request()->delete($this->url($code))->throw();
+        unset($this->lastHash[$code], $this->lastSuccessAt[$code], $this->online[$code]);
+    }
+
+    private function url(?string $code = null): string
+    {
+        $url = config('services.classement_en_ligne.url');
+
+        return $code === null ? $url : $url.'?code='.rawurlencode($code);
     }
 
     private function request()

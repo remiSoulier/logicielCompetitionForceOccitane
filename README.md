@@ -242,7 +242,7 @@ exactes et leurs QR codes.
 | Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités, athlète suivant et alerte « Changement de charge » |
 | Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), leur barre et leur groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
 | Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
-| Classement en ligne | page Vercel | Le même classement pour le public, sur téléphone, mis à jour par le serveur ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
+| Classement en ligne | page Vercel `/c/{code}` | Le même classement pour le public, sur téléphone, mis à jour par le serveur ; une page par compétition publiée (bouton « Publier en ligne » du tableau de bord) ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
 | Arbitre (IPF) | `/arbitre` | Tablette ou téléphone d'un arbitre, ouvert par le QR code « Arbitres » : poste, lampe blanche / rouge, cartons, lampes de la décision |
 
 En IPF, les mêmes adresses passent seules en version IPF : écran salle avec
@@ -482,7 +482,7 @@ php artisan fo:purger-donnees              # anonymise ; les résultats sont con
 php artisan fo:purger-donnees --supprimer  # efface athlètes et passages
 ```
 
-La commande vide aussi la page de classement en ligne. Elle refuse une
+La commande retire aussi la page de la compétition du classement en ligne. Elle refuse une
 compétition qui n'est pas terminée et demande confirmation.
 
 ## Tests

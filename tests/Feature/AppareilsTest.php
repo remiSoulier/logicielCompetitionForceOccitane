@@ -63,4 +63,15 @@ class AppareilsTest extends TestCase
             ->assertSee('Classement public')
             ->assertSee('https://classement-force-occitane.vercel.app/');
     }
+
+    public function test_it_gives_the_competitions_own_online_page_when_published(): void
+    {
+        config(['services.classement_en_ligne.url' => 'https://classement-force-occitane.vercel.app/api/classement']);
+        $admin = User::factory()->create();
+        $competition = Competition::factory()->create(['user_id' => $admin->id, 'en_ligne' => true]);
+        $this->actingAs($admin)->post("/admin/competitions/{$competition->id}/entrer");
+
+        $this->actingAs($admin)->get('http://192.168.1.32:8000/appareils')
+            ->assertSee("https://classement-force-occitane.vercel.app/c/{$competition->code_public}");
+    }
 }

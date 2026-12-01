@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Competition;
 use App\Services\CurrentCompetitionService;
 use App\Services\QrCodeService;
 use Illuminate\Http\Request;
@@ -46,8 +47,9 @@ class AppareilsController extends Controller
         $withQr = fn (array $page) => $page + ['url' => $base.$page['chemin'], 'qr' => $base ? $this->qrCodeService->svg($base.$page['chemin']) : null];
 
         // The public online page: a QR code to stick up for the audience.
+        // The competition's own page when it is published, else the site's home.
         $online = config('services.classement_en_ligne.url');
-        $publicPage = $online ? preg_replace('#/api/classement/?$#', '/', $online) : null;
+        $publicPage = ! $online ? null : ($competition?->en_ligne ? $competition->onlineUrl() : Competition::onlineSite($online));
 
         return view('appareils.show', [
             'base' => $base,

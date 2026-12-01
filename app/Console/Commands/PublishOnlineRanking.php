@@ -14,9 +14,9 @@ class PublishOnlineRanking extends Command
     protected $signature = 'fo:publier-classement
                             {--boucle : Publier en continu, dès que le classement change}
                             {--intervalle=5 : Secondes entre deux vérifications (avec --boucle)}
-                            {--vider : Vider la page en ligne}';
+                            {--vider : Vider tout le site en ligne}';
 
-    protected $description = 'Publie le classement de la compétition en cours sur la page en ligne';
+    protected $description = 'Publie le classement des compétitions « en ligne », une page par compétition';
 
     public function handle(OnlineRankingPublisher $publisher): int
     {
@@ -28,14 +28,15 @@ class PublishOnlineRanking extends Command
 
         if ($this->option('vider')) {
             $publisher->clear();
-            $this->info('Page en ligne vidée.');
+            $this->info('Site en ligne vidé.');
 
             return self::SUCCESS;
         }
 
         if (! $this->option('boucle')) {
             $result = $publisher->tick();
-            str_starts_with($result, 'echec') ? $this->error($result) : $this->info("Classement : {$result}.");
+            str_starts_with($result, 'echec') ? $this->error($result)
+                : $this->info($result === 'aucune' ? 'Aucune compétition à publier (bouton « Publier en ligne » du tableau de bord).' : "Classement : {$result}.");
 
             return str_starts_with($result, 'echec') ? self::FAILURE : self::SUCCESS;
         }
