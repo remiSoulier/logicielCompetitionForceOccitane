@@ -7,6 +7,7 @@ use App\Models\Attempt;
 use App\Models\Competition;
 use App\Models\User;
 use App\Services\AttemptService;
+use App\Services\RefereeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -129,7 +130,7 @@ class RefereeTest extends TestCase
         $this->assertSame('refuse', $attempt->fresh()->statut);
     }
 
-    public function test_two_referees_need_two_white_lights(): void
+    public function test_with_two_referees_a_split_is_a_good_lift(): void
     {
         $attempt = $this->onPlatform(2);
         $this->claim('centre', 't')->assertUnprocessable(); // no centre with 2 referees
@@ -139,7 +140,11 @@ class RefereeTest extends TestCase
         $this->vote('gauche', true, device: 't-g');
         $this->vote('droit', false, ['jaune'], 't-d');
 
-        $this->assertSame('refuse', $attempt->fresh()->statut);
+        $this->assertSame('valide', $attempt->fresh()->statut);
+
+        $service = app(RefereeService::class);
+        $this->assertTrue($service->isGoodLift(2, 2));
+        $this->assertFalse($service->isGoodLift(0, 2));
     }
 
     public function test_a_single_referee_decides_alone(): void

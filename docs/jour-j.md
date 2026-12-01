@@ -137,8 +137,8 @@ du `.env`) devant la commande.
   salle, bandeau OBS).
 - Les arbitres votent : lampe **blanche** ou **rouge** avec un ou plusieurs
   **cartons**. Les lampes apparaissent ensemble sur les écrans une fois tous
-  les votes reçus (3 arbitres : 2 blanches sur 3 ; 2 arbitres : les deux
-  blanches ; 1 arbitre : sa lampe).
+  les votes reçus (3 arbitres : 2 blanches sur 3 ; 2 arbitres : au moins
+  une blanche ; 1 arbitre : sa lampe).
 - **Sans tablettes** (ou si une tablette tombe) : la table clique **Valide** ou
   **Refusé**.
 - **Annonces** : feuille de vague, case « Annoncer » sur le prochain essai de

@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  * referee has voted:
  *
  * - 3 referees: good lift with at least 2 white lights;
- * - 2 referees: good lift with 2 white lights (a split is a no lift);
+ * - 2 referees: good lift with at least 1 white light (a split is a good
+ *   lift: the doubt benefits the lifter);
  * - 1 referee: their light.
  *
  * The lights stay hidden until every vote is in, then appear together.
@@ -134,7 +135,7 @@ class RefereeService
     {
         return match ($referees) {
             1 => $whites === 1,
-            2 => $whites === 2,
+            2 => $whites >= 1,
             default => $whites >= 2,
         };
     }

@@ -61,7 +61,7 @@
             <select id="nombre_arbitres" name="nombre_arbitres"
                     class="w-full rounded border-gray-300 focus:border-force-red focus:ring-force-red">
                 <option value="3" @selected($referees === 3)>3 arbitres — valide avec 2 lampes blanches</option>
-                <option value="2" @selected($referees === 2)>2 arbitres — valide avec 2 lampes blanches</option>
+                <option value="2" @selected($referees === 2)>2 arbitres — valide avec au moins 1 lampe blanche</option>
                 <option value="1" @selected($referees === 1)>1 arbitre</option>
             </select>
         </div>

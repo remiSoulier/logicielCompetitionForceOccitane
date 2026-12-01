@@ -164,8 +164,8 @@ charge la plus légère d'abord, puis le plus petit n° de tirage.
 **Décision** : 1, 2 ou 3 arbitres votent sur tablette ou téléphone (page
 `/arbitre`, ouverte par le QR code « Arbitres », sans compte), lampe blanche
 ou rouge avec les cartons IPF (rouge, bleu, jaune, motifs par mouvement).
-Essai valide avec 2 blanches sur 3 (3 arbitres), les deux blanches (2
-arbitres) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
+Essai valide avec 2 blanches sur 3 (3 arbitres), au moins une blanche (2
+arbitres, un partage est valide) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
 table peut décider à la place des tablettes et le jury corriger une décision.
 
 **Classements** :
