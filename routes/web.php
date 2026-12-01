@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrdrePassageController;
 use App\Http\Controllers\Admin\PeseeController;
 use App\Http\Controllers\Admin\RecordController;
+use App\Http\Controllers\Admin\ResultSheetController;
 use App\Http\Controllers\Admin\WeightCategoryController;
 use App\Http\Controllers\Api\CompetitionStateController;
 use App\Http\Controllers\AppareilsController;
@@ -114,6 +115,10 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
         // Pages of the competition the admin opened.
         Route::middleware('competition.ouverte')->group(function () {
             Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+            // Result sheet: PDF and CSV (provisional until the competition is closed).
+            Route::get('resultats.pdf', [ResultSheetController::class, 'pdf'])->name('resultats.pdf');
+            Route::get('resultats.csv', [ResultSheetController::class, 'csv'])->name('resultats.csv');
 
             Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
             Route::post('categories/recalculer', [CategoryController::class, 'recalculate'])->name('categories.recalculate');

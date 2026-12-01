@@ -24,6 +24,7 @@ Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
 - [Fonctionnement](#fonctionnement)
 - [Compétitions IPF](#compétitions-ipf)
 - [Records (IPF)](#records-ipf)
+- [Feuille de résultats](#feuille-de-résultats)
 - [Interfaces](#interfaces)
 - [Charte graphique](#charte-graphique)
 - [Temps réel et fiabilité](#temps-réel-et-fiabilité)
@@ -221,6 +222,21 @@ mouvement. Les catégories s'écrivent comme dans les compétitions.
   niveau supérieur, par exemple un Record de France en compétition
   régionale, est annoncé **« non officiel »** et n'est jamais homologué ; il
   apparaît pour information sous la liste à valider.
+
+## Feuille de résultats
+
+Le tableau de bord de la compétition propose **Résultats PDF** et
+**Résultats CSV**, à tout moment : « Résultats provisoires » tant que la
+compétition n'est pas clôturée, « Résultats officiels » ensuite.
+
+- **Max reps** : une table par barre et catégorie de poids (rang,
+  répétitions), puis le classement général à l'indice s'il existe.
+- **IPF** : une table par catégorie poids × âge (rang, poids de corps, les
+  trois essais de chaque mouvement, total, points GL), puis le meilleur
+  athlète femmes et hommes. Dans le PDF, essai réussi en vert, raté barré en
+  rouge ; dans le CSV, un essai raté s'écrit « -130 ».
+- Le PDF (A4, paysage en 3 mouvements) reprend le nom, la couleur et le logo
+  de l'organisateur (PNG ou JPEG). Le CSV (« ; », UTF-8) s'ouvre dans Excel.
 
 ## Interfaces
 

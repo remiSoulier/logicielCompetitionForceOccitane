@@ -64,6 +64,8 @@
                         @endif
                     </form>
                 @endif
+                <a href="{{ route('admin.resultats.pdf') }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Résultats PDF</a>
+                <a href="{{ route('admin.resultats.csv') }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Résultats CSV</a>
                 @unless ($competition->isTerminee())
                     <a href="{{ route('admin.competitions.edit', $competition) }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Réglages</a>
                 @endunless

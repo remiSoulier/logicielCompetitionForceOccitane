@@ -26,7 +26,7 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts
 # 3. L'application.
 FROM php:8.4-cli-bookworm
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql pcntl bcmath intl zip opcache \
+RUN install-php-extensions pdo_mysql pcntl bcmath intl zip opcache gd \
     && apt-get update && apt-get install -y --no-install-recommends default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
 

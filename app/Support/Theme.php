@@ -49,6 +49,19 @@ final class Theme
             : asset(self::DEFAULT_LOGO);
     }
 
+    /**
+     * The logo inlined (data: URI), for documents rendered without the web
+     * server (PDF). WebP falls back to the default logo (not read by dompdf).
+     */
+    public function logoDataUri(): string
+    {
+        if ($this->owner && in_array($this->owner->theme_logo_type, ['image/png', 'image/jpeg'], true)) {
+            return "data:{$this->owner->theme_logo_type};base64,{$this->owner->theme_logo}";
+        }
+
+        return 'data:image/png;base64,'.base64_encode(file_get_contents(public_path(self::DEFAULT_LOGO)));
+    }
+
     /** « 215 25 32 » : the colour for the CSS variables (Tailwind opacity syntax). */
     public function rgb(): string
     {
