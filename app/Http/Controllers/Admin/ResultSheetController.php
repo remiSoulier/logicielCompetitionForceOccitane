@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Competition;
 use App\Services\CurrentCompetitionService;
+use App\Services\OpenPowerliftingExportService;
 use App\Services\ResultSheetService;
 use App\Support\Theme;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -60,8 +65,24 @@ class ResultSheetController extends Controller
         }, $this->filename($competition, 'csv'), ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    private function filename(Competition $competition, string $extension): string
+    /**
+     * OpenPowerlifting files (meet.csv, entries.csv) in a zip, IPF formats
+     * only (results by attempts and total).
+     */
+    public function openPowerlifting(Request $request, OpenPowerliftingExportService $export): BinaryFileResponse|RedirectResponse
     {
-        return 'resultats-'.Str::slug($competition->nom).($competition->date ? '-'.$competition->date->format('Y-m-d') : '').'.'.$extension;
+        $competition = $this->currentCompetitionService->get();
+        if (! $competition->isIpf()) {
+            return back()->with('error', 'Export OpenPowerlifting : compétitions IPF seulement (essais et total).');
+        }
+        $data = $request->validate(['federation' => ['required', Rule::in(OpenPowerliftingExportService::FEDERATIONS)]]);
+
+        return response()->download($export->zip($competition, $data['federation']), $this->filename($competition, 'zip', 'openpowerlifting'))
+            ->deleteFileAfterSend();
+    }
+
+    private function filename(Competition $competition, string $extension, string $prefix = 'resultats'): string
+    {
+        return $prefix.'-'.Str::slug($competition->nom).($competition->date ? '-'.$competition->date->format('Y-m-d') : '').'.'.$extension;
     }
 }

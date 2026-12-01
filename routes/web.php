@@ -119,6 +119,7 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
             // Result sheet: PDF and CSV (provisional until the competition is closed).
             Route::get('resultats.pdf', [ResultSheetController::class, 'pdf'])->name('resultats.pdf');
             Route::get('resultats.csv', [ResultSheetController::class, 'csv'])->name('resultats.csv');
+            Route::get('resultats/openpowerlifting', [ResultSheetController::class, 'openPowerlifting'])->name('resultats.openpowerlifting');
 
             Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
             Route::post('categories/recalculer', [CategoryController::class, 'recalculate'])->name('categories.recalculate');

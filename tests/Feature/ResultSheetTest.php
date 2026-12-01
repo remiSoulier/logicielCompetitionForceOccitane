@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\User;
+use App\Services\OpenPowerliftingExportService;
 use App\Services\ResultSheetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -108,6 +109,36 @@ class ResultSheetTest extends TestCase
         $this->assertStringContainsString('Résultats provisoires', $csv);
         $this->assertStringStartsWith('%PDF', $this->actingAs($this->admin)->get('/admin/resultats.pdf')->assertOk()->getContent());
         $this->actingAs($this->admin)->get('/admin')->assertSee('Résultats PDF')->assertSee('Résultats CSV');
+    }
+
+    public function test_the_openpowerlifting_export_for_the_federation(): void
+    {
+        $competition = $this->ipfCompetition();
+        Athlete::where('nom', 'Garcia')->update(['date_naissance' => '1995-06-20']);
+        // A heavy lifter who withdrew after a missed squat: no total, « DQ ».
+        $heavy = $competition->weightCategories()->create(['sexe' => 'F', 'nom' => '+84 kg', 'poids_min' => 84.01, 'ordre' => 9]);
+        $out = Athlete::factory()->create([
+            'competition_id' => $competition->id, 'prenom' => 'Zoé', 'nom' => 'Petit', 'club' => 'Club, B', 'sexe' => 'F', 'poids' => 92.35,
+            'date_naissance' => '1980-01-01', 'bar_id' => null, 'weight_category_id' => $heavy->id,
+            'age_category_id' => $competition->ageCategories()->first()->id, 'statut' => 'forfait',
+        ]);
+        $out->attempts()->create(['mouvement' => 'squat', 'numero' => 1, 'charge' => 150, 'statut' => 'refuse', 'decide_le' => now()]);
+
+        $response = $this->actingAs($this->admin)->get('/admin/resultats/openpowerlifting?federation=FFForce')
+            ->assertOk()->assertDownload('openpowerlifting-open-ipf-2027-03-14.zip');
+
+        $zip = new \ZipArchive;
+        $zip->open($response->getFile()->getPathname());
+        $this->assertSame("Federation,Date,MeetCountry,MeetState,MeetTown,MeetName\nFFForce,2027-03-14,France,,Nîmes,Open IPF\n", $zip->getFromName('meet.csv'));
+        $entries = explode("\n", trim($zip->getFromName('entries.csv')));
+        $zip->close();
+
+        $this->assertSame(implode(',', OpenPowerliftingExportService::ENTRY_COLUMNS), $entries[0]);
+        $this->assertSame('1,Léa Garcia,F,Senior,SBD,Raw,1995,31,61.4,63,120,127.5,-130,127.5,65,70,-72.5,70,150,160,-165,160,357.5,Club A', $entries[1]);
+        $this->assertSame('DQ,Zoé Petit,F,Senior,SBD,Raw,1980,47,92.35,84+,-150,,,,,,,,,,,,,Club B', $entries[2]);
+
+        $this->actingAs($this->admin)->get('/admin/resultats/openpowerlifting?federation=Autre')->assertSessionHasErrors('federation');
+        $this->actingAs($this->admin)->get('/admin')->assertSee('Export OpenPowerlifting');
     }
 
     public function test_only_the_organiser_of_the_opened_competition_gets_it(): void

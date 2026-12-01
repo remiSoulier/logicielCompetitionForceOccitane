@@ -66,6 +66,18 @@
                 @endif
                 <a href="{{ route('admin.resultats.pdf') }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Résultats PDF</a>
                 <a href="{{ route('admin.resultats.csv') }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Résultats CSV</a>
+                @if ($competition->isIpf())
+                    {{-- Fichiers OpenPowerlifting (meet.csv + entries.csv) pour la fédération --}}
+                    <form action="{{ route('admin.resultats.openpowerlifting') }}" method="GET" class="flex items-stretch">
+                        <label for="federation" class="sr-only">Fédération</label>
+                        <select id="federation" name="federation" class="border-gray-300 text-xs font-bold uppercase tracking-[.12em] py-2">
+                            @foreach (\App\Services\OpenPowerliftingExportService::FEDERATIONS as $federation)
+                                <option value="{{ $federation }}" @selected($federation === ($competition->age_au_jour ? 'WRPF' : 'FFForce'))>{{ $federation }}</option>
+                            @endforeach
+                        </select>
+                        <button class="border border-l-0 border-gray-300 px-4 py-2 hover:border-force-black">Export OpenPowerlifting</button>
+                    </form>
+                @endif
                 @unless ($competition->isTerminee())
                     <a href="{{ route('admin.competitions.edit', $competition) }}" class="border border-gray-300 px-4 py-2 hover:border-force-black">Réglages</a>
                 @endunless

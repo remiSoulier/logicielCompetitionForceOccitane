@@ -259,6 +259,12 @@ compétition n'est pas clôturée, « Résultats officiels » ensuite.
   rouge ; dans le CSV, un essai raté s'écrit « -130 ».
 - Le PDF (A4, paysage en 3 mouvements) reprend le nom, la couleur et le logo
   de l'organisateur (PNG ou JPEG). Le CSV (« ; », UTF-8) s'ouvre dans Excel.
+- **Export OpenPowerlifting** (IPF seulement) : un zip avec `meet.csv` et
+  `entries.csv` au format des compétitions d'OpenPowerlifting (dépôt
+  opl-data), la fédération au choix (FFForce, IPF, WRPF). Essai raté en
+  négatif (`-72.5`), essai non tenté vide, « DQ » sans total, catégorie
+  « 63 » ou « 84+ », division = catégorie d'âge, équipement « Raw ». Seule
+  l'année de naissance est exportée (pas la date).
 
 ## Interfaces
 
