@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class Competition extends Model
 {
@@ -25,7 +24,6 @@ class Competition extends Model
         'mouvement',
         'mouvement_libelle',
         'nombre_arbitres',
-        'jeton_arbitres',
         'niveau_records',
         'poids_barre',
         'poids_collier',
@@ -183,16 +181,6 @@ class Competition extends Model
     public function refereePosts(): array
     {
         return self::REFEREE_POSTS[$this->nombre_arbitres ?? 3] ?? self::REFEREE_POSTS[3];
-    }
-
-    /** Secret of the referees' link (QR code), created when first needed. */
-    public function refereeToken(): string
-    {
-        if (! $this->jeton_arbitres) {
-            $this->update(['jeton_arbitres' => Str::random(32)]);
-        }
-
-        return $this->jeton_arbitres;
     }
 
     public function formatLabel(): string
