@@ -14,6 +14,7 @@ class PassageGroup extends Model
 {
     protected $fillable = [
         'competition_id',
+        'plateau_id',
         'nom',
         'ordre',
         'classement_separe',
@@ -22,6 +23,12 @@ class PassageGroup extends Model
     protected function casts(): array
     {
         return ['classement_separe' => 'boolean'];
+    }
+
+    /** The platform the group lifts on (the first one when none). */
+    public function platform(): BelongsTo
+    {
+        return $this->belongsTo(Platform::class, 'plateau_id');
     }
 
     public function competition(): BelongsTo

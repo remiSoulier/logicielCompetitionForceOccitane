@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\PassageGroup;
+use App\Models\Platform;
 use Illuminate\Support\Collection;
 
 /**
@@ -28,8 +29,11 @@ class PassageOrderService
      *
      * "assignments" tells, per athlete id, how they got into the group:
      * "individuel" or "categorie" (absent for athletes without a group).
+     *
+     * With a platform: only its groups; athletes without a group lift on
+     * the first platform (as do groups not assigned to any platform).
      */
-    public function plan(Competition $competition): Collection
+    public function plan(Competition $competition, ?Platform $platform = null): Collection
     {
         $groups = $competition->passageGroups()
             ->with(['categories.bar', 'categories.weightCategory', 'categories.ageCategory'])
@@ -69,7 +73,7 @@ class PassageOrderService
             return 'none';
         });
 
-        return $groups
+        $plan = $groups
             ->map(fn (PassageGroup $group) => [
                 'group' => $group,
                 'athletes' => $this->sortWithinGroup($byGroup->get($group->id, collect())),
@@ -80,6 +84,25 @@ class PassageOrderService
                 'athletes' => $this->sortWithinGroup($byGroup->get('none', collect())),
                 'assignments' => $assignments,
             ]);
+
+        if ($platform === null) {
+            return $plan;
+        }
+
+        $first = $competition->platform()->id;
+
+        return $plan->filter(fn (array $entry) => ($entry['group']?->plateau_id ?? $first) === $platform->id)->values();
+    }
+
+    /** The platform an athlete lifts on: their group's, or the first one. */
+    public function platformFor(Athlete $athlete): Platform
+    {
+        $competition = $athlete->competition;
+        $entry = $this->plan($competition)->first(fn (array $entry) => $entry['athletes']->contains('id', $athlete->id));
+        // Not in the order (forfait): the first platform.
+        $platformId = $entry ? $entry['group']?->plateau_id : null;
+
+        return ($platformId ? Platform::find($platformId) : null) ?? $competition->platform();
     }
 
     /**

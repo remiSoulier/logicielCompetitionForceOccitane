@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\DomainActionException;
 use App\Models\Attempt;
 use App\Models\Competition;
+use App\Models\Platform;
 use App\Models\RefereeDecision;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -95,7 +96,7 @@ class RefereeService
      * Light of one referee on the attempt on the platform. It can change
      * until every referee has voted; then the decision is taken.
      */
-    public function vote(Competition $competition, string $post, bool $white, array $cards = []): Attempt
+    public function vote(Competition $competition, string $post, bool $white, array $cards = [], ?Platform $platform = null): Attempt
     {
         $this->assertPost($competition, $post);
 
@@ -107,9 +108,10 @@ class RefereeService
             throw new DomainActionException('Choisissez au moins un carton pour une lampe rouge.');
         }
 
-        return DB::transaction(function () use ($competition, $post, $white, $cards) {
+        return DB::transaction(function () use ($competition, $post, $white, $cards, $platform) {
             $competition = Competition::query()->whereKey($competition->id)->lockForUpdate()->firstOrFail();
-            $current = $competition->platform()->essai_en_cours_id;
+            // The attempt on this platform (the first one by default).
+            $current = ($platform ? Platform::find($platform->id) : $competition->platform())->essai_en_cours_id;
             $attempt = $current ? Attempt::query()->whereKey($current)->lockForUpdate()->first() : null;
 
             if (! $attempt || $attempt->statut !== 'en_cours') {

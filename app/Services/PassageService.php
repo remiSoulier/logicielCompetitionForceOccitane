@@ -9,6 +9,7 @@ use App\Events\RepetitionUpdated;
 use App\Exceptions\DomainActionException;
 use App\Models\Athlete;
 use App\Models\Passage;
+use App\Models\Platform;
 use App\Models\RepetitionEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +35,10 @@ class PassageService
                 throw new DomainActionException('Compétition IPF : les essais se lancent depuis la régie IPF.');
             }
 
-            if ($competition->platform()->athlete_en_cours_id !== null) {
-                throw new DomainActionException('Impossible de démarrer deux passages simultanément.');
+            // The athlete's platform: one passage at a time on it.
+            $platform = app(PassageOrderService::class)->platformFor($athlete);
+            if ($platform->athlete_en_cours_id !== null) {
+                throw new DomainActionException('Impossible de démarrer deux passages simultanément sur le même plateau.');
             }
 
             if ($athlete->statut === 'forfait') {
@@ -59,7 +62,7 @@ class PassageService
 
             $athlete->update(['statut' => 'en_cours']);
             // Starting the next passage ends the break between groups.
-            $competition->platform()->update(['athlete_en_cours_id' => $athlete->id, 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null]);
+            $platform->update(['athlete_en_cours_id' => $athlete->id, 'pause_fin' => null, 'pause_restant' => null, 'pause_message' => null]);
 
             return $passage;
         }, 5);
@@ -135,7 +138,7 @@ class PassageService
             ]);
 
             $athlete->update(['statut' => 'termine']);
-            $competition->platform()->update(['athlete_en_cours_id' => null]);
+            Platform::where('competition_id', $competition->id)->where('athlete_en_cours_id', $athlete->id)->update(['athlete_en_cours_id' => null]);
 
             return $locked;
         }, 5);

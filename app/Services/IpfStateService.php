@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
+use App\Models\Platform;
 
 /**
  * State of an IPF competition for the régie (and the screens): the lift,
@@ -21,16 +22,19 @@ class IpfStateService
         private RecordService $recordService,
     ) {}
 
-    public function build(Competition $competition): array
+    public function build(Competition $competition, ?Platform $platform = null): array
     {
-        $queue = $this->attemptService->queue($competition);
+        // One platform (the first one by default): its flights, clock and last decision.
+        $platform ??= $competition->platform();
+        $queue = $this->attemptService->queue($competition, $platform);
+        $athleteIds = app(PassageOrderService::class)->plan($competition, $platform)->flatMap(fn (array $entry) => $entry['athletes']->pluck('id'));
         $current = $queue ? $queue['attempts']->firstWhere('statut', 'en_cours') : null;
         $waiting = $queue ? $queue['attempts']->where('statut', 'a_venir')->values() : collect();
         $next = $waiting->first();
 
         $last = Attempt::query()
             ->whereIn('statut', ['valide', 'refuse'])
-            ->whereHas('athlete', fn ($q) => $q->where('competition_id', $competition->id))
+            ->whereIn('athlete_id', $athleteIds)
             ->with('athlete')
             ->orderByDesc('decide_le')->orderByDesc('id')
             ->first();
@@ -38,7 +42,7 @@ class IpfStateService
         return [
             'competition' => $this->liveStateService->serializeCompetition($competition),
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
-            'horloge_fin' => $competition->platform()->horloge_fin?->toIso8601ZuluString('millisecond'),
+            'horloge_fin' => $platform->horloge_fin?->toIso8601ZuluString('millisecond'),
             'termine' => $queue === null,
             'mouvement' => $queue['lift'] ?? null,
             'mouvement_libelle' => $queue ? Competition::LIFTS[$queue['lift']] : null,

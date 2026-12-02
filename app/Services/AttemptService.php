@@ -7,6 +7,7 @@ use App\Models\Athlete;
 use App\Models\Attempt;
 use App\Models\Competition;
 use App\Models\PassageGroup;
+use App\Models\Platform;
 use App\Models\Reattempt;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -73,9 +74,10 @@ class AttemptService
      *
      * @return array{lift: string, group: ?PassageGroup, round: int, attempts: Collection<int, Attempt>, athletes: Collection<int, Athlete>, sheet: Collection<int, Collection<int, Attempt>>}|null
      */
-    public function queue(Competition $competition): ?array
+    public function queue(Competition $competition, ?Platform $platform = null): ?array
     {
-        $plan = $this->passageOrderService->plan($competition)
+        // One platform's flights (the first platform by default).
+        $plan = $this->passageOrderService->plan($competition, $platform ?? $competition->platform())
             ->filter(fn (array $entry) => $entry['athletes']->isNotEmpty())
             ->values();
 
@@ -125,9 +127,15 @@ class AttemptService
     }
 
     /** The attempt to call next (or the one on the platform). */
-    public function next(Competition $competition): ?Attempt
+    public function next(Competition $competition, ?Platform $platform = null): ?Attempt
     {
-        return ($this->queue($competition)['attempts'] ?? null)?->first();
+        return ($this->queue($competition, $platform)['attempts'] ?? null)?->first();
+    }
+
+    /** The platform where this attempt is the next one to call, if any. */
+    private function platformCalling(Competition $competition, Attempt $attempt): ?Platform
+    {
+        return $competition->plateaux()->get()->first(fn (Platform $platform) => $this->next($competition, $platform)?->id === $attempt->id);
     }
 
     /**
@@ -226,15 +234,17 @@ class AttemptService
                 throw new DomainActionException("La compétition n'est pas en cours.");
             }
 
-            $platform = $competition->platform();
+            // The platform whose turn it is (each platform runs its own flights).
+            $platform = $this->platformCalling($competition, $attempt);
+            if (! $platform) {
+                throw new DomainActionException("Ce n'est pas le tour de cet essai.");
+            }
+
             if ($platform->essai_en_cours_id !== null) {
                 throw new DomainActionException('Un essai est déjà en cours : il doit être jugé avant le suivant.');
             }
 
-            $next = $this->next($competition);
-            if (! $next || $next->id !== $attempt->id) {
-                throw new DomainActionException("Ce n'est pas le tour de cet essai.");
-            }
+            $next = $this->next($competition, $platform);
 
             if ($next->charge_effective === null) {
                 throw new DomainActionException("La charge de cet essai n'est pas connue.");
@@ -283,7 +293,9 @@ class AttemptService
             }
 
             $attempt->update(['statut' => $good ? 'valide' : 'refuse', 'decide_le' => now(), 'decide_par' => $by, 'rejoue' => null]);
-            $competition->platform()->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
+            // The platform where it was being lifted.
+            (Platform::where('essai_en_cours_id', $attempt->id)->first() ?? $competition->platform())
+                ->update(['essai_en_cours_id' => null, 'athlete_en_cours_id' => null, 'horloge_fin' => null]);
 
             // One minute to declare the next attempt of the lift.
             Attempt::query()
@@ -318,7 +330,7 @@ class AttemptService
             if (! in_array($attempt->statut, ['valide', 'refuse'], true)) {
                 throw new DomainActionException('Seul un essai déjà jugé peut être refait.');
             }
-            if ($competition->platform()->essai_en_cours_id !== null) {
+            if ($this->passageOrderService->platformFor($attempt->athlete)->essai_en_cours_id !== null) {
                 throw new DomainActionException("Un essai est sur le plateau : jugez-le avant d'accorder un essai à refaire.");
             }
 

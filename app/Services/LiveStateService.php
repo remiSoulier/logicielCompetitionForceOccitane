@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Athlete;
 use App\Models\Competition;
 use App\Models\Passage;
+use App\Models\Platform;
 use App\Support\Theme;
 
 class LiveStateService
@@ -21,14 +22,16 @@ class LiveStateService
      * GET /api/competition/live endpoint and as the resync source of truth
      * for TV/Régie/Classement after a WebSocket reconnect.
      */
-    public function build(Competition $competition): array
+    public function build(Competition $competition, ?Platform $platform = null): array
     {
-        $currentAthlete = $this->competitionService->getCurrentAthlete($competition);
+        // One platform (the first one by default).
+        $platform ??= $competition->platform();
+        $currentAthlete = $this->competitionService->getCurrentAthlete($competition, $platform);
         $currentPassage = $currentAthlete?->currentPassage();
         // The loaders prepare the bar for the next athlete while the one
         // after is shown at the bottom of their screen.
-        [$nextAthlete, $followingAthlete] = $this->competitionService->getUpcomingAthletes($competition, 2)->pad(2, null)->all();
-        $previousAthlete = $this->competitionService->getPreviousAthlete($competition);
+        [$nextAthlete, $followingAthlete] = $this->competitionService->getUpcomingAthletes($competition, 2, $platform)->pad(2, null)->all();
+        $previousAthlete = $this->competitionService->getPreviousAthlete($competition, $platform);
 
         return [
             'competition' => $this->serializeCompetition($competition),
@@ -39,7 +42,7 @@ class LiveStateService
             'previousAthlete' => $this->serializeAthlete($previousAthlete),
             'previousPassage' => ($previous = $previousAthlete?->currentPassage()) ? $this->serializePassage($previous) : null,
             // Group of the next athlete, announced during a break.
-            'prochainGroupe' => $competition->hasPause() ? $this->pauseService->nextGroupName($competition) : null,
+            'prochainGroupe' => $platform->hasPause() ? $this->pauseService->nextGroupName($competition, $platform) : null,
             // Screens count down from the end time: they correct their own clock with this one.
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
         ];
@@ -49,11 +52,12 @@ class LiveStateService
      * Warm-up room screen: the athlete on the bench and the next ones still
      * to lift, in passage order, each with their rank (1 = next) and group.
      */
-    public function warmUp(Competition $competition, int $count): array
+    public function warmUp(Competition $competition, int $count, ?Platform $platform = null): array
     {
-        $current = $this->competitionService->getCurrentAthlete($competition);
+        $platform ??= $competition->platform();
+        $current = $this->competitionService->getCurrentAthlete($competition, $platform);
 
-        $waiting = $this->passageOrderService->plan($competition)
+        $waiting = $this->passageOrderService->plan($competition, $platform)
             ->flatMap(fn (array $entry) => $entry['athletes']->map(fn (Athlete $athlete) => [$athlete, $entry['group']?->nom]))
             ->filter(fn (array $pair) => $pair[0]->statut === 'a_venir')
             ->take($count)
