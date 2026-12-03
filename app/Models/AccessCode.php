@@ -42,6 +42,7 @@ class AccessCode extends Model
 
     protected $fillable = [
         'competition_id',
+        'plateau_id',
         'user_id',
         'code',
         'role',
@@ -63,6 +64,12 @@ class AccessCode extends Model
     public function competition(): BelongsTo
     {
         return $this->belongsTo(Competition::class);
+    }
+
+    /** The platform it opens (none: the first one). */
+    public function platform(): BelongsTo
+    {
+        return $this->belongsTo(Platform::class, 'plateau_id');
     }
 
     /** « K7Q-4MZ » : easier to read out and type. */

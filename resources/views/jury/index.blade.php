@@ -1,6 +1,8 @@
 <x-admin-layout>
     <x-slot name="title">Jury</x-slot>
 
+    @include('partials.plateaux')
+
     <div id="jury-root"
          data-competition-id="{{ $competition->id }}"
          data-state-url="{{ route('api.jury.state') }}"

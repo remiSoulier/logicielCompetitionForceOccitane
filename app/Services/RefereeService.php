@@ -62,34 +62,34 @@ class RefereeService
      * Take a position for this device. Refused while another device holds
      * it, unless « force » (a tablet that died).
      */
-    public function claim(Competition $competition, string $post, string $device, bool $force = false): void
+    public function claim(Competition $competition, string $post, string $device, bool $force = false, ?Platform $platform = null): void
     {
         $this->assertPost($competition, $post);
-        $holder = Cache::get($this->postKey($competition, $post));
+        $holder = Cache::get($this->postKey($competition, $post, $platform));
 
         if ($holder !== null && $holder !== $device && ! $force) {
             throw new DomainActionException('Ce poste est déjà pris par un autre appareil.');
         }
 
-        Cache::put($this->postKey($competition, $post), $device, self::POST_TTL_SECONDS);
+        Cache::put($this->postKey($competition, $post, $platform), $device, self::POST_TTL_SECONDS);
     }
 
     /** The device still holds its position (refreshed at each check-in). */
-    public function holds(Competition $competition, string $post, string $device): bool
+    public function holds(Competition $competition, string $post, string $device, ?Platform $platform = null): bool
     {
-        if (Cache::get($this->postKey($competition, $post)) !== $device) {
+        if (Cache::get($this->postKey($competition, $post, $platform)) !== $device) {
             return false;
         }
 
-        Cache::put($this->postKey($competition, $post), $device, self::POST_TTL_SECONDS);
+        Cache::put($this->postKey($competition, $post, $platform), $device, self::POST_TTL_SECONDS);
 
         return true;
     }
 
     /** Positions currently held by a device. */
-    public function takenPosts(Competition $competition): array
+    public function takenPosts(Competition $competition, ?Platform $platform = null): array
     {
-        return array_values(array_filter($competition->refereePosts(), fn (string $post) => Cache::has($this->postKey($competition, $post))));
+        return array_values(array_filter($competition->refereePosts(), fn (string $post) => Cache::has($this->postKey($competition, $post, $platform))));
     }
 
     /**
@@ -173,8 +173,11 @@ class RefereeService
         }
     }
 
-    private function postKey(Competition $competition, string $post): string
+    /** One set of positions per platform (the first one by default). */
+    private function postKey(Competition $competition, string $post, ?Platform $platform = null): string
     {
-        return "arbitre-poste:{$competition->id}:{$post}";
+        $platformId = $platform?->id ?? $competition->platform()->id;
+
+        return "arbitre-poste:{$competition->id}:{$platformId}:{$post}";
     }
 }

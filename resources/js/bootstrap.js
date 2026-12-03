@@ -3,6 +3,12 @@ window.axios = axios;
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
+// Plateau de la page (régie, jury, arbitre) : chaque requête le précise.
+const plateau = document.querySelector('meta[name="plateau"]')?.content;
+if (plateau) {
+    window.axios.defaults.params = { plateau };
+}
+
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 

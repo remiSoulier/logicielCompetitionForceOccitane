@@ -1,6 +1,8 @@
 <x-admin-layout>
     <x-slot name="title">{{ ['complete' => 'Régie', 'feuille' => 'Feuille de match', 'passage' => 'Régie passage'][$mode] }}</x-slot>
 
+    @include('partials.plateaux')
+
     {{-- La table sur deux appareils : feuille de match (annonces) et régie passage (plateau) --}}
     @if ($tabs)
         <nav class="max-w-6xl mx-auto mb-4 flex flex-wrap gap-2 text-xs font-bold uppercase tracking-[.12em]" aria-label="Pages de la table">

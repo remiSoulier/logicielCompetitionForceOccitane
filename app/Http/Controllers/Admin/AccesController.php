@@ -31,8 +31,8 @@ class AccesController extends Controller
         $base = $this->qrCodeService->networkBase($request);
         // Régie first, then the referees from left to right.
         $order = ['gauche' => 1, 'centre' => 2, 'droit' => 3];
-        $codes = AccessCode::where('competition_id', $competition->id)->whereNull('revoque_le')->get()
-            ->sortBy(fn (AccessCode $code) => [array_search($code->role, [...AccessCode::STAFF_ROLES, AccessCode::ROLE_ARBITRE], true), $order[$code->poste] ?? 0, $code->id]);
+        $codes = AccessCode::with('platform')->where('competition_id', $competition->id)->whereNull('revoque_le')->get()
+            ->sortBy(fn (AccessCode $code) => [$code->platform?->ordre ?? 1, array_search($code->role, [...AccessCode::STAFF_ROLES, AccessCode::ROLE_ARBITRE], true), $order[$code->poste] ?? 0, $code->id]);
 
         return view('admin.acces.index', [
             'competition' => $competition,
@@ -43,6 +43,8 @@ class AccesController extends Controller
                 'qr' => $base ? $this->qrCodeService->svg($base.'/acces/'.$code->code, 160) : null,
             ]),
             'connected' => $codes->whereNotNull('utilise_le')->values(),
+            // Several platforms: each code opens one.
+            'platforms' => ($platforms = $competition->plateaux()->get())->count() > 1 ? $platforms : collect(),
             'posts' => $competition->isIpf() ? $competition->refereePosts() : [],
         ]);
     }
@@ -55,14 +57,19 @@ class AccesController extends Controller
             'role' => ['required', Rule::in(['regie', 'feuille', 'passage', 'jury', 'arbitre', 'arbitres'])],
             'poste' => ['nullable', 'string'],
             'nombre' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'plateau_id' => ['nullable', 'integer'],
         ]);
+        $platform = isset($data['plateau_id']) ? $competition->plateaux()->whereKey($data['plateau_id'])->first() : null;
+        if (isset($data['plateau_id']) && ! $platform) {
+            return back()->with('error', 'Plateau inconnu pour cette compétition.');
+        }
 
         try {
             $made = match ($data['role']) {
-                'regie', 'feuille', 'passage', 'jury' => collect(range(1, $data['nombre'] ?? 1))->map(fn () => $this->accessCodeService->generate($competition, $data['role'], null, $request->user())),
-                'arbitre' => collect([$this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $data['poste'] ?? null, $request->user())]),
+                'regie', 'feuille', 'passage', 'jury' => collect(range(1, $data['nombre'] ?? 1))->map(fn () => $this->accessCodeService->generate($competition, $data['role'], null, $request->user(), $platform)),
+                'arbitre' => collect([$this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $data['poste'] ?? null, $request->user(), $platform)]),
                 // One code per referee position of the competition.
-                'arbitres' => collect($competition->refereePosts())->map(fn (string $post) => $this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $post, $request->user())),
+                'arbitres' => collect($competition->refereePosts())->map(fn (string $post) => $this->accessCodeService->generate($competition, AccessCode::ROLE_ARBITRE, $post, $request->user(), $platform)),
             };
         } catch (DomainActionException $exception) {
             return back()->with('error', $exception->getMessage());

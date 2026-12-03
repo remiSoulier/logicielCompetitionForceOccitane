@@ -8,6 +8,8 @@ use App\Models\Athlete;
 use App\Models\Passage;
 use App\Services\CompetitionService;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
+use App\Services\PassageOrderService;
 use App\Services\PassageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +28,10 @@ class RegieActionController extends Controller
 
         $athlete = Athlete::findOrFail($request->input('athlete_id'));
         $this->ensureCurrent($athlete->competition_id);
+        // This régie's platform only.
+        $competition = $this->currentCompetitionService->get();
+        abort_unless(app(PassageOrderService::class)->platformFor($athlete)->id === app(CurrentPlatformService::class)->get($competition)->id,
+            403, "Cet athlète n'est pas sur ce plateau.");
 
         try {
             $passage = $this->passageService->start($athlete);

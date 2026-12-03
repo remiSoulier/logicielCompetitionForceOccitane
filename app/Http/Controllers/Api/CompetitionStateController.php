@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
 use App\Services\GeneralRankingService;
 use App\Services\IpfRankingService;
 use App\Services\IpfStateService;
@@ -35,7 +36,7 @@ class CompetitionStateController extends Controller
             return response()->json(['competition' => $competition ? $this->liveStateService->serializeCompetition($competition) : null, 'ipf' => false]);
         }
 
-        return response()->json($this->ipfStateService->build($competition) + ['ipf' => true]);
+        return response()->json($this->ipfStateService->build($competition, app(CurrentPlatformService::class)->get($competition)) + ['ipf' => true]);
     }
 
     public function live(): JsonResponse
@@ -53,7 +54,7 @@ class CompetitionStateController extends Controller
             ]);
         }
 
-        return response()->json($this->liveStateService->build($competition));
+        return response()->json($this->liveStateService->build($competition, app(CurrentPlatformService::class)->get($competition)));
     }
 
     /**
@@ -69,7 +70,7 @@ class CompetitionStateController extends Controller
 
         $count = min(max((int) $request->query('n', 12), 1), 40);
 
-        return response()->json($this->liveStateService->warmUp($competition, $count));
+        return response()->json($this->liveStateService->warmUp($competition, $count, app(CurrentPlatformService::class)->get($competition)));
     }
 
     public function ranking(Request $request): JsonResponse

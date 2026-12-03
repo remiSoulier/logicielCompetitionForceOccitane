@@ -1,9 +1,11 @@
 <x-admin-layout>
     <x-slot name="title">Régie</x-slot>
 
+    @include('partials.plateaux')
+
     <div id="regie-root"
          data-competition-id="{{ $competition->id }}"
-         data-live-url="{{ route('api.competition.live') }}"
+         data-live-url="{{ route('api.competition.live', ['plateau' => $platform->id]) }}"
          data-start-url="{{ route('api.regie.passage.start') }}"
          data-finish-url="{{ route('api.regie.passage.finish') }}"
          data-increment-url="{{ route('api.regie.repetition.increment') }}"

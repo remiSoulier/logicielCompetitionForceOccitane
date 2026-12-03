@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\DomainActionException;
 use App\Models\AccessCode;
 use App\Models\Competition;
+use App\Models\Platform;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
@@ -28,8 +29,12 @@ class AccessCodeService
     /** A device is « seen » again at most once a minute. */
     private const SEEN_EVERY_SECONDS = 60;
 
-    public function generate(Competition $competition, string $role, ?string $post, ?User $by): AccessCode
+    public function generate(Competition $competition, string $role, ?string $post, ?User $by, ?Platform $platform = null): AccessCode
     {
+        if ($platform && $platform->competition_id !== $competition->id) {
+            throw new DomainActionException('Plateau inconnu pour cette compétition.');
+        }
+
         if ($role === AccessCode::ROLE_ARBITRE && ! in_array($post, $competition->refereePosts(), true)) {
             throw new DomainActionException('Poste d\'arbitre inconnu pour cette compétition.');
         }
@@ -44,6 +49,7 @@ class AccessCodeService
 
         return AccessCode::create([
             'competition_id' => $competition->id,
+            'plateau_id' => $platform?->id,
             'user_id' => $by?->id,
             'code' => $this->newCode(),
             'role' => $role,
@@ -60,7 +66,7 @@ class AccessCodeService
         return DB::transaction(function () use ($code, $by) {
             $this->revoke($code);
 
-            return $this->generate($code->competition, $code->role, $code->poste, $by);
+            return $this->generate($code->competition, $code->role, $code->poste, $by, $code->platform);
         });
     }
 

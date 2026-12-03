@@ -13,6 +13,16 @@
     <section class="bg-white shadow-sm p-5 mb-6 flex flex-wrap items-end gap-6">
         <form method="POST" action="{{ route('admin.acces.store') }}" class="flex items-end gap-2">
             @csrf
+            @if ($platforms->isNotEmpty())
+                <label class="block">
+                    <span class="block fo-kicker !text-[10px] mb-1">Plateau</span>
+                    <select name="plateau_id" class="border-gray-300 text-sm">
+                        @foreach ($platforms as $choice)
+                            <option value="{{ $choice->id }}">{{ $choice->nom }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
             @if ($posts)
                 {{-- IPF : la table peut se partager sur deux appareils --}}
                 <label class="block">
@@ -41,6 +51,16 @@
         @if ($posts)
             <form method="POST" action="{{ route('admin.acces.store') }}">
                 @csrf
+            @if ($platforms->isNotEmpty())
+                <label class="block">
+                    <span class="block fo-kicker !text-[10px] mb-1">Plateau</span>
+                    <select name="plateau_id" class="border-gray-300 text-sm">
+                        @foreach ($platforms as $choice)
+                            <option value="{{ $choice->id }}">{{ $choice->nom }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
                 <input type="hidden" name="role" value="arbitres">
                 <button class="bg-force-red text-white text-xs font-bold uppercase tracking-[.12em] px-4 py-2.5 hover:bg-force-red-dark">
                     Codes des {{ count($posts) }} arbitre{{ count($posts) > 1 ? 's' : '' }}
@@ -48,6 +68,16 @@
             </form>
             <form method="POST" action="{{ route('admin.acces.store') }}" class="flex items-end gap-2">
                 @csrf
+            @if ($platforms->isNotEmpty())
+                <label class="block">
+                    <span class="block fo-kicker !text-[10px] mb-1">Plateau</span>
+                    <select name="plateau_id" class="border-gray-300 text-sm">
+                        @foreach ($platforms as $choice)
+                            <option value="{{ $choice->id }}">{{ $choice->nom }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
                 <input type="hidden" name="role" value="arbitre">
                 <label class="block">
                     <span class="block fo-kicker !text-[10px] mb-1">Un poste d'arbitre</span>
@@ -78,7 +108,7 @@
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
             @foreach ($waiting as $item)
                 <article class="bg-white shadow-sm border-t-4 {{ $item['code']->isStaff() ? 'border-force-black' : 'border-force-red' }} p-4 text-center break-inside-avoid">
-                    <div class="fo-kicker">{{ $item['code']->label() }}</div>
+                    <div class="fo-kicker">{{ $item['code']->label() }}{{ $platforms->isNotEmpty() ? ' · '.($item['code']->platform?->nom ?? 'Plateau 1') : '' }}</div>
                     <div class="font-display text-4xl tracking-[.15em] mt-1">{{ $item['code']->formatted() }}</div>
                     @if ($item['qr'])
                         <div class="mx-auto mt-3 w-36 h-36 [&>svg]:w-full [&>svg]:h-full" role="img" aria-label="QR code du code {{ $item['code']->formatted() }}">{!! $item['qr'] !!}</div>
@@ -109,7 +139,7 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse ($connected as $code)
                     <tr>
-                        <td class="px-4 py-2 font-semibold">{{ $code->label() }}</td>
+                        <td class="px-4 py-2 font-semibold">{{ $code->label() }}{{ $platforms->isNotEmpty() ? ' · '.($code->platform?->nom ?? 'Plateau 1') : '' }}</td>
                         <td class="px-4 py-2 tabular-nums">{{ $code->formatted() }}</td>
                         <td class="px-4 py-2 text-gray-600">{{ $code->utilise_le->translatedFormat('d/m H:i') }}</td>
                         <td class="px-4 py-2 text-gray-600">{{ $code->vu_le?->diffForHumans() ?? '—' }}</td>

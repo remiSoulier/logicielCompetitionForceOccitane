@@ -9,8 +9,8 @@
 
     <div id="pause-gestion"
          data-competition-id="{{ $competition->id }}"
-         data-live-url="{{ route('api.competition.live') }}"
-         data-update-url="{{ route('pause.update') }}"
+         data-live-url="{{ route('api.competition.live', ['plateau' => $platform->id]) }}"
+         data-update-url="{{ route('pause.update', ['plateau' => $platform->id]) }}"
          class="grid md:grid-cols-[16rem_1fr]">
 
         {{-- État, tel que l'affichent les écrans --}}

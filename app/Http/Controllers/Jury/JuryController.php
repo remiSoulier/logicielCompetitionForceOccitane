@@ -8,11 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Attempt;
 use App\Models\Competition;
 use App\Models\JuryCorrection;
+use App\Models\Platform;
 use App\Models\Reattempt;
 use App\Services\AccessCodeService;
 use App\Services\AttemptService;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
 use App\Services\IpfStateService;
+use App\Services\PassageOrderService;
 use App\Services\RefereeService;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -47,12 +50,18 @@ class JuryController extends Controller
             return redirect()->route('regie.index');
         }
 
-        return view('jury.index', ['competition' => $competition]);
+        return view('jury.index', [
+            'competition' => $competition,
+            'platform' => app(CurrentPlatformService::class)->get($competition),
+            'platformChoices' => app(CurrentPlatformService::class)->choices($competition),
+        ]);
     }
 
     public function state(): JsonResponse
     {
-        return response()->json($this->build($this->competition()));
+        $competition = $this->competition();
+
+        return response()->json($this->build($competition, app(CurrentPlatformService::class)->get($competition)));
     }
 
     public function correct(Request $request, Attempt $attempt): JsonResponse
@@ -88,26 +97,29 @@ class JuryController extends Controller
      * The attempt on the platform (who voted), the decided attempts with
      * their lights, and the jury's history.
      */
-    public function build(Competition $competition): array
+    public function build(Competition $competition, ?Platform $platform = null): array
     {
-        $currentId = $competition->platform()->essai_en_cours_id;
+        // The jury of one platform (the first one by default).
+        $platform ??= $competition->platform();
+        $athleteIds = app(PassageOrderService::class)->plan($competition, $platform)->flatMap(fn (array $entry) => $entry['athletes']->pluck('id'));
+        $currentId = $platform->essai_en_cours_id;
         $current = $currentId ? Attempt::with('athlete')->find($currentId) : null;
         $decided = Attempt::query()
             ->whereIn('statut', ['valide', 'refuse'])
-            ->whereHas('athlete', fn ($q) => $q->where('competition_id', $competition->id))
+            ->whereIn('athlete_id', $athleteIds)
             ->with(['athlete', 'decisions'])
             ->orderByDesc('decide_le')->orderByDesc('id')
             ->limit(self::ATTEMPTS_SHOWN)
             ->get();
 
         $corrections = JuryCorrection::with(['attempt.athlete', 'user'])
-            ->whereHas('attempt.athlete', fn ($q) => $q->where('competition_id', $competition->id))
+            ->whereHas('attempt', fn ($q) => $q->whereIn('athlete_id', $athleteIds))
             ->get()->map(fn (JuryCorrection $c) => [
                 'quand' => $c->created_at, 'essai' => $c->attempt, 'par' => $c->user?->name ?? ($c->code_acces_id ? 'Code jury' : '—'),
                 'texte' => 'Décision corrigée : '.($c->ancien_statut === 'valide' ? 'valide' : 'refusé').' → '.($c->nouveau_statut === 'valide' ? 'valide' : 'refusé'),
             ]);
         $reattempts = Reattempt::with(['attempt.athlete', 'user'])
-            ->whereHas('attempt.athlete', fn ($q) => $q->where('competition_id', $competition->id))
+            ->whereHas('attempt', fn ($q) => $q->whereIn('athlete_id', $athleteIds))
             ->get()->map(fn (Reattempt $r) => [
                 'quand' => $r->created_at, 'essai' => $r->attempt, 'par' => $r->user?->name ?? ($r->code_acces_id ? 'Code jury' : '—'),
                 'texte' => 'Essai à refaire ('.(Reattempt::REASONS[$r->motif] ?? $r->motif).') : '.($r->ancien_statut === 'valide' ? 'valide' : 'refusé')
@@ -116,6 +128,7 @@ class JuryController extends Controller
 
         return [
             'competition' => ['statut' => $competition->statut, 'nom' => $competition->nom],
+            'plateau' => ['id' => $platform->id, 'nom' => $platform->nom],
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
             'en_cours' => $current ? $this->ipfStateService->serializeAttempt($current, $competition) + [
                 'votes' => array_values(array_intersect($competition->refereePosts(), $current->decisions()->pluck('poste')->all())),
@@ -146,6 +159,9 @@ class JuryController extends Controller
     {
         $competition = $this->competition();
         abort_if($attempt->athlete->competition_id !== $competition->id, 404);
+        // This jury's platform only.
+        $platform = app(CurrentPlatformService::class)->get($competition);
+        abort_unless(app(PassageOrderService::class)->platformFor($attempt->athlete)->id === $platform->id, 403, "Cet essai n'est pas sur ce plateau.");
 
         try {
             $action();
@@ -157,7 +173,7 @@ class JuryController extends Controller
         // Screens, régie and the other jury devices reload.
         rescue(fn () => CompetitionUpdated::dispatch($competition));
 
-        return response()->json($this->build($competition));
+        return response()->json($this->build($competition, $platform->fresh()));
     }
 
     private function competition(): Competition

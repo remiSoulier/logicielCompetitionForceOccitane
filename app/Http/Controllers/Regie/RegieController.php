@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccessCode;
 use App\Services\AccessCodeService;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
 use App\Services\PauseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -45,18 +46,22 @@ class RegieController extends Controller
     {
         $competition = $this->currentCompetitionService->getOrFail();
 
+        // The platform of this régie: the code's, or the tab chosen by the organiser.
+        $platform = app(CurrentPlatformService::class)->get($competition);
+        $platforms = ['platform' => $platform, 'platformChoices' => app(CurrentPlatformService::class)->choices($competition)];
+
         if (! $competition->isIpf()) {
             return $mode === 'complete' ? view('regie.index', [
                 'competition' => $competition,
                 // Text announced during a break when no message is given.
-                'prochainGroupe' => $this->pauseService->nextGroupName($competition),
-            ]) : redirect()->route('regie.index');
+                'prochainGroupe' => $this->pauseService->nextGroupName($competition, $platform),
+            ] + $platforms) : redirect()->route('regie.index');
         }
 
-        return view('regie.ipf', [
+        return view('regie.ipf', $platforms + [
             'competition' => $competition,
             'mode' => $mode,
-            'prochainGroupe' => $this->pauseService->nextGroupName($competition),
+            'prochainGroupe' => $this->pauseService->nextGroupName($competition, $platform),
             // Tabs between the three pages, for the organiser and the full régie.
             'tabs' => $this->accessCodeService->current()?->role !== AccessCode::ROLE_FEUILLE
                 && $this->accessCodeService->current()?->role !== AccessCode::ROLE_PASSAGE,

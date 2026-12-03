@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\DomainActionException;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
 use App\Services\PauseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,21 +30,23 @@ class PauseController extends Controller
             'secondes' => ['required_if:action,ajuster', 'integer', 'min:-3600', 'max:3600'],
         ]);
         $competition = $this->currentCompetitionService->getOrFail();
+        // The break of this régie's platform.
+        $platform = app(CurrentPlatformService::class)->get($competition);
 
         try {
             $competition = match ($data['action']) {
-                'demarrer' => $this->pauseService->start($competition, (int) $data['minutes'], $data['message'] ?? null),
-                'suspendre' => $this->pauseService->suspend($competition),
-                'reprendre' => $this->pauseService->resume($competition),
-                'ajuster' => $this->pauseService->adjust($competition, (int) $data['secondes']),
-                'terminer' => $this->pauseService->end($competition),
+                'demarrer' => $this->pauseService->start($competition, (int) $data['minutes'], $data['message'] ?? null, $platform),
+                'suspendre' => $this->pauseService->suspend($competition, $platform),
+                'reprendre' => $this->pauseService->resume($competition, $platform),
+                'ajuster' => $this->pauseService->adjust($competition, (int) $data['secondes'], $platform),
+                'terminer' => $this->pauseService->end($competition, $platform),
             };
         } catch (DomainActionException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
         return response()->json([
-            'pause' => $competition->pauseState(),
+            'pause' => $platform->fresh()->pauseState(),
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
         ]);
     }

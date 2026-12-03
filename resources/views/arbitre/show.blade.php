@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="plateau" content="{{ $platform->id }}">
     <title>Arbitre — {{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/arbitre.js'])
@@ -31,7 +32,7 @@
 
     <header class="flex items-center justify-between gap-4">
         <div class="min-w-0">
-            <div class="fo-kicker !text-force-red !text-[11px]">Arbitrage</div>
+            <div class="fo-kicker !text-force-red !text-[11px]">Arbitrage{{ $platform->competition->plateaux()->count() > 1 ? ' · '.$platform->nom : '' }}</div>
             <div id="ab-post" class="font-display text-2xl truncate">—</div>
         </div>
         <button type="button" id="ab-change-post" class="hidden text-xs font-bold uppercase tracking-[.12em] text-gray-400 underline">Changer de poste</button>

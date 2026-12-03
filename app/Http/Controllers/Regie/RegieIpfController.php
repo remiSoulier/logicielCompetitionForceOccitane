@@ -9,7 +9,9 @@ use App\Models\Attempt;
 use App\Models\Competition;
 use App\Services\AttemptService;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
 use App\Services\IpfStateService;
+use App\Services\PassageOrderService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,11 +28,15 @@ class RegieIpfController extends Controller
         private AttemptService $attemptService,
         private IpfStateService $ipfStateService,
         private CurrentCompetitionService $currentCompetitionService,
+        private CurrentPlatformService $currentPlatformService,
+        private PassageOrderService $passageOrderService,
     ) {}
 
     public function state(): JsonResponse
     {
-        return response()->json($this->ipfStateService->build($this->competition()));
+        $competition = $this->competition();
+
+        return response()->json($this->ipfStateService->build($competition, $this->currentPlatformService->get($competition)));
     }
 
     public function declare(Request $request, Attempt $attempt): JsonResponse
@@ -60,6 +66,12 @@ class RegieIpfController extends Controller
             abort(404);
         }
 
+        // This régie's platform only.
+        $platform = $this->currentPlatformService->get($competition);
+        $onPlatform = $platform->essai_en_cours_id === $attempt->id
+            || $this->passageOrderService->platformFor($attempt->athlete)->id === $platform->id;
+        abort_unless($onPlatform, 403, "Cet essai n'est pas sur ce plateau.");
+
         try {
             $action();
         } catch (DomainActionException $exception) {
@@ -70,7 +82,7 @@ class RegieIpfController extends Controller
         // Screens and the other régie devices reload the state.
         rescue(fn () => CompetitionUpdated::dispatch($competition));
 
-        return response()->json($this->ipfStateService->build($competition));
+        return response()->json($this->ipfStateService->build($competition, $platform->fresh()));
     }
 
     private function competition(): Competition
