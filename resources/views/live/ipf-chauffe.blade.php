@@ -27,6 +27,15 @@
         <div class="fo-band shrink-0 text-[.6rem] md:text-[2vh]"><span class="font-bold uppercase tracking-[.15em]">Sur le plateau</span></div>
         <div id="w-current-name" class="font-display truncate leading-[1.2] pt-[.2em] min-w-0 text-xl md:text-[4.6vh]">—</div>
         <div id="w-current-charge" class="font-display ml-auto shrink-0 text-xl md:text-[4.6vh]"></div>
+        {{-- Chrono de l'essai --}}
+        <div id="w-clock" class="hidden font-display shrink-0 tabular-nums pl-3 md:pl-[2vw] border-l border-white/30 text-2xl md:text-[6vh]">1:00</div>
+    </section>
+
+    {{-- Pause entre les groupes : compte à rebours --}}
+    <section id="w-pause" class="hidden mx-4 md:mx-[4vw] mt-3 md:mt-[2vh] bg-force-red text-white px-3 md:px-[2.5vw] py-2 md:py-[1.6vh] flex items-center gap-3 md:gap-[2.5vw]">
+        <div class="fo-band-black shrink-0 text-[.6rem] md:text-[2vh]"><span class="font-bold uppercase tracking-[.15em]">Pause</span></div>
+        <div id="w-pause-headline" class="font-display truncate leading-[1.2] pt-[.2em] min-w-0 text-xl md:text-[4vh]">—</div>
+        <div id="w-pause-countdown" class="font-display ml-auto shrink-0 tabular-nums text-2xl md:text-[6vh]">—</div>
     </section>
 
     <main class="flex-1 flex flex-col px-4 md:px-[4vw] pt-3 md:pt-[1.5vh] pb-4 md:pb-[2vh] min-h-0">

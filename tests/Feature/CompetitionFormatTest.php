@@ -129,17 +129,50 @@ class CompetitionFormatTest extends TestCase
         $this->assertTrue($athlete->fresh()->isWeighedIn());
     }
 
-    public function test_with_a_rack_the_heights_are_still_needed(): void
+    public function test_the_racks_are_set_on_their_own_page(): void
     {
         $competition = $this->competition(['mouvement' => 'squat']);
         $athlete = Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'poids' => null]);
 
-        $this->actingAs($this->admin)->get('/admin/pesee')->assertOk()->assertSee('Sécurités');
+        // The weigh-in: bodyweight only; the racks have their page.
+        $this->actingAs($this->admin)->get('/admin/pesee')->assertOk()->assertSee('Poids de corps')->assertDontSee('data-field="hauteur_rack"', false);
+        // No safeties at the squat: the rack height only.
+        $this->actingAs($this->admin)->get('/admin/racks')->assertOk()->assertSee('data-field="hauteur_rack"', false)
+            ->assertDontSee('Sécurités')->assertDontSee('data-field="poids"', false)->assertSee('racks réglés');
 
         $this->actingAs($this->admin)
             ->patchJson("/admin/pesee/{$athlete->id}", ['poids' => 92.4])
             ->assertOk()
-            ->assertJsonPath('complete', false);
+            ->assertJsonPath('complete', true)        // weighed in…
+            ->assertJsonPath('racks_complete', false); // …rack still to set
+        $this->actingAs($this->admin)
+            ->patchJson("/admin/pesee/{$athlete->id}", ['hauteur_rack' => '12'])
+            ->assertJsonPath('racks_complete', true);
+    }
+
+    public function test_no_racks_page_without_a_rack(): void
+    {
+        $this->competition(['mouvement' => 'libre', 'mouvement_libelle' => 'Dips']);
+
+        $this->actingAs($this->admin)->get('/admin/racks')->assertRedirect('/admin/pesee');
+        $this->actingAs($this->admin)->get('/admin/pesee')->assertDontSee('/admin/racks', false);
+    }
+
+    public function test_the_bench_press_keeps_its_safeties(): void
+    {
+        $competition = $this->competition(['mouvement' => 'bench']);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'poids' => null]);
+
+        $this->actingAs($this->admin)->get('/admin/racks')->assertOk()->assertSee('Sécurités');
+    }
+
+    public function test_ipf_squat_has_no_safeties(): void
+    {
+        $competition = $this->competition(['format' => 'force_3', 'mouvement' => 'bench']);
+        Athlete::factory()->create(['competition_id' => $competition->id, 'sexe' => 'M', 'poids' => null, 'bar_id' => null]);
+
+        $this->actingAs($this->admin)->get('/admin/racks')->assertOk()
+            ->assertSee('Rack squat')->assertDontSee('Sécurités squat')->assertSee('Sécurités bench');
     }
 
     public function test_the_screens_get_the_movement(): void

@@ -63,9 +63,12 @@ class RankingService
                 // to avoid one query per athlete.
                 'repetitions' => (int) ($athlete->passages->sortByDesc('id')->first()?->repetitions ?? 0),
                 'has_result' => $athlete->statut === 'termine',
+                // « Hors match »: listed with the result, never ranked.
+                'hors_match' => $athlete->isOutOfCompetition(),
             ])
             ->sortBy([
                 fn ($a, $b) => $b['has_result'] <=> $a['has_result'],
+                fn ($a, $b) => $a['hors_match'] <=> $b['hors_match'],
                 fn ($a, $b) => $b['repetitions'] <=> $a['repetitions'],
             ])
             ->values();
@@ -75,7 +78,7 @@ class RankingService
         $seen = 0;
 
         return $sorted->map(function ($entry) use (&$rank, &$previousRepetitions, &$seen) {
-            if (! $entry['has_result']) {
+            if (! $entry['has_result'] || $entry['hors_match']) {
                 $entry['rank'] = null;
 
                 return $entry;
@@ -114,6 +117,7 @@ class RankingService
             'athletes' => collect($group['athletes'])->map(fn (array $entry) => [
                 'id' => $entry['athlete']->id,
                 'rank' => $entry['rank'],
+                'hors_match' => $entry['hors_match'],
                 'prenom' => $entry['athlete']->prenom,
                 'nom' => $entry['athlete']->nom,
                 'nom_complet' => $entry['athlete']->nomComplet(),

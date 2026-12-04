@@ -31,7 +31,8 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
         .replace(/'/g, '&#39;');
 
     // Rang dans un carré : rouge pour le podium, noir ensuite (pas de médailles, cf. charte).
-    const rankBadge = (rank) => {
+    const rankBadge = (rank, horsMatch = false) => {
+        if (horsMatch) return '<span class="text-xs font-bold uppercase tracking-[.1em] text-gray-500" title="Hors match">HM</span>';
         if (rank === null || rank === undefined) return '<span class="text-gray-300 font-bold">—</span>';
         return `<span class="fo-rank ${rank <= 3 ? 'fo-rank-podium' : ''} text-lg">${rank}</span>`;
     };
@@ -43,7 +44,7 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
     const renderGroup = (group) => {
         const rows = group.athletes.map((entry) => `
             <tr class="border-t border-gray-100 ${entry.rank === null ? 'text-gray-400' : ''}">
-                <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(entry.rank)}</td>
+                <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(entry.rank, entry.hors_match)}</td>
                 <td class="px-3 py-2.5">${athleteName(entry)}</td>
                 <td class="px-3 py-2.5 text-gray-500 hidden sm:table-cell">${entry.club ? escapeHtml(entry.club) : '—'}</td>
                 <td class="px-3 py-2.5 text-right font-display text-2xl">${entry.statut === 'a_venir' || entry.statut === 'forfait' ? '<span class="text-gray-300">—</span>' : entry.repetitions}</td>
@@ -116,7 +117,7 @@ if (root && groupsEl && filterWeight && filterAge && filterBar && filterSexe) {
     const renderSection = (title, entries) => {
         const rows = entries.map((entry) => `
                 <tr class="border-t border-gray-100 ${entry.rank === null ? 'text-gray-400' : ''}">
-                    <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(entry.rank)}</td>
+                    <td class="pl-4 pr-2 py-2.5 w-16">${rankBadge(entry.rank, entry.hors_match)}</td>
                     <td class="px-3 py-2.5">
                         <span class="inline-flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0 ${entry.sexe === 'F' ? 'bg-pink-500' : 'bg-blue-600'}"></span>

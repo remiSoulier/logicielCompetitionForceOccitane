@@ -9,6 +9,7 @@ use App\Models\Platform;
 use App\Models\User;
 use App\Services\AttemptService;
 use App\Services\PassageService;
+use App\Services\PauseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -110,5 +111,30 @@ class PlatformScreensTest extends TestCase
             ->expectsOutput("{$this->competition->code_public}\t{$this->competition->nom}")
             ->expectsOutput("plateau\t2\tPlateau 2")
             ->assertSuccessful();
+    }
+
+    public function test_each_screen_shows_the_break_of_its_platform(): void
+    {
+        $this->twoPlatforms();
+        $code = $this->competition->code_public;
+        app(PauseService::class)->start($this->competition, 10, null, $this->second);
+
+        $this->getJson("/c/{$code}/p/2/api/ipf")->assertJsonPath('competition.pause.statut', 'en_cours');
+        $this->getJson("/c/{$code}/api/ipf")->assertJsonPath('competition.pause.statut', 'aucune');
+        $this->get("/c/{$code}/p/2/chauffe")->assertSee('id="w-clock"', false)->assertSee('id="w-pause"', false);
+    }
+
+    public function test_the_max_reps_warm_up_room_gets_the_break_countdown(): void
+    {
+        $this->twoPlatforms('max_reps');
+        $code = $this->competition->code_public;
+        app(PauseService::class)->start($this->competition, 5, null, $this->second);
+
+        $this->getJson("/c/{$code}/p/2/api/chauffe")
+            ->assertJsonPath('competition.pause.statut', 'en_cours')
+            ->assertJsonPath('prochainGroupe', 'B')
+            ->assertJsonStructure(['serveurMaintenant']);
+        $this->getJson("/c/{$code}/api/chauffe")->assertJsonPath('competition.pause.statut', 'aucune')->assertJsonPath('prochainGroupe', null);
+        $this->get("/c/{$code}/p/2/chauffe")->assertSee('id="cf-pause"', false);
     }
 }

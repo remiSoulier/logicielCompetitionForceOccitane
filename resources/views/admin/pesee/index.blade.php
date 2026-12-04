@@ -1,22 +1,30 @@
 <x-admin-layout>
-    <x-slot name="title">Pesée</x-slot>
+    @php $racks = $mode === 'racks'; @endphp
+    <x-slot name="title">{{ $racks ? 'Racks' : 'Pesée' }}</x-slot>
 
     <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-            <h1 class="font-display text-4xl sm:text-5xl">Pesée</h1>
+            <h1 class="font-display text-4xl sm:text-5xl">{{ $racks ? 'Racks' : 'Pesée' }}</h1>
             <p class="text-sm text-gray-500 mt-2 max-w-2xl">
-                @if ($competition->isIpf())
-                    Poids de corps, n° de tirage, premières barres (multiples de 2,5 kg) et réglages du rack de chaque athlète ; la catégorie de poids se calcule au poids saisi.
-                    Chaque ligne s'enregistre seule (Entrée passe à la case suivante).
-                @elseif ($competition->usesRack())
-                    Poids de corps et réglages du rack donnés par chaque athlète ; la catégorie de poids se calcule au poids saisi. Chaque ligne s'enregistre seule
-                    (Entrée passe à la case suivante) ; le rack et les sécurités s'affichent sur l'écran des chargeurs-pareurs.
+                @if ($racks)
+                    Hauteur du rack{{ $competition->isIpf() ? ' squat et bench' : '' }} et des sécurités (pas de sécurités au squat) donnés par chaque athlète ;
+                    ils s'affichent sur l'écran des chargeurs-pareurs. Chaque ligne s'enregistre seule (Entrée passe à la case suivante).
+                @elseif ($competition->isIpf())
+                    Poids de corps, n° de tirage et premières barres (multiples de 2,5 kg) de chaque athlète ; la catégorie de poids se calcule au poids saisi.
+                    Chaque ligne s'enregistre seule (Entrée passe à la case suivante). Les racks se règlent sur la page Racks.
                 @else
                     Poids de corps de chaque athlète ; la catégorie de poids se calcule au poids saisi. Chaque ligne s'enregistre seule
-                    (Entrée passe à la case suivante).
+                    (Entrée passe à la case suivante).{{ $competition->usesRack() ? ' Les racks se règlent sur la page Racks.' : '' }}
                 @endif
             </p>
-            @if ($competition->isIpf())
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+                @if ($racks)
+                    <a href="{{ route('admin.pesee.index') }}" class="text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red">← Pesée</a>
+                @elseif ($competition->isIpf() || $competition->usesRack())
+                    <a href="{{ route('admin.racks.index') }}" class="text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red">Racks →</a>
+                @endif
+            </div>
+            @if ($competition->isIpf() && ! $racks)
                 <form method="POST" action="{{ route('admin.pesee.lots') }}" class="mt-3">
                     @csrf
                     <button type="submit" class="bg-force-black text-white text-xs font-bold uppercase tracking-[.12em] px-4 py-2 hover:bg-force-red">
@@ -32,7 +40,7 @@
             </label>
             <div class="text-right">
                 <div class="font-display text-3xl tabular-nums"><span id="pesee-done">{{ $done }}</span> / {{ $total }}</div>
-                <div class="fo-kicker !text-[10px]">pesée complète</div>
+                <div class="fo-kicker !text-[10px]">{{ $racks ? 'racks réglés' : 'pesée complète' }}</div>
             </div>
         </div>
     </div>
@@ -60,7 +68,9 @@
                                 @else
                                     <th class="px-4 py-2">Lot</th>
                                 @endif
-                                <th class="px-4 py-2">Poids de corps</th>
+                                @unless ($racks)
+                                    <th class="px-4 py-2">Poids de corps</th>
+                                @endunless
                                 <th class="px-4 py-2">Catégorie</th>
                                 @foreach ($lifts as $lift)
                                     <th class="px-4 py-2 whitespace-nowrap">1re barre {{ \App\Models\Competition::LIFT_SHORT[$lift] }}</th>
@@ -68,12 +78,15 @@
                                 @foreach ($rackFields as $label)
                                     <th class="px-4 py-2 whitespace-nowrap">{{ $label }}</th>
                                 @endforeach
+                                @unless ($racks)
+                                    <th class="px-4 py-2 whitespace-nowrap" title="Concourt sans être classé ni battre de record (nationalité, pesée…)">Hors match</th>
+                                @endunless
                                 <th class="px-4 py-2 w-28"><span class="sr-only">État</span></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($entry['athletes'] as $athlete)
-                                @php $complete = $athlete->isWeighedIn(); @endphp
+                                @php $complete = $racks ? $athlete->hasRackSettings() : $athlete->isWeighedIn(); @endphp
                                 <tr data-pesee-row data-url="{{ route('admin.pesee.update', $athlete) }}"
                                     data-search="{{ mb_strtolower($athlete->prenom.' '.$athlete->nom.' '.$athlete->nom.' '.$athlete->prenom) }}"
                                     data-complete="{{ $complete ? '1' : '0' }}">
@@ -89,6 +102,8 @@
                                     </td>
                                     @if ($competition->usesBars())
                                         <td class="px-4 py-2 text-right font-semibold whitespace-nowrap">{{ $athlete->bar ? $athlete->bar->chargeFormatted().' kg' : '—' }}</td>
+                                    @elseif ($racks)
+                                        <td class="px-4 py-2 tabular-nums font-semibold">{{ $athlete->numero_tirage ?? '—' }}</td>
                                     @else
                                         <td class="px-4 py-2">
                                             <input type="number" min="1" max="999" step="1" data-field="numero_tirage" value="{{ $athlete->numero_tirage }}" placeholder="—"
@@ -96,11 +111,13 @@
                                                    class="w-16 border-gray-300 text-sm py-1 tabular-nums font-semibold">
                                         </td>
                                     @endif
-                                    <td class="px-4 py-2">
-                                        <input type="number" step="0.01" min="0" data-field="poids" value="{{ $athlete->poids }}" placeholder="—"
-                                               aria-label="Poids de corps de {{ $athlete->nomComplet() }}"
-                                               class="w-24 border-gray-300 text-sm py-1 tabular-nums">
-                                    </td>
+                                    @unless ($racks)
+                                        <td class="px-4 py-2">
+                                            <input type="number" step="0.01" min="0" data-field="poids" value="{{ $athlete->poids }}" placeholder="—"
+                                                   aria-label="Poids de corps de {{ $athlete->nomComplet() }}"
+                                                   class="w-24 border-gray-300 text-sm py-1 tabular-nums">
+                                        </td>
+                                    @endunless
                                     <td class="px-4 py-2 whitespace-nowrap text-gray-600" data-category>{{ $athlete->weightCategory?->displayName() ?? ($athlete->poids === null ? 'À peser' : 'Sans catégorie') }}</td>
                                     @php $openers = $competition->isIpf() ? $athlete->openers() : []; @endphp
                                     @foreach ($lifts as $lift)
@@ -117,8 +134,26 @@
                                                    class="w-16 border-gray-300 text-sm py-1 font-semibold">
                                         </td>
                                     @endforeach
+                                    {{-- Hors match : passe, mais sans classement ni record --}}
+                                    @unless ($racks)
+                                    <td class="px-4 py-2 whitespace-nowrap">
+                                        <label class="inline-flex items-center gap-1.5 text-sm">
+                                            <input type="checkbox" data-field="hors_match" @checked($athlete->hors_match)
+                                                   aria-label="{{ $athlete->nomComplet() }} hors match"
+                                                   class="border-gray-300 text-force-red focus:ring-force-red">
+                                            <span class="text-xs font-bold uppercase tracking-[.1em]">HM</span>
+                                        </label>
+                                        <select data-field="hors_match_motif" aria-label="Motif du hors match de {{ $athlete->nomComplet() }}"
+                                                @class(['ml-1 border-gray-300 text-xs py-1', 'hidden' => ! $athlete->hors_match])>
+                                            <option value="">Motif…</option>
+                                            @foreach (\App\Models\Athlete::OUT_OF_COMPETITION_REASONS as $key => $label)
+                                                <option value="{{ $key }}" @selected($athlete->hors_match_motif === $key)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    @endunless
                                     <td class="px-4 py-2 text-xs font-semibold whitespace-nowrap" data-status role="status">
-                                        @if ($complete)<span class="text-green-700">✓ Pesé</span>@endif
+                                        @if ($complete)<span class="text-green-700">{{ $racks ? '✓ Réglé' : '✓ Pesé' }}</span>@endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -131,9 +166,11 @@
 
     <script>
         (() => {
+            // Page Pesée ou page Racks : la même ligne, un autre état « complet ».
+            const racksPage = @js($racks);
             const csrf = document.querySelector('meta[name="csrf-token"]').content;
             const doneCounter = document.getElementById('pesee-done');
-            const inputs = () => [...document.querySelectorAll('tr[data-pesee-row]:not(.hidden) input[data-field]')];
+            const inputs = () => [...document.querySelectorAll('tr[data-pesee-row]:not(.hidden) input[data-field]:not([type=checkbox])')];
 
             const setStatus = (row, text, kind) => {
                 const cell = row.querySelector('[data-status]');
@@ -144,7 +181,12 @@
 
             const save = async (row) => {
                 const body = {};
-                row.querySelectorAll('input[data-field]').forEach((input) => { body[input.dataset.field] = input.value.trim() || null; });
+                row.querySelectorAll('input[data-field], select[data-field]').forEach((input) => {
+                    body[input.dataset.field] = input.type === 'checkbox' ? input.checked : (input.value.trim() || null);
+                });
+                // Motif du hors match : seulement quand la case est cochée.
+                const motif = row.querySelector('select[data-field="hors_match_motif"]');
+                if (motif) motif.classList.toggle('hidden', !body.hors_match);
                 setStatus(row, 'Enregistrement…', 'saving');
 
                 try {
@@ -159,10 +201,10 @@
                     }
 
                     row.querySelector('[data-category]').textContent = data.weight_category ?? (data.poids === null ? 'À peser' : 'Sans catégorie');
-                    const complete = Boolean(data.complete);
+                    const complete = Boolean(racksPage ? data.racks_complete : data.complete);
                     row.dataset.complete = complete ? '1' : '0';
                     doneCounter.textContent = document.querySelectorAll('tr[data-pesee-row][data-complete="1"]').length;
-                    setStatus(row, complete ? '✓ Pesé' : '✓ Enregistré', 'ok');
+                    setStatus(row, complete ? (racksPage ? '✓ Réglé' : '✓ Pesé') : '✓ Enregistré', 'ok');
                 } catch (e) {
                     setStatus(row, e.message, 'error');
                 }
@@ -171,12 +213,12 @@
             // A field is saved when it is left after a change (Tab, Entrée, clic ailleurs).
             document.addEventListener('change', (e) => {
                 const row = e.target.closest('tr[data-pesee-row]');
-                if (row && e.target.matches('input[data-field]')) save(row);
+                if (row && e.target.matches('input[data-field], select[data-field]')) save(row);
             });
 
             // Entrée = case suivante : on enchaîne les athlètes sans la souris.
             document.addEventListener('keydown', (e) => {
-                if (e.key !== 'Enter' || !e.target.matches('input[data-field]')) return;
+                if (e.key !== 'Enter' || !e.target.matches('input[data-field]:not([type=checkbox])')) return;
                 e.preventDefault();
                 const list = inputs();
                 const next = list[list.indexOf(e.target) + 1];

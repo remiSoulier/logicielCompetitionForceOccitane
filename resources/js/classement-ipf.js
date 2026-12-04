@@ -13,7 +13,8 @@ if (root) {
 
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const number = (kg) => (kg === null || kg === undefined ? '' : Number(kg).toLocaleString('fr-FR', { maximumFractionDigits: 2 }));
-    const rankBadge = (rank) => (rank === null ? '<span class="text-gray-300 font-bold">—</span>' : `<span class="fo-rank ${rank <= 3 ? 'fo-rank-podium' : ''} text-lg">${rank}</span>`);
+    const rankBadge = (rank, horsMatch = false) => (horsMatch ? '<span class="text-xs font-bold uppercase tracking-[.1em] text-gray-500" title="Hors match">HM</span>'
+        : rank === null ? '<span class="text-gray-300 font-bold">—</span>' : `<span class="fo-rank ${rank <= 3 ? 'fo-rank-podium' : ''} text-lg">${rank}</span>`);
     const name = (a) => `<span class="font-semibold">${escapeHtml(a.prenom)}</span> <span class="font-display text-lg fo-skew ${a.rank === null ? '' : 'text-force-red'}">${escapeHtml(a.nom)}</span>
         ${a.club ? `<span class="block text-xs text-gray-500">${escapeHtml(a.club)}</span>` : ''}`;
 
@@ -33,7 +34,7 @@ if (root) {
         const head = lifts.map((lift) => `<th colspan="3" class="px-1.5 py-2 text-center hidden md:table-cell">${LIFTS[lift]}</th>`).join('');
         const rows = group.athletes.map((a) => `
             <tr class="border-t border-gray-100 ${a.rank === null ? 'text-gray-500' : ''}">
-                <td class="pl-4 pr-2 py-2 w-14">${rankBadge(a.rank)}</td>
+                <td class="pl-4 pr-2 py-2 w-14">${rankBadge(a.rank, a.hors_match)}</td>
                 <td class="px-3 py-2">${name(a)}</td>
                 <td class="px-2 py-2 text-right tabular-nums text-gray-500 hidden sm:table-cell">${number(a.poids)}</td>
                 ${lifts.map((lift) => [0, 1, 2].map((i) => attempt(a.essais[lift]?.[i])).join('')).join('')}
@@ -61,7 +62,7 @@ if (root) {
     function bestTable(title, list) {
         const rows = list.map((a) => `
             <tr class="border-t border-gray-100">
-                <td class="pl-4 pr-2 py-2 w-14">${rankBadge(a.rank)}</td>
+                <td class="pl-4 pr-2 py-2 w-14">${rankBadge(a.rank, a.hors_match)}</td>
                 <td class="px-3 py-2">${name(a)}</td>
                 <td class="px-3 py-2 text-gray-500 hidden sm:table-cell">${escapeHtml(a.categorie ?? '—')}</td>
                 <td class="px-2 py-2 text-right tabular-nums text-gray-500 hidden sm:table-cell">${number(a.poids)}</td>

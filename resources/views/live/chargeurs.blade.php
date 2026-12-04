@@ -62,7 +62,8 @@
 
             {{-- Réglages du rack donnés à la pesée (squat, développé couché) --}}
             <div class="grid grid-cols-2 gap-[4vw] mt-[5vh] max-w-[70vw]" data-rack-setting>
-                @foreach (['rack' => 'Hauteur', 'securites' => 'Sécurités'] as $key => $label)
+                {{-- Pas de sécurités au squat : la hauteur du rack seule. --}}
+                @foreach ($competition?->mouvement === 'squat' ? ['rack' => 'Hauteur'] : ['rack' => 'Hauteur', 'securites' => 'Sécurités'] as $key => $label)
                     <div class="border-l-[1vh] border-force-black pl-[2vw]">
                         <div class="fo-kicker !text-force-black" style="font-size: 2.2vh">{{ $label }}</div>
                         <div class="flex items-baseline gap-[1.5vw]">
@@ -97,10 +98,12 @@
                 <dt class="fo-kicker !text-gray-300" style="font-size: 1.5vh">Hauteur</dt>
                 <dd id="ch-next-rack" class="font-display mt-[.6vh]" style="font-size: 5.5vh">—</dd>
             </div>
-            <div class="text-center" data-rack-setting>
-                <dt class="fo-kicker !text-gray-300" style="font-size: 1.5vh">Sécurités</dt>
-                <dd id="ch-next-securites" class="font-display mt-[.6vh]" style="font-size: 5.5vh">—</dd>
-            </div>
+            @unless ($competition?->mouvement === 'squat')
+                <div class="text-center" data-rack-setting>
+                    <dt class="fo-kicker !text-gray-300" style="font-size: 1.5vh">Sécurités</dt>
+                    <dd id="ch-next-securites" class="font-display mt-[.6vh]" style="font-size: 5.5vh">—</dd>
+                </div>
+            @endunless
         </dl>
     </footer>
 </div>

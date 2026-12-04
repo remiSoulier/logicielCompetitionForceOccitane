@@ -44,7 +44,7 @@ class ResultSheetService
                 'titre' => "{$group['groupe']['titre']} · barre ".self::kg($group['groupe']['charge']),
                 'colonnes' => ['Rang', 'Athlète', 'Club', 'Répétitions'],
                 'lignes' => collect($group['athletes'])->map(fn (array $a) => [
-                    $a['rank'] ?? '—', $a['nom_complet'], $a['club'] ?? '',
+                    $a['rank'] ?? (($a['hors_match'] ?? false) ? 'HM' : '—'), $a['nom_complet'], $a['club'] ?? '',
                     $a['statut'] === 'forfait' ? 'Forfait' : ($a['statut'] === 'termine' ? (string) $a['repetitions'] : '—'),
                 ])->all(),
             ])->all();
@@ -56,7 +56,7 @@ class ResultSheetService
                     'titre' => 'Classement général'.($title ? " · {$title}" : ''),
                     'colonnes' => ['Rang', 'Athlète', 'Club', 'Catégorie', 'Barre', 'Répétitions', 'Indice'],
                     'lignes' => $entries->map(fn (array $e) => [
-                        $e['rank'] ?? '—', $e['nom_complet'], $e['club'] ?? '', $e['categorie'] ?? '',
+                        $e['rank'] ?? (($e['hors_match'] ?? false) ? 'HM' : '—'), $e['nom_complet'], $e['club'] ?? '', $e['categorie'] ?? '',
                         self::kg($e['charge']), (string) $e['repetitions'], $e['indice'] === null ? '' : self::number($e['indice'], 2),
                     ])->all(),
                 ];
@@ -79,7 +79,7 @@ class ResultSheetService
             'titre' => $group['titre'],
             'colonnes' => ['Rang', 'Athlète', 'Club', 'PDC', ...$attemptHeads, $resultLabel, 'Points GL'],
             'lignes' => collect($group['athletes'])->map(fn (array $a) => [
-                $a['rank'] ?? '—', $a['nom_complet'], $a['club'] ?? '', $a['poids'] === null ? '' : self::kg($a['poids']),
+                $a['rank'] ?? (($a['hors_match'] ?? false) ? 'HM' : '—'), $a['nom_complet'], $a['club'] ?? '', $a['poids'] === null ? '' : self::kg($a['poids']),
                 ...collect($lifts)->flatMap(fn (string $lift) => array_map(
                     fn ($i) => self::attempt($a['essais'][$lift][$i] ?? null), [0, 1, 2],
                 ))->all(),
@@ -95,7 +95,7 @@ class ResultSheetService
                     'titre' => "Meilleur athlète · {$label} (points IPF GL)",
                     'colonnes' => ['Rang', 'Athlète', 'Club', 'Catégorie', 'PDC', $resultLabel, 'Points GL'],
                     'lignes' => collect($best)->map(fn (array $a) => [
-                        $a['rank'] ?? '—', $a['nom_complet'], $a['club'] ?? '', $a['categorie'] ?? '',
+                        $a['rank'] ?? (($a['hors_match'] ?? false) ? 'HM' : '—'), $a['nom_complet'], $a['club'] ?? '', $a['categorie'] ?? '',
                         $a['poids'] === null ? '' : self::kg($a['poids']), $result($a), self::number($a['gl'], 2),
                     ])->all(),
                 ];

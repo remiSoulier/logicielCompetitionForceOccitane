@@ -35,6 +35,8 @@ class Athlete extends Model
         'hauteur_securites_squat',
         'club',
         'equipement',
+        'hors_match',
+        'hors_match_motif',
         'ordre_passage',
         'statut',
     ];
@@ -47,6 +49,7 @@ class Athlete extends Model
             'age_category_manual' => 'boolean',
             'poids' => 'decimal:2',
             'numero_tirage' => 'integer',
+            'hors_match' => 'boolean',
         ];
     }
 
@@ -109,6 +112,15 @@ class Athlete extends Model
         return "{$this->ageCategory->nom} — {$this->weightCategory->displayName()}".($this->isEquipped() ? ' · Équipé' : '');
     }
 
+    /** Reasons of a « hors match » athlete (ticked at the weigh-in). */
+    public const OUT_OF_COMPETITION_REASONS = ['nationalite' => 'Nationalité', 'pesee' => 'Pesée', 'autre' => 'Autre'];
+
+    /** Lifts but is not ranked and cannot beat a record. */
+    public function isOutOfCompetition(): bool
+    {
+        return (bool) $this->hors_match;
+    }
+
     /** IPF division: equipped (single-ply) rather than classic (raw). */
     public function isEquipped(): bool
     {
@@ -150,15 +162,20 @@ class Athlete extends Model
      */
     public static function rackFields(Competition $competition): array
     {
-        // Max reps: one movement, the original columns (squat or bench).
+        // Max reps: one movement, the original columns. No safeties at the
+        // squat: only the rack height.
         if (! $competition->isIpf()) {
-            return $competition->usesRack() ? ['hauteur_rack' => 'Rack', 'hauteur_securites' => 'Sécurités'] : [];
+            if (! $competition->usesRack()) {
+                return [];
+            }
+
+            return $competition->mouvement === 'squat' ? ['hauteur_rack' => 'Rack'] : ['hauteur_rack' => 'Rack', 'hauteur_securites' => 'Sécurités'];
         }
 
         $fields = [];
 
         if (in_array('squat', $competition->lifts(), true)) {
-            $fields += ['hauteur_rack_squat' => 'Rack squat', 'hauteur_securites_squat' => 'Sécurités squat'];
+            $fields += ['hauteur_rack_squat' => 'Rack squat'];
         }
 
         return $fields + ['hauteur_rack' => 'Rack bench', 'hauteur_securites' => 'Sécurités bench'];
@@ -208,7 +225,13 @@ class Athlete extends Model
             return false;
         }
 
-        foreach (array_keys(self::rackFields($competition)) as $field) {
+        return true;
+    }
+
+    /** Every rack setting of the competition is given (page Racks). */
+    public function hasRackSettings(): bool
+    {
+        foreach (array_keys(self::rackFields($this->competition)) as $field) {
             if ($this->{$field} === null) {
                 return false;
             }

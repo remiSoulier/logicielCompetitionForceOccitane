@@ -32,7 +32,6 @@ class UpdateAthleteRequest extends FormRequest
             'hauteur_rack' => ['nullable', 'string', 'max:10'],
             'hauteur_securites' => ['nullable', 'string', 'max:10'],
             'hauteur_rack_squat' => ['nullable', 'string', 'max:10'],
-            'hauteur_securites_squat' => ['nullable', 'string', 'max:10'],
             // Empty = automatic detection from bodyweight / birth date.
             'weight_category_id' => [
                 'nullable', 'integer',

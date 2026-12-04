@@ -50,7 +50,8 @@ class OpenPowerliftingExportService
                 $athlete = $entry['athlete'];
                 $weight = $athlete->weightCategory;
                 $cells = [
-                    'Place' => $entry['rank'] !== null ? (string) $entry['rank'] : ($entry['sans_total'] ? 'DQ' : ''),
+                    // « Hors match »: G (guest) in OpenPowerlifting.
+                    'Place' => $athlete->isOutOfCompetition() ? 'G' : ($entry['rank'] !== null ? (string) $entry['rank'] : ($entry['sans_total'] ? 'DQ' : '')),
                     'Name' => self::clean(trim($athlete->prenom.' '.$athlete->nom)),
                     'Sex' => $athlete->sexe === 'F' ? 'F' : 'M',
                     'Division' => self::clean($athlete->ageCategory?->nom ?? ''),

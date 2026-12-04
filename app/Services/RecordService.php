@@ -30,7 +30,8 @@ class RecordService
         $weight = $athlete->weightCategory?->nom;
         $age = $athlete->ageCategory?->nom;
 
-        if (! $competition?->isIpf() || ! $competition->user_id || ! $weight || ! $age) {
+        // « Hors match »: no record (FFForce sporting rules).
+        if (! $competition?->isIpf() || ! $competition->user_id || ! $weight || ! $age || $athlete->isOutOfCompetition()) {
             return collect();
         }
 

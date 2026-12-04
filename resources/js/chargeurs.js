@@ -30,6 +30,8 @@ if (root) {
 
     // Réglage non donné à la pesée : un tiret et une mention, jamais une case vide.
     function setSetting(node, hint, value) {
+        // Pas de case « Sécurités » au squat.
+        if (!node) return;
         node.textContent = value ?? '—';
         node.classList.toggle('text-gray-300', value === null || value === undefined);
         if (hint) hint.textContent = value === null || value === undefined ? 'Non renseigné' : '';

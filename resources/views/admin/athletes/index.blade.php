@@ -180,6 +180,10 @@
                             <span class="whitespace-nowrap px-2 py-0.5 text-[11px] font-bold uppercase tracking-[.12em] {{ $statutClasses[$athlete->statut] }}">
                                 {{ $statutLabel($athlete) }}
                             </span>
+                            @if ($athlete->hors_match)
+                                <span class="whitespace-nowrap ml-1 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[.12em] border border-gray-400 text-gray-600"
+                                      title="Hors match{{ $athlete->hors_match_motif ? ' ('.\App\Models\Athlete::OUT_OF_COMPETITION_REASONS[$athlete->hors_match_motif].')' : '' }} : passe sans être classé">HM</span>
+                            @endif
                         </td>
                         <td class="px-3 py-2.5 text-right font-display text-xl">{{ $athlete->passages->sortByDesc('id')->first()?->repetitions ?? '—' }}</td>
                         <td class="px-3 py-2.5 text-right space-x-2 whitespace-nowrap">

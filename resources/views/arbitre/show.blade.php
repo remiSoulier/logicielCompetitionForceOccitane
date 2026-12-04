@@ -18,7 +18,11 @@
         .lampe-blanche { background: #fff; box-shadow: 0 0 2.5rem rgba(255, 255, 255, .55); border-color: #fff; }
         .lampe-rouge { background: #D71920; box-shadow: 0 0 2.5rem rgba(215, 25, 32, .6); border-color: #D71920; }
         .lampe-vide { background: #1c1c1c; }
-        [aria-pressed="true"].carton { outline: 5px solid #fff; outline-offset: 3px; }
+        /* Quatre ronds de vote : blanc (valide), rouge, bleu, jaune (refusé avec ce carton). */
+        .rond { width: min(34vw, 18vh, 11rem); height: min(34vw, 18vh, 11rem); border-radius: 9999px; border: 5px solid rgba(255, 255, 255, .25); }
+        .rond-blanche { background: #fff; box-shadow: 0 0 2rem rgba(255, 255, 255, .35); border-color: #fff; }
+        .rond:active { transform: scale(.96); }
+        .rond-petit { width: 3.5rem; height: 3.5rem; border-radius: 9999px; border: 3px solid rgba(255, 255, 255, .35); }
     </style>
 </head>
 <body class="bg-force-black text-white min-h-screen select-none">
@@ -55,20 +59,20 @@
             <div id="ab-charge" class="font-display text-6xl text-force-red mt-1"></div>
         </div>
 
-        {{-- Lampe blanche / rouge --}}
-        <div id="ab-vote" class="hidden flex-1 grid grid-rows-2 sm:grid-rows-1 sm:grid-cols-2 gap-4">
-            <button type="button" id="ab-white" class="bg-white text-force-black font-display text-5xl active:scale-[.98] transition">Blanche</button>
-            <button type="button" id="ab-red" class="bg-force-red text-white font-display text-5xl active:scale-[.98] transition">Rouge</button>
-        </div>
-
-        {{-- Cartons d'une lampe rouge --}}
-        <div id="ab-cards" class="hidden flex-1 flex flex-col gap-3">
-            <div class="fo-kicker !text-gray-300 text-center">Cartons (un ou plusieurs)</div>
-            <div id="ab-card-list" class="grid gap-3 flex-1"></div>
-            <div class="grid grid-cols-2 gap-3">
-                <button type="button" id="ab-cards-cancel" class="border-2 border-gray-500 py-4 font-bold uppercase tracking-[.12em] text-sm">Annuler</button>
-                <button type="button" id="ab-cards-send" class="bg-force-red py-4 font-bold uppercase tracking-[.12em] text-sm disabled:opacity-40" disabled>Envoyer le refus</button>
-            </div>
+        {{-- Quatre ronds : blanc = valide ; rouge, bleu, jaune = refusé avec ce carton --}}
+        <div id="ab-vote" class="hidden flex-1 grid grid-cols-2 gap-x-4 gap-y-4 place-items-center content-center">
+            <button type="button" data-vote="blanche" class="flex flex-col items-center gap-2" aria-label="Lampe blanche : essai valide">
+                <span class="rond rond-blanche"></span>
+                <span class="font-display text-2xl">Valide</span>
+                <span class="text-[11px] leading-snug">&nbsp;</span>
+            </button>
+            @foreach (['rouge' => 'Rouge', 'bleu' => 'Bleu', 'jaune' => 'Jaune'] as $card => $label)
+                <button type="button" data-vote="{{ $card }}" class="flex flex-col items-center gap-2 max-w-[44vw]" aria-label="Lampe rouge, carton {{ strtolower($label) }}">
+                    <span class="rond carton-{{ $card }}"></span>
+                    <span class="font-display text-2xl">{{ $label }}</span>
+                    <span data-reason="{{ $card }}" class="text-[11px] text-gray-300 text-center leading-snug line-clamp-3"></span>
+                </button>
+            @endforeach
         </div>
 
         {{-- Vote envoyé --}}
@@ -76,6 +80,11 @@
             <div id="ab-sent-light" class="lampe"></div>
             <div id="ab-sent-text" class="font-display text-3xl"></div>
             <div id="ab-sent-cards" class="flex flex-wrap justify-center gap-2"></div>
+            {{-- Refus : ajouter un autre carton d'une touche --}}
+            <div id="ab-add-cards" class="hidden flex flex-col items-center gap-2">
+                <div class="fo-kicker !text-gray-400 !text-[10px]">Ajouter un carton</div>
+                <div id="ab-add-list" class="flex gap-4"></div>
+            </div>
             <div id="ab-waiting" class="fo-kicker !text-gray-400"></div>
             <button type="button" id="ab-modify" class="text-xs font-bold uppercase tracking-[.12em] underline text-gray-300">Modifier mon vote</button>
         </div>

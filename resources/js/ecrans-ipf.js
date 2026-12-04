@@ -295,10 +295,13 @@ function chargeurs(root) {
             $('c-rack-label').textContent = attempt.mouvement === 'squat' ? 'Hauteur rack squat' : 'Hauteur rack bench';
             $('c-rack').textContent = attempt.rack.hauteur ?? '—';
             $('c-securites').textContent = attempt.rack.securites ?? '—';
+            // Pas de sécurités au squat.
+            $('c-securites-block').classList.toggle('hidden', attempt.mouvement === 'squat');
         }
 
         $('c-next').classList.toggle('hidden', following.length === 0);
-        $('c-next-list').replaceChildren(...following.slice(0, 3).map((a) => {
+        // L'actuel et juste le prochain.
+        $('c-next-list').replaceChildren(...following.slice(0, 1).map((a) => {
             const li = document.createElement('li');
             li.className = 'flex items-center gap-[2vw]';
             li.innerHTML = `<span class="font-display truncate leading-[1.2] pt-[.2em]" style="font-size: 3.6vh"></span>
@@ -308,7 +311,9 @@ function chargeurs(root) {
             li.children[0].textContent = a.nom_complet;
             li.children[1].textContent = kgText(a.charge_effective);
             plates(li.children[2], a.chargement, false);
-            li.children[3].textContent = a.rack ? `Rack ${a.rack.hauteur ?? '—'} · sécu ${a.rack.securites ?? '—'}` : '';
+            li.children[3].textContent = !a.rack ? '' : a.mouvement === 'squat'
+                ? `Rack ${a.rack.hauteur ?? '—'}`
+                : `Rack ${a.rack.hauteur ?? '—'} · sécu ${a.rack.securites ?? '—'}`;
             if (a.charge_effective !== attempt.charge_effective) li.children[1].classList.add('text-force-red');
             return li;
         }));
@@ -324,6 +329,23 @@ function chauffe(root) {
         if (current) {
             $('w-current-name').textContent = `${current.nom_complet} — ${LIFT_SHORT[current.mouvement]} ${current.numero}`;
             $('w-current-charge').textContent = kgText(current.charge_effective);
+        }
+
+        // Chrono de l'essai en cours, recalé sur l'horloge du serveur.
+        const clock = current ? secondsLeft(s.horloge_fin) : null;
+        $('w-clock').classList.toggle('hidden', clock === null);
+        if (clock !== null) {
+            $('w-clock').textContent = mmss(clock);
+            $('w-clock').classList.toggle('text-force-red', clock <= 10);
+        }
+
+        // Pause : le temps restant avant la reprise.
+        const p = s.competition?.pause;
+        const paused = p && p.statut !== 'aucune';
+        $('w-pause').classList.toggle('hidden', !paused);
+        if (paused) {
+            $('w-pause-headline').textContent = pauseHeadline(p, s.prochainGroupe);
+            $('w-pause-countdown').textContent = remainingSeconds(p) > 0 ? formatDuration(remainingSeconds(p)) : 'Reprise imminente';
         }
 
         const waiting = (s.ordre ?? []).filter((a) => a.statut === 'a_venir');

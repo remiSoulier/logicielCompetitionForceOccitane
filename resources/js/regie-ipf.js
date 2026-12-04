@@ -41,6 +41,8 @@ if (root) {
 
     function rackText(attempt) {
         if (!attempt?.rack || (attempt.rack.hauteur === null && attempt.rack.securites === null)) return null;
+        // Pas de sécurités au squat : la hauteur du rack seule.
+        if (attempt.mouvement === 'squat') return `${attempt.rack.hauteur ?? '—'}`;
         return `${attempt.rack.hauteur ?? '—'} · ${attempt.rack.securites ?? '—'}`;
     }
 
@@ -55,6 +57,7 @@ if (root) {
         $('ipf-attempt').textContent = attempt ? `${attempt.numero} / 3` : '—';
         $('ipf-charge').textContent = attempt ? kg(attempt.charge_effective) : '—';
         const rack = rackText(attempt);
+        $('ipf-rack-label').textContent = attempt?.mouvement === 'squat' ? 'Rack' : 'Rack · sécurités';
         $('ipf-rack-box').classList.toggle('hidden', !rack);
         $('ipf-rack').textContent = rack ?? '—';
         $('ipf-plates').textContent = attempt ? plates(attempt.chargement) : '';

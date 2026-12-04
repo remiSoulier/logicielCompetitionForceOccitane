@@ -167,6 +167,7 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
             Route::post('acces/{code}/remplacer', [AdminAccesController::class, 'replace'])->name('acces.replace');
 
             Route::get('pesee', [PeseeController::class, 'index'])->name('pesee.index');
+            Route::get('racks', [PeseeController::class, 'racks'])->name('racks.index');
             Route::patch('pesee/{athlete}', [PeseeController::class, 'update'])->name('pesee.update');
             Route::post('pesee/tirage', [PeseeController::class, 'drawLots'])->name('pesee.lots');
 

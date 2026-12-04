@@ -29,7 +29,8 @@
             ['route' => 'admin.ordre-passage.index', 'routes' => ['admin.ordre-passage.*'], 'label' => 'Ordre de passage', 'hint' => 'Groupes et ordre des athlètes'],
         ]],
         ['label' => 'Jour J', 'items' => [
-            ['route' => 'admin.pesee.index', 'routes' => ['admin.pesee.*'], 'label' => 'Pesée', 'hint' => 'Poids, rack, sécurités'],
+            ['route' => 'admin.pesee.index', 'routes' => ['admin.pesee.*'], 'label' => 'Pesée', 'hint' => $menuCompetition?->isIpf() ? 'Poids, n° de tirage, premières barres, hors match' : 'Poids de corps, hors match'],
+            ...($menuCompetition && \App\Models\Athlete::rackFields($menuCompetition) ? [['route' => 'admin.racks.index', 'routes' => ['admin.racks.*'], 'label' => 'Racks', 'hint' => $menuCompetition->mouvement === 'squat' && ! $menuCompetition->isIpf() ? 'Hauteur du rack' : 'Hauteur du rack, sécurités au bench']] : []),
             ['route' => 'regie.index', 'routes' => ['regie.index', 'regie.feuille', 'regie.passage'], 'label' => 'Régie', 'hint' => 'Passages, comptage, pause entre les groupes'],
             ...($menuCompetition?->isIpf() ? [['route' => 'jury', 'routes' => ['jury'], 'label' => 'Jury', 'hint' => 'Lampes et cartons, corrections, essais à refaire']] : []),
             ['route' => 'admin.acces.index', 'routes' => ['admin.acces.*'], 'label' => 'Accès régie et arbitres', 'hint' => 'Codes à usage unique, appareils connectés'],

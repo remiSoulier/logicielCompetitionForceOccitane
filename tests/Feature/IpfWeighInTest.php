@@ -92,8 +92,9 @@ class IpfWeighInTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/pesee')->assertOk()
             ->assertSee('Lot')
             ->assertSee('1re barre squat')->assertSee('1re barre bench')->assertSee('1re barre terre')
-            ->assertSee('Rack squat')->assertSee('Sécurités bench')
+            ->assertDontSee('Rack squat')
             ->assertSee('Tirer au sort');
+        $this->actingAs($this->admin)->get('/admin/racks')->assertOk()->assertSee('Rack squat')->assertSee('Sécurités bench')->assertDontSee('Tirer au sort');
     }
 
     public function test_a_complete_ipf_weigh_in(): void
@@ -104,16 +105,16 @@ class IpfWeighInTest extends TestCase
         $this->weighIn($athlete, [
             'poids' => 91.3, 'numero_tirage' => 7,
             'premiere_squat' => 200, 'premiere_bench' => 132.5, 'premiere_deadlift' => 240,
-            'hauteur_rack_squat' => '12', 'hauteur_securites_squat' => '9',
         ])
             ->assertOk()
             ->assertJsonPath('weight_category', 'Hommes -93 kg')
             ->assertJsonPath('premieres.bench', 132.5)
-            ->assertJsonPath('complete', false); // bench rack still missing
+            ->assertJsonPath('complete', true)          // weighed in
+            ->assertJsonPath('racks_complete', false);  // racks set apart
 
-        $this->weighIn($athlete, ['hauteur_rack' => '5', 'hauteur_securites' => '3'])
+        $this->weighIn($athlete, ['hauteur_rack_squat' => '12', 'hauteur_rack' => '5', 'hauteur_securites' => '3'])
             ->assertOk()
-            ->assertJsonPath('complete', true);
+            ->assertJsonPath('racks_complete', true);
 
         $athlete->refresh();
         $this->assertSame(7, $athlete->numero_tirage);

@@ -200,4 +200,53 @@ class AthleteImportTest extends TestCase
     {
         $this->asRegie(Competition::factory()->create())->get('/admin/athletes/import')->assertRedirect('/login');
     }
+
+    /** An IPF export: no bar column, an optional « Division » column. */
+    private function ipfCsv(array $rows, bool $division = true): UploadedFile
+    {
+        $header = '"Référence";"Prénom";"Nom";"Statut";"date_naissance (valeur)";"sexe (valeur)";"categorie_age (valeur)";"categorie (valeur)";"Club"'.($division ? ';"Division"' : '');
+        $lines = array_map(fn (array $r) => '"'.implode('";"', $division ? $r : array_slice($r, 0, 9)).'"', $rows);
+
+        return UploadedFile::fake()->createWithContent('ipf.csv', implode("\r\n", [$header, ...$lines])."\r\n");
+    }
+
+    public function test_an_ipf_competition_imports_without_bars_and_with_the_division(): void
+    {
+        $this->competition->update(['format' => 'force_3']);
+        $file = $this->ipfCsv([
+            ['ipf-1', 'Tom', 'Durand', 'CONFIRMED', '2002-07-02', 'h', 'senior', "'-66", 'Club A', 'Équipé'],
+            ['ipf-2', 'Inès', 'Roux', 'CONFIRMED', '1990-03-01', 'f', 'senior', "'-57", 'Club B', ''],
+        ]);
+
+        $this->actingAs($this->admin)->get('/admin/athletes/import')->assertSee('division (facultative)')->assertDontSee('La <strong>barre</strong>', false);
+        $this->actingAs($this->admin)->post('/admin/athletes/import/apercu', ['fichier' => $file])->assertOk()
+            ->assertSee('Division')->assertSee('Équipé')->assertSee('Classique')->assertDontSee('>Barre<', false);
+        $this->confirm($this->ipfCsv([
+            ['ipf-1', 'Tom', 'Durand', 'CONFIRMED', '2002-07-02', 'h', 'senior', "'-66", 'Club A', 'Équipé'],
+            ['ipf-2', 'Inès', 'Roux', 'CONFIRMED', '1990-03-01', 'f', 'senior', "'-57", 'Club B', ''],
+        ]))->assertSessionHas('success');
+
+        $tom = Athlete::where('nom', 'Durand')->firstOrFail();
+        $this->assertSame(['equipe', null, '-66 kg'], [$tom->equipement, $tom->bar_id, $tom->weightCategory->nom]);
+        $this->assertSame('classique', Athlete::where('nom', 'Roux')->value('equipement'));
+
+        // Imported again without the Division column: the division is kept.
+        $this->confirm($this->ipfCsv([['ipf-1', 'Tom', 'Durand', 'CONFIRMED', '2002-07-02', 'h', 'senior', "'-66", 'Club A']], false));
+        $this->assertSame('equipe', $tom->fresh()->equipement);
+    }
+
+    public function test_max_reps_ignores_the_division_and_needs_the_bar(): void
+    {
+        $header = self::HEADER.';"Division"';
+        $line = $this->line('ref-1', 'Tom', 'Durand', 'CONFIRMED', '2002-07-02', 'h', 'senior', '-66', '80').';"Équipé"';
+        $this->confirm(UploadedFile::fake()->createWithContent('p.csv', implode("\r\n", [$header, $line])."\r\n"));
+
+        $tom = Athlete::where('nom', 'Durand')->firstOrFail();
+        $this->assertSame('classique', $tom->equipement);
+        $this->assertNotNull($tom->bar_id);
+
+        // Without the bar column, a max reps file is refused.
+        $this->actingAs($this->admin)->post('/admin/athletes/import/apercu', ['fichier' => $this->ipfCsv([['x', 'A', 'B', 'CONFIRMED', '2000-01-01', 'h', 'senior', "'-66", 'C', '']])])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'barre'));
+    }
 }

@@ -83,7 +83,7 @@ class PauseService
         if ($competition->isIpf()) {
             $queue = app(AttemptService::class)->queue($competition, $platform);
 
-            return $queue ? ($queue['group']?->nom ?? 'Sans groupe') : null;
+            return $queue['group']?->nom ?? null;
         }
 
         foreach ($this->passageOrderService->plan($competition, $platform) as $entry) {

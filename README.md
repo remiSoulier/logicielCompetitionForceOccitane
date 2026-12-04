@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Alpine.js-3-8BC0D0?logo=alpinedotjs&logoColor=white" alt="Alpine.js 3">
   <img src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" alt="Vite 7">
   <img src="https://img.shields.io/badge/Docker-Mac_%7C_Windows-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/tests-339_%2B_11_navigateur-2EA44F" alt="339 tests et 11 tests navigateur">
+  <img src="https://img.shields.io/badge/tests-349_%2B_13_navigateur-2EA44F" alt="349 tests et 13 tests navigateur">
 </p>
 
 Application web qui gère en temps réel les compétitions du club Force
@@ -206,8 +206,10 @@ charge la plus légère d'abord, puis le plus petit n° de tirage.
   3e essai de soulevé de terre deux fois ; les autres essais sont figés.
 
 **Décision** : 1, 2 ou 3 arbitres votent sur tablette ou téléphone (page
-`/arbitre`, ouverte avec un code d'accès d'arbitre, sans compte), lampe blanche
-ou rouge avec les cartons IPF (rouge, bleu, jaune, motifs par mouvement).
+`/arbitre`, ouverte avec un code d'accès d'arbitre, sans compte) d'un seul
+geste sur **quatre ronds** : blanc (valide), rouge, bleu ou jaune (refusé avec
+ce carton IPF, motif du mouvement affiché sous chaque rond) ; un autre carton
+s'ajoute ensuite d'une touche, et le vote reste modifiable jusqu'au dernier.
 Essai valide avec 2 blanches sur 3 (3 arbitres), au moins une blanche (2
 arbitres, un partage est valide) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
 table peut décider à la place des tablettes et le jury corriger une décision.
@@ -226,6 +228,12 @@ le motif) et l'essai repasse à la charge correcte : à la **fin du tour**, ou
 **tout de suite avec 4 minutes** pour une tentative de record et le dernier
 essai du dernier mouvement (la table peut choisir l'un ou l'autre). Votes des
 arbitres et record signalé sont retirés.
+
+**Hors match** : une case de la pesée (motif : nationalité, pesée, autre).
+L'athlète passe normalement, figure aux classements avec son résultat mais
+sans rang (« HM »), sans décaler les autres, n'entre pas au meilleur athlète
+ni au classement général et ne peut pas battre de record. Feuille de
+résultats : « HM » ; export OpenPowerlifting : `G`.
 
 **Classements** :
 
@@ -318,9 +326,9 @@ compétition n'est pas clôturée, « Résultats officiels » ensuite.
 
 | Menu | Pages |
 |---|---|
-| Préparation | Compétition (date, lieu, barre à vide et colliers) · Catégories et barres · Athlètes · **Importer les inscriptions** (CSV de la plateforme, aperçu avant import, sans doublons) · Ordre de passage (groupes) |
+| Préparation | Compétition (date, lieu, barre à vide et colliers) · Catégories et barres · Athlètes · **Importer les inscriptions** (CSV de la plateforme, aperçu avant import, sans doublons ; barre obligatoire en max reps, division classique / équipé facultative en IPF) · Ordre de passage (groupes) |
 | Écrans | **Connecter un appareil** (`/appareils`) : QR code de chaque adresse (régie, écrans, classement, administration, page publique), à scanner ou à imprimer |
-| Jour J | **Pesée** (poids de corps, hauteur du rack et des sécurités, saisie rapide au clavier ; en IPF : n° de tirage, premières barres, racks squat et bench) · **Régie** (max reps : démarrer / compter / terminer ; IPF : barre chargée et chrono, décision de secours, ordre du tour, feuille de vague et annonces ; + bloc **pause**) · **Jury** (IPF : lampes et cartons, corrections, essais à refaire, historique) |
+| Jour J | **Pesée** (poids de corps, case **hors match** avec son motif, saisie rapide au clavier ; en IPF : n° de tirage, premières barres) · **Racks**, page à part (hauteur du rack et des sécurités, pas de sécurités au squat ; en IPF : rack squat, rack et sécurités bench) · **Régie** (max reps : démarrer / compter / terminer ; IPF : barre chargée et chrono, décision de secours, ordre du tour, feuille de vague et annonces ; + bloc **pause**) · **Jury** (IPF : lampes et cartons, corrections, essais à refaire, historique) |
 
 **Écrans** (publics, sans connexion). Chaque compétition a ses propres
 adresses, avec son code public de 6 caractères : `/c/{code}/live`,
@@ -348,11 +356,11 @@ leur code d'accès (l'organisateur choisit par des onglets).
 | Scène OBS « Préparation » | `/ecran/preparation` | Toujours le prochain athlète et sa charge |
 | Scène OBS « Passage » | `/ecran/passage` | **Bandeau bas d'écran** (format large ~5,5:1) : athlète, charge, répétitions, prochain ; entre deux passages, le dernier résultat |
 | Scène OBS « Pause » | `/ecran/pause` | Compte à rebours de la pause |
-| Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités, athlète suivant et alerte « Changement de charge » |
-| Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), leur barre et leur groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
+| Chargeurs-pareurs | `/chargeurs` | Charge, **disques par côté** aux couleurs IPF, hauteur du rack et des sécurités (hauteur seule au squat), athlète suivant et alerte « Changement de charge » |
+| Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc (en IPF avec le **chrono de l'essai**), **compte à rebours de la pause**, puis les 12 prochains avec leur rang (1 = le prochain), leur barre et leur groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
 | Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
 | Classement en ligne | page Vercel `/c/{code}` | Le même classement pour le public, sur téléphone, mis à jour par le serveur ; une page par compétition publiée (bouton « Publier en ligne » du tableau de bord) ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
-| Arbitre (IPF) | `/arbitre` | Tablette ou téléphone d'un arbitre, ouvert avec le code d'accès de son poste : lampe blanche / rouge, cartons, lampes de la décision |
+| Arbitre (IPF) | `/arbitre` | Tablette ou téléphone d'un arbitre, ouvert avec le code d'accès de son poste : quatre ronds (blanc, rouge, bleu, jaune) pour voter d'un geste, ajout d'un carton, lampes de la décision |
 
 En IPF, les mêmes adresses passent seules en version IPF : écran salle avec
 chrono, lampes et cartons, et feuille de la vague ; bandeau OBS avec chrono
@@ -606,8 +614,8 @@ compétition qui n'est pas terminée et demande confirmation.
 ## Tests
 
 ```bash
-php artisan test                    # 339 tests (SQLite en mémoire)
-./scripts/tests-navigateur.sh       # 11 tests dans un vrai Chrome (Laravel Dusk)
+php artisan test                    # 349 tests (SQLite en mémoire)
+./scripts/tests-navigateur.sh       # 13 tests dans un vrai Chrome (Laravel Dusk)
 ./scripts/couverture.sh             # couverture de code (PCOV), voir docs/couverture.md
 cd ../classement-en-ligne && npm test   # API du classement en ligne
 ```

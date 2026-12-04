@@ -65,11 +65,12 @@ class IpfScreensTest extends TestCase
             ->assertOk()
             ->assertJsonPath('ipf', true)
             ->assertJsonPath('en_cours.nom', 'Garcia')
-            ->assertJsonPath('en_cours.rack', ['hauteur' => '11', 'securites' => '8'])
+            // No safeties at the squat: the rack height only.
+            ->assertJsonPath('en_cours.rack', ['hauteur' => '11', 'securites' => null])
             ->assertJsonPath('en_cours.chargement.possible', true)
             ->assertJsonPath('prochain.nom', 'Martin')
             ->assertJsonPath('suivants.0.nom', 'Petit')
-            ->assertJsonPath('prochainGroupe', 'Sans groupe')
+            ->assertJsonPath('prochainGroupe', null) // no group: « Reprise de la compétition »
             ->assertJsonPath('lifts', ['squat', 'bench', 'deadlift'])
             ->assertJsonStructure(['horloge_fin', 'serveurMaintenant', 'feuille' => [['lot', 'essais', 'total', 'sans_total']]]);
     }

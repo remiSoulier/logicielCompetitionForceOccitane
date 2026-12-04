@@ -1,4 +1,5 @@
 import './bootstrap';
+import { formatDuration, pauseHeadline, remainingSeconds, syncClock } from './pause-clock';
 
 // Écran de la salle de chauffe : l'athlète sur le banc, puis les prochains
 // dans l'ordre de passage, avec leur rang (1 = le prochain à passer) et leur barre.
@@ -105,6 +106,7 @@ if (root) {
 
         const paused = (state.competition.pause?.statut ?? 'aucune') !== 'aucune';
         setState(paused ? 'Pause' : current ? 'En cours' : 'En attente', !paused && Boolean(current));
+        renderPause(state);
 
         if (state.attente.length === 0) {
             showMessage(current ? 'Dernier athlète en place' : 'Aucun athlète en attente');
@@ -116,10 +118,27 @@ if (root) {
         renderList(state.attente);
     }
 
+    // Pause : le temps restant avant la reprise, compté chaque seconde.
+    let lastState = null;
+    function renderPause(state) {
+        lastState = state;
+        const p = state.competition?.pause;
+        const paused = p && p.statut !== 'aucune';
+        $('cf-pause').classList.toggle('hidden', !paused);
+        if (!paused) return;
+        const seconds = remainingSeconds(p);
+        $('cf-pause-headline').textContent = pauseHeadline(p, state.prochainGroupe);
+        $('cf-pause-countdown').textContent = seconds > 0 ? formatDuration(seconds) : 'Reprise imminente';
+    }
+
     async function refresh() {
         const response = await fetch(chauffeUrl, { headers: { Accept: 'application/json' } });
-        render(await response.json());
+        const state = await response.json();
+        syncClock(state.serveurMaintenant);
+        render(state);
     }
+
+    setInterval(() => { if (lastState) renderPause(lastState); }, 1000);
 
     if (window.Echo && competitionId) {
         window.Echo.channel(`competition.${competitionId}`)

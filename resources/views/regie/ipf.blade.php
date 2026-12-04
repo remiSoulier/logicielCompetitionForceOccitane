@@ -56,7 +56,7 @@
                             <div id="ipf-charge" class="font-display text-6xl text-force-red">—</div>
                         </div>
                         <div id="ipf-rack-box">
-                            <div class="fo-kicker !text-[10px]">Rack · sécurités</div>
+                            <div id="ipf-rack-label" class="fo-kicker !text-[10px]">Rack · sécurités</div>
                             <div id="ipf-rack" class="font-display text-4xl">—</div>
                         </div>
                     </div>

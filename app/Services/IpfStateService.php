@@ -40,7 +40,7 @@ class IpfStateService
             ->first();
 
         return [
-            'competition' => $this->liveStateService->serializeCompetition($competition),
+            'competition' => $this->liveStateService->serializeCompetition($competition, $platform),
             'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
             'horloge_fin' => $platform->horloge_fin?->toIso8601ZuluString('millisecond'),
             'termine' => $queue === null,
@@ -53,7 +53,8 @@ class IpfStateService
             // The attempts after the next one in this round (loaders, warm-up room).
             'suivants' => $waiting->slice(1, 3)->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all(),
             // Announced during a break: the flight about to lift.
-            'prochainGroupe' => $queue ? ($queue['group']?->nom ?? 'Sans groupe') : null,
+            // No group: « Reprise de la compétition » (not « Reprise avec Sans groupe »).
+            'prochainGroupe' => $queue['group']?->nom ?? null,
             'lifts' => $competition->lifts(),
             'ordre' => $queue ? $queue['attempts']->map(fn (Attempt $a) => $this->serializeAttempt($a, $competition))->values()->all() : [],
             'feuille' => $queue ? $this->sheet($queue) : [],
@@ -145,11 +146,11 @@ class IpfStateService
         return ['records' => $this->recordService->labels($this->recordService->threatened($attempt, $charge), $competition), 'records_battus' => false];
     }
 
-    /** Rack settings of the lift: squat and bench press only. */
+    /** Rack settings of the lift: squat (height only, no safeties) and bench press. */
     private function rack(Athlete $athlete, string $lift): ?array
     {
         return match ($lift) {
-            'squat' => ['hauteur' => $athlete->hauteur_rack_squat, 'securites' => $athlete->hauteur_securites_squat],
+            'squat' => ['hauteur' => $athlete->hauteur_rack_squat, 'securites' => null],
             'bench' => ['hauteur' => $athlete->hauteur_rack, 'securites' => $athlete->hauteur_securites],
             default => null,
         };

@@ -48,7 +48,7 @@
                     <div id="c-rack-label" class="fo-kicker !text-force-black" style="font-size: 2.2vh">Hauteur</div>
                     <div id="c-rack" class="font-display leading-none mt-[1vh]" style="font-size: 15vh">—</div>
                 </div>
-                <div class="border-l-[1vh] border-force-black pl-[2vw]">
+                <div id="c-securites-block" class="border-l-[1vh] border-force-black pl-[2vw]">
                     <div class="fo-kicker !text-force-black" style="font-size: 2.2vh">Sécurités</div>
                     <div id="c-securites" class="font-display leading-none mt-[1vh]" style="font-size: 15vh">—</div>
                 </div>
@@ -56,9 +56,9 @@
         </div>
     </main>
 
-    {{-- Essais suivants : anticiper les changements de charge --}}
+    {{-- L'essai suivant seulement : anticiper le changement de charge --}}
     <footer id="c-next" class="hidden bg-force-charcoal text-white px-[4vw] py-[2vh]">
-        <div class="fo-kicker !text-force-red" style="font-size: 1.8vh">Ensuite</div>
+        <div class="fo-kicker !text-force-red" style="font-size: 1.8vh">Prochain</div>
         <ol id="c-next-list" class="mt-[1vh] grid gap-[1vh]"></ol>
     </footer>
 </div>

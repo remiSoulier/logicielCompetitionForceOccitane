@@ -45,7 +45,7 @@
                 <tr>
                     <th class="px-4 py-2 w-16">Ligne</th>
                     <th class="px-4 py-2">Athlète</th>
-                    <th class="px-4 py-2">Barre</th>
+                    <th class="px-4 py-2">{{ $competition->usesBars() ? 'Barre' : 'Division' }}</th>
                     <th class="px-4 py-2">Âge</th>
                     <th class="px-4 py-2">Poids (provisoire)</th>
                     <th class="px-4 py-2">Résultat</th>
@@ -55,7 +55,9 @@
                 @foreach ($plan as $entry)
                     @php
                         $data = $entry['data'];
-                        $bar = $data ? $competition->bars->firstWhere('id', $data['bar_id']) : null;
+                        $bar = $data && isset($data['bar_id']) ? $competition->bars->firstWhere('id', $data['bar_id']) : null;
+                        // IPF : division du fichier, sinon celle de l'athlète déjà inscrit, sinon classique.
+                        $equipped = ($data['equipement'] ?? $entry['athlete']?->equipement ?? 'classique') === 'equipe';
                         $age = $data ? $competition->ageCategories->firstWhere('id', $data['age_category_id']) : null;
                         $weight = $data && array_key_exists('weight_category_id', $data) ? $competition->weightCategories->firstWhere('id', $data['weight_category_id']) : null;
                         [$label, $classes] = $actions[$entry['action']];
@@ -69,7 +71,11 @@
                             </span>
                             @if ($data)<span class="block text-xs text-gray-500">{{ \Carbon\Carbon::parse($data['date_naissance'])->format('d/m/Y') }}</span>@endif
                         </td>
-                        <td class="px-4 py-2.5 font-semibold whitespace-nowrap">{{ $bar ? $bar->chargeFormatted().' kg' : '—' }}</td>
+                        @if ($competition->usesBars())
+                            <td class="px-4 py-2.5 font-semibold whitespace-nowrap">{{ $bar ? $bar->chargeFormatted().' kg' : '—' }}</td>
+                        @else
+                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $data ? ($equipped ? 'Équipé' : 'Classique') : '—' }}</td>
+                        @endif
                         <td class="px-4 py-2.5 whitespace-nowrap">{{ $age?->nom ?? '—' }}</td>
                         <td class="px-4 py-2.5 whitespace-nowrap">
                             @if ($data && ! array_key_exists('weight_category_id', $data))

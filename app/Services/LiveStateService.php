@@ -34,7 +34,7 @@ class LiveStateService
         $previousAthlete = $this->competitionService->getPreviousAthlete($competition, $platform);
 
         return [
-            'competition' => $this->serializeCompetition($competition),
+            'competition' => $this->serializeCompetition($competition, $platform),
             'currentAthlete' => $this->serializeAthlete($currentAthlete),
             'currentPassage' => $currentPassage ? $this->serializePassage($currentPassage) : null,
             'nextAthlete' => $this->serializeAthlete($nextAthlete),
@@ -65,13 +65,16 @@ class LiveStateService
             ->map(fn (array $pair, int $index) => $this->serializeAthlete($pair[0]) + ['rang' => $index + 1, 'groupe' => $pair[1]]);
 
         return [
-            'competition' => $this->serializeCompetition($competition),
+            'competition' => $this->serializeCompetition($competition, $platform),
             'currentAthlete' => $this->serializeAthlete($current),
             'attente' => $waiting->all(),
+            // Break countdown on the warm-up screen: group resuming, server clock.
+            'prochainGroupe' => $platform->hasPause() ? $this->pauseService->nextGroupName($competition, $platform) : null,
+            'serveurMaintenant' => now()->toIso8601ZuluString('millisecond'),
         ];
     }
 
-    public function serializeCompetition(Competition $competition): array
+    public function serializeCompetition(Competition $competition, ?Platform $platform = null): array
     {
         return [
             'id' => $competition->id,
@@ -86,7 +89,8 @@ class LiveStateService
             'rack' => $competition->usesRack(),
             'en_place' => $competition->enPlaceLabel(),
             'classement_general' => $competition->hasGeneralRanking(),
-            'pause' => $competition->pauseState(),
+            // The break of the screen's platform (the first one by default).
+            'pause' => ($platform ?? $competition->platform())->pauseState(),
             // Club name and colour of the organiser (online page, screens).
             'theme' => ['nom' => ($theme = Theme::of($competition->owner))->nom, 'couleur' => $theme->couleur],
         ];

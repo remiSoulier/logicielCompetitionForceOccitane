@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Events\CompetitionUpdated;
+use App\Events\RankingUpdated;
 use App\Exceptions\DomainActionException;
 use App\Http\Controllers\Controller;
 use App\Models\Athlete;
@@ -34,7 +35,23 @@ class PeseeController extends Controller
         private WeighInService $weighInService,
     ) {}
 
+    /** Weigh-in: bodyweight, lot, openers, « hors match ». */
     public function index(): View
+    {
+        return $this->page('pesee');
+    }
+
+    /** Rack settings (squat, bench press), apart from the weigh-in. */
+    public function racks(): View|RedirectResponse
+    {
+        if (! Athlete::rackFields($this->currentCompetitionService->getOrFail())) {
+            return redirect()->route('admin.pesee.index')->with('error', 'Pas de rack pour ce mouvement.');
+        }
+
+        return $this->page('racks');
+    }
+
+    private function page(string $mode): View
     {
         $competition = $this->currentCompetitionService->getOrFail();
         $plan = $this->passageOrderService->plan($competition)->filter(fn (array $entry) => $entry['athletes']->isNotEmpty())->values();
@@ -44,11 +61,12 @@ class PeseeController extends Controller
 
         return view('admin.pesee.index', [
             'competition' => $competition,
+            'mode' => $mode,
             'plan' => $plan,
-            'rackFields' => Athlete::rackFields($competition),
-            'lifts' => $competition->isIpf() ? $competition->lifts() : [],
+            'rackFields' => $mode === 'racks' ? Athlete::rackFields($competition) : [],
+            'lifts' => $mode === 'pesee' && $competition->isIpf() ? $competition->lifts() : [],
             'total' => $athletes->count(),
-            'done' => $athletes->filter(fn (Athlete $athlete) => $athlete->isWeighedIn())->count(),
+            'done' => $athletes->filter(fn (Athlete $athlete) => $mode === 'racks' ? $athlete->hasRackSettings() : $athlete->isWeighedIn())->count(),
         ]);
     }
 
@@ -59,6 +77,9 @@ class PeseeController extends Controller
             'poids' => ['nullable', 'numeric', 'min:0'],
             'hauteur_rack' => ['nullable', 'string', 'max:10'],
             'hauteur_securites' => ['nullable', 'string', 'max:10'],
+            // « Hors match » (nationality, weigh-in…): lifts, not ranked.
+            'hors_match' => ['sometimes', 'boolean'],
+            'hors_match_motif' => ['nullable', Rule::in(array_keys(Athlete::OUT_OF_COMPETITION_REASONS))],
         ];
 
         if ($competition->isIpf()) {
@@ -68,7 +89,6 @@ class PeseeController extends Controller
                     Rule::unique('athletes', 'numero_tirage')->where('competition_id', $competition->id)->ignore($athlete->id),
                 ],
                 'hauteur_rack_squat' => ['nullable', 'string', 'max:10'],
-                'hauteur_securites_squat' => ['nullable', 'string', 'max:10'],
             ];
             foreach ($competition->lifts() as $lift) {
                 $rules["premiere_{$lift}"] = ['nullable', 'numeric'];
@@ -78,6 +98,9 @@ class PeseeController extends Controller
         $data = $request->validate($rules, ['numero_tirage.unique' => 'Ce numéro de tirage est déjà pris.']);
         $openers = collect($data)->filter(fn ($value, string $key) => str_starts_with($key, 'premiere_'));
         $athlete->fill(collect($data)->except($openers->keys())->all());
+        if (! $athlete->hors_match) {
+            $athlete->hors_match_motif = null;
+        }
 
         // The bodyweight measured at the weigh-in can change the weight
         // category, unless the admin chose it by hand.
@@ -102,13 +125,15 @@ class PeseeController extends Controller
         // The loaders' screen shows these settings: refresh it.
         if ($competition->isEnCours()) {
             rescue(fn () => CompetitionUpdated::dispatch($competition));
+            rescue(fn () => RankingUpdated::dispatch($competition->id));
         }
 
         return response()->json([
-            ...$athlete->only(['poids', 'numero_tirage', 'hauteur_rack', 'hauteur_securites', 'hauteur_rack_squat', 'hauteur_securites_squat']),
+            ...$athlete->only(['poids', 'numero_tirage', 'hauteur_rack', 'hauteur_securites', 'hauteur_rack_squat', 'hors_match', 'hors_match_motif']),
             'premieres' => $competition->isIpf() ? $athlete->openers() : [],
             'weight_category' => $athlete->weightCategory?->displayName(),
             'complete' => $athlete->isWeighedIn(),
+            'racks_complete' => $athlete->hasRackSettings(),
         ]);
     }
 

@@ -181,12 +181,16 @@ class AthleteImportService
                 'nom' => $row['nom'],
                 'sexe' => $sexe,
                 'date_naissance' => $birthDate->toDateString(),
-                'bar_id' => $bar?->id,
             ];
+            // Max reps: the bar chosen at registration (none in IPF).
+            if ($withBars) {
+                $data['bar_id'] = $bar?->id;
+            }
             if (($row['club'] ?? '') !== '') {
                 $data['club'] = $row['club'];
             }
-            if (($row['equipement'] ?? '') !== '') {
+            // IPF division (« Équipé » / « Classique »): ignored in max reps.
+            if ($competition->isIpf() && ($row['equipement'] ?? '') !== '') {
                 $data['equipement'] = preg_match('/^equip|^eq$|single|ply/i', Str::ascii(trim($row['equipement']))) ? 'equipe' : 'classique';
             }
 

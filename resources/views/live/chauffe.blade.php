@@ -51,6 +51,13 @@
         <div id="cf-current-bar" class="font-display ml-auto shrink-0" style="font-size: var(--cf-current)"></div>
     </section>
 
+    {{-- Pause entre les groupes : compte à rebours --}}
+    <section id="cf-pause" class="hidden mx-4 md:mx-[4vw] mt-3 md:mt-[2vh] bg-force-red text-white px-3 md:px-[2.5vw] py-2 md:py-[1.6vh] flex items-center gap-3 md:gap-[2.5vw]">
+        <div class="fo-band-black shrink-0" style="font-size: var(--cf-band)"><span class="font-bold uppercase tracking-[.15em]">Pause</span></div>
+        <div id="cf-pause-headline" class="font-display truncate leading-[1.2] pt-[.2em] min-w-0" style="font-size: var(--cf-current)">—</div>
+        <div id="cf-pause-countdown" class="font-display ml-auto shrink-0 tabular-nums" style="font-size: calc(var(--cf-current) * 1.3)">—</div>
+    </section>
+
     <main class="flex-1 flex flex-col px-4 md:px-[4vw] pt-3 md:pt-[1.5vh] pb-4 md:pb-[2vh] min-h-0">
         <div id="cf-message" class="hidden flex-1 flex items-center justify-center">
             <div id="cf-message-text" class="font-display text-gray-400 text-center" style="font-size: var(--cf-message)">—</div>

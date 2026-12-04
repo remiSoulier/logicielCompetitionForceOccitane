@@ -45,8 +45,8 @@ class DerouleIpfTest extends DuskTestCase
             $arbitre->resize(390, 844)
                 ->visit('/acces/'.$code->code)
                 ->click('form button[type=submit]')
-                ->waitFor('#ab-white:not(.hidden)', 10)
-                ->click('#ab-white')
+                ->waitFor('#ab-vote:not(.hidden)', 10)
+                ->click('[data-vote="blanche"]')
                 ->waitUntil('document.querySelector("#ab-result-text").textContent.includes("valide")', 10);
 
             $salle->resize(1920, 1080)

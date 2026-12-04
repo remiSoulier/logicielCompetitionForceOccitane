@@ -148,7 +148,8 @@ class IpfRankingService
         $lists = [];
         foreach ([false, true] as $equipped) {
             foreach (['F', 'M'] as $sexe) {
-                $group = $entries->filter(fn (array $e) => $e['athlete']->sexe === $sexe && $e['equipe'] === $equipped && $e['gl'] !== null);
+                $group = $entries->filter(fn (array $e) => $e['athlete']->sexe === $sexe && $e['equipe'] === $equipped && $e['gl'] !== null
+                    && ! $e['athlete']->isOutOfCompetition());
                 if (! $equipped || $entries->contains(fn (array $e) => $e['equipe'])) {
                     $lists[$sexe.($equipped ? '-equipe' : '')] = $this->rank($group, fn (array $e) => $e['gl'])->values();
                 }
@@ -173,6 +174,8 @@ class IpfRankingService
     {
         $sorted = $entries->sortBy([
             fn (array $a, array $b) => ($result($a) === null) <=> ($result($b) === null),
+            // « Hors match » after the ranked athletes, never ranked.
+            fn (array $a, array $b) => $a['athlete']->isOutOfCompetition() <=> $b['athlete']->isOutOfCompetition(),
             fn (array $a, array $b) => $a['sans_total'] <=> $b['sans_total'],
             fn (array $a, array $b) => $result($b) <=> $result($a),
             fn (array $a, array $b) => ($a['bodyweight'] ?? INF) <=> ($b['bodyweight'] ?? INF),
@@ -183,7 +186,7 @@ class IpfRankingService
         $rank = 0;
 
         return $sorted->map(function (array $e) use ($result, &$rank) {
-            return $e + ['rank' => $result($e) === null ? null : ++$rank];
+            return $e + ['rank' => $result($e) === null || $e['athlete']->isOutOfCompetition() ? null : ++$rank];
         });
     }
 
@@ -209,6 +212,7 @@ class IpfRankingService
             'total' => $e['total'],
             'sans_total' => $e['sans_total'],
             'abandon' => $e['abandon'],
+            'hors_match' => $e['athlete']->isOutOfCompetition(),
             'termine' => $e['termine'],
             'gl' => $e['gl'],
             'equipe' => $e['equipe'],

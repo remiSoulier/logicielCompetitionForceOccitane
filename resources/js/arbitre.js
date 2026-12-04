@@ -1,7 +1,9 @@
 import './bootstrap';
 
-// Page arbitre : choix du poste, lampe blanche ou rouge (avec cartons IPF),
-// puis les lampes de tous les arbitres, révélées ensemble.
+// Page arbitre : choix du poste, puis quatre ronds pour voter d'un geste :
+// blanc (valide), rouge, bleu ou jaune (refusé avec ce carton IPF) ; un
+// carton s'ajoute ensuite d'une touche. Les lampes de tous les arbitres
+// apparaissent ensemble.
 const root = document.getElementById('arbitre-root');
 
 if (root) {
@@ -26,8 +28,7 @@ if (root) {
     let autoClaimed = false;
     let state = null;
     let busy = false;
-    let editing = false; // choix des cartons ou modification du vote en cours
-    let selectedCards = new Set();
+    let editing = false; // modification du vote en cours
     let clockOffset = 0;
 
     const kg = (value) => (value === null || value === undefined ? '' : `${Number(value).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} kg`);
@@ -73,23 +74,26 @@ if (root) {
         return span;
     }
 
-    function renderCards(lift) {
+    // Motif de chaque carton pour le mouvement de l'essai, sous son rond.
+    function renderReasons(lift) {
         const reasons = state.cartons[lift] ?? {};
-        $('ab-card-list').replaceChildren(...Object.entries(reasons).map(([card, reason]) => {
+        root.querySelectorAll('[data-reason]').forEach((node) => { node.textContent = reasons[node.dataset.reason] ?? ''; });
+    }
+
+    // Refus envoyé : les autres cartons, à ajouter d'une touche.
+    function renderAddCards() {
+        const mine = state.mon_vote;
+        const others = mine && !mine.blanche ? ['rouge', 'bleu', 'jaune'].filter((c) => !(mine.cartons ?? []).includes(c)) : [];
+        show('ab-add-cards', others.length > 0);
+        $('ab-add-list').replaceChildren(...others.map((card) => {
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = `carton carton-${card} text-left px-5 py-4`;
-            button.setAttribute('aria-pressed', String(selectedCards.has(card)));
-            button.innerHTML = '<span class="block font-display text-3xl"></span><span class="block text-sm font-semibold opacity-90"></span>';
-            button.children[0].textContent = cardName[card];
-            button.children[1].textContent = reason;
-            button.addEventListener('click', () => {
-                selectedCards.has(card) ? selectedCards.delete(card) : selectedCards.add(card);
-                renderCards(lift);
-            });
+            button.className = `rond-petit carton-${card}`;
+            button.setAttribute('aria-label', `Ajouter le carton ${cardName[card].toLowerCase()}`);
+            button.title = cardName[card];
+            button.addEventListener('click', () => vote(false, [...(mine.cartons ?? []), card]));
             return button;
         }));
-        $('ab-cards-send').disabled = selectedCards.size === 0;
     }
 
     function renderLights(target, lights) {
@@ -140,21 +144,20 @@ if (root) {
         $('ab-athlete').textContent = shown ? shown.nom_complet : '—';
         $('ab-charge').textContent = shown ? kg(shown.charge) : '';
 
-        const cardsOpen = $('ab-cards').dataset.open === '1';
         const voted = attempt && state.mon_vote && !editing;
-        show('ab-vote', Boolean(attempt) && !voted && !cardsOpen);
-        show('ab-cards', Boolean(attempt) && cardsOpen);
+        show('ab-vote', Boolean(attempt) && !voted);
         show('ab-sent', Boolean(voted));
         show('ab-result', !attempt && Boolean(result));
         show('ab-idle', !attempt && !result);
 
-        if (attempt && cardsOpen) renderCards(attempt.mouvement);
+        if (attempt) renderReasons(attempt.mouvement);
 
         if (voted) {
             const white = state.mon_vote.blanche;
             $('ab-sent-light').className = `lampe ${white ? 'lampe-blanche' : 'lampe-rouge'}`;
             $('ab-sent-text').textContent = white ? 'Blanche envoyée' : 'Rouge envoyée';
             $('ab-sent-cards').replaceChildren(...(state.mon_vote.cartons ?? []).map(chip));
+            renderAddCards();
             $('ab-waiting').textContent = `En attente des autres arbitres · ${state.votes_recus} / ${state.votes_attendus}`;
         }
 
@@ -166,11 +169,6 @@ if (root) {
         }
     }
 
-    function closeCards() {
-        $('ab-cards').dataset.open = '0';
-        selectedCards = new Set();
-    }
-
     async function refresh() {
         const response = await window.axios.get(urls.state, { params: { poste: post, appareil: device } });
         state = response.data;
@@ -178,7 +176,6 @@ if (root) {
         // L'essai a changé (ou est jugé) : on referme une saisie en cours.
         if (!state.essai || (editing && state.essai.id !== editing)) {
             editing = false;
-            closeCards();
         }
         render();
     }
@@ -211,18 +208,16 @@ if (root) {
         send(async () => {
             await window.axios.post(urls.vote, { poste: post, appareil: device, blanche: white, cartons: cards });
             editing = false;
-            closeCards();
         });
     }
 
-    $('ab-white').addEventListener('click', () => vote(true));
-    $('ab-red').addEventListener('click', () => {
-        $('ab-cards').dataset.open = '1';
-        editing = state.essai?.id ?? false;
-        render();
+    // Un geste : blanc = valide ; rouge, bleu, jaune = refusé avec ce carton.
+    root.querySelectorAll('[data-vote]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const choice = button.dataset.vote;
+            choice === 'blanche' ? vote(true) : vote(false, [choice]);
+        });
     });
-    $('ab-cards-cancel').addEventListener('click', () => { closeCards(); render(); });
-    $('ab-cards-send').addEventListener('click', () => vote(false, [...selectedCards]));
     $('ab-modify').addEventListener('click', () => { editing = state.essai?.id ?? false; render(); });
     $('ab-change-post').addEventListener('click', () => {
         post = null;

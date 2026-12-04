@@ -123,6 +123,7 @@ class GeneralRankingService
             ->sortBy([
                 fn ($a, $b) => $sectionOrder[$a['section']] <=> $sectionOrder[$b['section']],
                 fn ($a, $b) => ($a['index'] === null) <=> ($b['index'] === null),
+                fn ($a, $b) => $a['athlete']->isOutOfCompetition() <=> $b['athlete']->isOutOfCompetition(),
                 fn ($a, $b) => $b['index'] <=> $a['index'],
                 fn ($a, $b) => $a['athlete']->nom <=> $b['athlete']->nom,
             ])
@@ -154,7 +155,8 @@ class GeneralRankingService
         $last = [];
 
         return $entries->map(function (array $entry) use ($field, $scope, &$seen, &$last) {
-            if ($entry['index'] === null) {
+            // No index yet, or « hors match »: listed without a rank.
+            if ($entry['index'] === null || $entry['athlete']->isOutOfCompetition()) {
                 return $entry + [$field => null];
             }
 
@@ -209,6 +211,7 @@ class GeneralRankingService
             'section' => $entry['section'],
             'section_titre' => $entry['section_titre'],
             'rank' => $entry['rank'],
+            'hors_match' => $entry['athlete']->isOutOfCompetition(),
             'groupe' => $entry['groupe'],
             'groupe_ordre' => $entry['groupe_ordre'] === PHP_INT_MAX ? null : $entry['groupe_ordre'],
             'rank_groupe' => $entry['rank_groupe'],

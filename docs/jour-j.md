@@ -44,10 +44,13 @@ connectent par le réseau local, avec l'IP fixe du serveur.
       Les écrans de chaque compétition ont leur adresse propre
       (`…/c/{code}/live`) : régler OBS et les écrans avec ces adresses-là. Les
       adresses courtes du lanceur (`/live`…) mènent à la compétition en cours.
-- [ ] **Pesée** : dans l'administration, page « Pesée » : poids de corps,
-      hauteur du rack et des sécurités de chaque athlète (Entrée passe à la case
+- [ ] **Pesée** : dans l'administration, page « Pesée » : poids de corps de
+      chaque athlète, case **hors match** si besoin (Entrée passe à la case
       suivante, chaque ligne s'enregistre seule). Le compteur en haut indique
-      combien d'athlètes ont leurs réglages.
+      combien d'athlètes sont pesés.
+- [ ] **Racks** : page « Racks » (Jour J), à part de la pesée : hauteur du
+      rack et des sécurités (pas de sécurités au squat). Compteur « racks
+      réglés ».
 - [ ] **Classement en ligne** (si configuré) : `docker compose logs en-ligne`
       affiche « Classement en ligne mis à jour » ; ouvrir la page
       publique sur un téléphone pour vérifier.
@@ -127,10 +130,12 @@ du `.env`) devant la commande.
 
 **À la pesée** (page Pesée)
 
-- [ ] Poids de corps, **n° de tirage** (bouton « Tirer au sort les numéros
-      manquants », relançable après une inscription tardive), **premières
-      barres** de chaque mouvement (multiples de 2,5 kg) et hauteurs de **rack
-      et sécurités** du squat et du bench. « ✓ Pesé » quand tout est saisi.
+- [ ] Pesée : poids de corps, **n° de tirage** (bouton « Tirer au sort les
+      numéros manquants », relançable après une inscription tardive),
+      **premières barres** de chaque mouvement (multiples de 2,5 kg), hors
+      match. « ✓ Pesé » quand tout est saisi.
+- [ ] Racks (page à part) : **rack squat**, **rack et sécurités bench**.
+      « ✓ Réglé » quand tout est saisi.
 
 **Avant le début**
 
