@@ -10,6 +10,7 @@ use App\Models\Bar;
 use App\Models\Competition;
 use App\Models\PassageGroup;
 use App\Models\PassageGroupCategory;
+use App\Models\Platform;
 use App\Models\WeightCategory;
 use Closure;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class EnsureCompetitionOwnership
             $value instanceof WeightCategory, $value instanceof AgeCategory => $value->competition,
             $value instanceof PassageGroupCategory => $value->group?->competition,
             $value instanceof Attempt => $value->athlete?->competition,
-            $value instanceof AccessCode => $value->competition,
+            $value instanceof AccessCode, $value instanceof Platform => $value->competition,
             default => null,
         };
     }

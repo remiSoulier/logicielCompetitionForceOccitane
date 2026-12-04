@@ -306,7 +306,13 @@ adresses, avec son code public de 6 caractères : `/c/{code}/live`,
 compétition en cours ; la page **Connecter un appareil** donne les adresses
 exactes et leurs QR codes.
 
-**Plusieurs plateaux** : `/c/{code}/…` est le plateau 1 ; les écrans des
+**Plusieurs plateaux** (page **Ordre de passage**, bloc « Plateaux ») :
+« Ajouter un plateau », renommer, supprimer (pas le premier, ni un plateau
+occupé : ses groupes reviennent au premier, ses codes d'accès sont
+déconnectés), et le plateau de chaque groupe dans son en-tête. Chaque plateau
+déroule ses groupes en parallèle ; les athlètes sans groupe passent sur le
+premier. Le tableau de bord montre ce qui se passe sur chaque plateau.
+`/c/{code}/…` est le plateau 1 ; les écrans des
 autres plateaux sont à `/c/{code}/p/{n}/live`, `/p/{n}/chargeurs`,
 `/p/{n}/chauffe` et `/p/{n}/ecran/…` (OBS), n = numéro du plateau. Le
 classement reste commun à la compétition. Connecter un appareil et les

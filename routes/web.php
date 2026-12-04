@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CompetitionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrdrePassageController;
 use App\Http\Controllers\Admin\PeseeController;
+use App\Http\Controllers\Admin\PlatformController;
 use App\Http\Controllers\Admin\RecordController;
 use App\Http\Controllers\Admin\ResultSheetController;
 use App\Http\Controllers\Admin\WeightCategoryController;
@@ -174,6 +175,11 @@ Route::middleware(['auth', 'competition.proprietaire'])->group(function () {
             Route::middleware(BroadcastOrderChange::class)->group(function () {
                 Route::post('ordre-passage/reorder', [OrdrePassageController::class, 'reorder'])->name('ordre-passage.reorder');
                 Route::post('ordre-passage/groupes', [OrdrePassageController::class, 'storeGroup'])->name('ordre-passage.groups.store');
+                // Platforms: add, rename, remove; the platform of each group.
+                Route::post('plateaux', [PlatformController::class, 'store'])->name('plateaux.store');
+                Route::put('plateaux/{platform}', [PlatformController::class, 'update'])->name('plateaux.update');
+                Route::delete('plateaux/{platform}', [PlatformController::class, 'destroy'])->name('plateaux.destroy');
+                Route::put('ordre-passage/groupes/{group}/plateau', [PlatformController::class, 'assignGroup'])->name('ordre-passage.groups.platform');
                 Route::put('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'updateGroup'])->name('ordre-passage.groups.update');
                 Route::delete('ordre-passage/groupes/{group}', [OrdrePassageController::class, 'destroyGroup'])->name('ordre-passage.groups.destroy');
                 Route::post('ordre-passage/groupes/{group}/classement-separe', [OrdrePassageController::class, 'toggleSeparateRanking'])->name('ordre-passage.groups.separate');

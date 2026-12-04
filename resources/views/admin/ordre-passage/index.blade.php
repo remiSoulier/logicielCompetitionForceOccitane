@@ -24,6 +24,45 @@
         </form>
     </div>
 
+    {{-- Plateaux : plusieurs plateaux en parallèle, chacun avec ses groupes, sa régie, ses arbitres et ses écrans --}}
+    @php
+        $firstPlatformId = $platforms->first()->id;
+        $groupsOn = fn ($platform) => $groups->filter(fn ($g) => ($g->plateau_id ?? $firstPlatformId) === $platform->id);
+    @endphp
+    <section class="bg-white shadow-sm p-4 mb-6" aria-labelledby="plateaux-title">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h2 id="plateaux-title" class="fo-kicker !text-force-black">Plateaux</h2>
+                <p class="text-xs text-gray-500 mt-1 max-w-2xl">Chaque plateau déroule ses groupes en parallèle, avec sa régie, ses arbitres, son jury (codes d'accès par plateau) et ses écrans (Connecter un appareil). Les athlètes sans groupe passent sur le premier.</p>
+            </div>
+            <form action="{{ route('admin.plateaux.store') }}" method="POST" class="flex items-end gap-2">
+                @csrf
+                <input name="nom" placeholder="Plateau {{ $platforms->max('ordre') + 1 }}" maxlength="60" aria-label="Nom du nouveau plateau" class="w-40 border-gray-300 text-sm">
+                <button class="border border-gray-300 text-xs font-bold uppercase tracking-[.12em] px-3 py-2 hover:border-force-black">Ajouter un plateau</button>
+            </form>
+        </div>
+        <ul class="mt-3 flex flex-wrap gap-3">
+            @foreach ($platforms as $platform)
+                <li class="flex items-center gap-2 border border-gray-200 px-3 py-2">
+                    <form action="{{ route('admin.plateaux.update', $platform) }}" method="POST">
+                        @csrf @method('PUT')
+                        <input name="nom" value="{{ $platform->nom }}" maxlength="60" aria-label="Nom du plateau" class="font-display text-lg border-0 border-b border-transparent hover:border-gray-300 focus:border-force-black focus:ring-0 p-0 w-36">
+                    </form>
+                    <span class="text-xs text-gray-500 whitespace-nowrap">{{ $groupsOn($platform)->count() }} groupe(s)</span>
+                    @if ($platform->athlete_en_cours_id || $platform->essai_en_cours_id)
+                        <span class="text-[10px] font-bold uppercase tracking-[.1em] text-force-red">En cours</span>
+                    @elseif (! $loop->first)
+                        <form action="{{ route('admin.plateaux.destroy', $platform) }}" method="POST"
+                              onsubmit="return confirm(@js('Supprimer « '.$platform->nom.' » ? Ses groupes passent sur le premier plateau, ses codes d\'accès sont déconnectés.'));">
+                            @csrf @method('DELETE')
+                            <button class="text-gray-400 hover:text-force-red" aria-label="Supprimer {{ $platform->nom }}">✕</button>
+                        </form>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    </section>
+
     {{-- Catégories de classement pas encore rangées dans un groupe --}}
     @if ($unassignedCategories->isNotEmpty() && $groups->isNotEmpty())
         <div id="sans-groupe" class="bg-white shadow-sm border-l-4 border-force-red mb-6 scroll-mt-6">
@@ -155,6 +194,20 @@
                     @endif
 
                     <span class="fo-kicker !text-gray-300">{{ $entry['athletes']->count() }} athlète(s)</span>
+
+                    {{-- Plateau du groupe (plusieurs plateaux) --}}
+                    @if ($group && $platforms->count() > 1)
+                        <form action="{{ route('admin.ordre-passage.groups.platform', $group) }}" method="POST">
+                            @csrf @method('PUT')
+                            <label class="sr-only" for="plateau-{{ $group->id }}">Plateau de {{ $group->nom }}</label>
+                            <select id="plateau-{{ $group->id }}" name="plateau_id" onchange="this.form.submit()"
+                                    class="bg-transparent border-white/40 text-white text-xs font-bold uppercase tracking-[.1em] py-1 focus:ring-0">
+                                @foreach ($platforms as $platform)
+                                    <option value="{{ $platform->id }}" class="text-force-black" @selected(($group->plateau_id ?? $firstPlatformId) === $platform->id)>{{ $platform->nom }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
 
                     @if ($group)
                         <div class="ml-auto flex items-center gap-1">

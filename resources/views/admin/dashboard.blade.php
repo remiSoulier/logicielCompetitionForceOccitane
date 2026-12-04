@@ -109,7 +109,28 @@
             </div>
         </div>
 
-        <div class="grid md:grid-cols-2 gap-6">
+        @if ($platforms)
+            {{-- Plusieurs plateaux : ce qui se passe sur chacun --}}
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                @foreach ($platforms as $item)
+                    <div class="bg-white shadow-sm border-t-4 {{ $item['en_cours'] ? 'border-force-red' : 'border-force-black' }} p-5">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h2 class="font-display text-2xl">{{ $item['nom'] }}</h2>
+                            @if ($item['pause'] !== 'aucune')
+                                <span class="text-[10px] font-bold uppercase tracking-[.12em] text-force-red">Pause</span>
+                            @endif
+                        </div>
+                        <dl class="mt-2 text-sm grid gap-1">
+                            <div><dt class="fo-kicker !text-[10px] inline">En cours</dt> <dd class="inline font-semibold">{{ $item['en_cours'] ?? '—' }}</dd></div>
+                            <div><dt class="fo-kicker !text-[10px] inline">Prochain</dt> <dd class="inline">{{ $item['prochain'] ?? '—' }}</dd></div>
+                        </dl>
+                        <a href="{{ $item['ecran'] }}" target="_blank" rel="noopener" class="mt-3 inline-block text-xs font-bold uppercase tracking-[.12em] underline hover:text-force-red">Écran salle</a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="grid md:grid-cols-2 gap-6 {{ $platforms ? 'hidden' : '' }}">
             <div class="bg-force-black text-white rounded-lg shadow p-6">
                 <div class="font-bold text-xs uppercase tracking-wide text-gray-400 mb-2">Athlète en cours</div>
                 @if ($currentAthlete)

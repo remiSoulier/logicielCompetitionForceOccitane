@@ -60,4 +60,28 @@ class PlatformRegieTest extends DuskTestCase
         $this->assertSame(Athlete::where('nom', 'Bea')->value('id'), $second->fresh()->athlete_en_cours_id);
         $this->assertNull($first->fresh()->athlete_en_cours_id);
     }
+
+    public function test_the_organiser_manages_platforms_and_groups(): void
+    {
+        $admin = \App\Models\User::factory()->create();
+        $competition = Competition::factory()->create(['user_id' => $admin->id, 'format' => 'force_bench', 'statut' => 'en_cours', 'nom' => 'Open à deux plateaux'])->fresh();
+        foreach (['Vague 1', 'Vague 2'] as $i => $nom) {
+            $competition->passageGroups()->create(['nom' => $nom, 'ordre' => $i + 1]);
+        }
+
+        $this->browse(function (Browser $browser) use ($admin, $competition) {
+            $browser->loginAs($admin)->resize(1280, 1000)
+                ->visit('/admin')
+                ->press('→')
+                ->visit('/admin/ordre-passage')
+                ->type('input[name="nom"][placeholder="Plateau 2"]', 'Plateau Est')
+                ->press('AJOUTER UN PLATEAU')
+                ->waitForText('ajouté')
+                ->select('#plateau-'.$competition->passageGroups()->where('nom', 'Vague 2')->value('id'), (string) $competition->plateaux()->where('nom', 'Plateau Est')->value('id'))
+                ->waitForText('passe sur')
+                ->screenshot('plateaux-ordre-passage');
+        });
+
+        $this->assertSame($competition->plateaux()->where('nom', 'Plateau Est')->value('id'), $competition->passageGroups()->where('nom', 'Vague 2')->value('plateau_id'));
+    }
 }

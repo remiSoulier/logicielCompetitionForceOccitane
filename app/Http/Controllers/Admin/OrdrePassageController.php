@@ -58,6 +58,7 @@ class OrdrePassageController extends Controller
             'categorySort' => $sort,
             'categoryDirection' => $direction,
             'categorySorts' => self::CATEGORY_SORTS,
+            'platforms' => $competition->plateaux()->withCount('passageGroups')->get(),
         ]);
     }
 

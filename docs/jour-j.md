@@ -67,6 +67,10 @@ connectent par le réseau local, avec l'IP fixe du serveur.
       et un code « Régie passage » (plateau), chacun sur sa tablette.
       Le jury a son code « Jury » : page des lampes et cartons, corrections et
       essais à refaire.
+- [ ] **Plusieurs plateaux** : Ordre de passage → bloc « Plateaux » (ajouter,
+      puis choisir le plateau de chaque groupe). Créer les codes d'accès en
+      choisissant le plateau ; les écrans de chaque plateau sont dans
+      Connecter un appareil (`/c/{code}/p/2/live`…).
 - [ ] Dans l'administration, **entrer dans la compétition** (flèche → sur
       « Mes compétitions ») puis **la démarrer** depuis son tableau de bord.
 - [ ] **Test à blanc** sur le premier athlète : démarrer le passage, +1, −1 sur
