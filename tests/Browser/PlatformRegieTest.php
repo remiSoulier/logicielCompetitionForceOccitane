@@ -152,4 +152,38 @@ class PlatformRegieTest extends DuskTestCase
                 ->screenshot('chauffe-pause');
         });
     }
+
+    public function test_the_weigh_in_page_fits_the_screen_on_two_lines(): void
+    {
+        $admin = User::factory()->create();
+        $competition = Competition::factory()->create(['user_id' => $admin->id, 'format' => 'force_3', 'statut' => 'preparation', 'nom' => 'Open pesée'])->fresh();
+        foreach (['Garcia', 'Martin'] as $i => $nom) {
+            Athlete::factory()->create(['competition_id' => $competition->id, 'prenom' => 'Léa', 'nom' => $nom, 'sexe' => 'F', 'bar_id' => null, 'poids' => null,
+                'club' => 'Force Occitane', 'ordre_passage' => $i + 1]);
+        }
+
+        $this->browse(function (Browser $browser) use ($admin, $competition) {
+            $browser->loginAs($admin)->resize(1280, 900)
+                ->visit('/admin/competitions')
+                ->click('form[action$="/competitions/'.$competition->id.'/entrer"] button')
+                ->waitForLocation('/admin')
+                ->visit('/admin/pesee')
+                // Nothing wider than the screen.
+                ->waitUntil('document.documentElement.scrollWidth <= window.innerWidth')
+                // Second line: openers and « hors match », saved like the first one.
+                ->type('tbody[data-pesee-row]:first-of-type input[data-field="poids"]', '61.2')
+                ->type('tbody[data-pesee-row]:first-of-type input[data-field="premiere_squat"]', '120')
+                ->keys('tbody[data-pesee-row]:first-of-type input[data-field="premiere_squat"]', '{tab}')
+                ->waitForText('✓ Enregistré')
+                ->check('tbody[data-pesee-row]:first-of-type input[data-field="hors_match"]')
+                ->waitFor('tbody[data-pesee-row]:first-of-type select[data-field="hors_match_motif"]:not(.hidden)')
+                ->screenshot('pesee-deux-lignes');
+        });
+
+        $athlete = Athlete::where('nom', 'Garcia')->first();
+        $this->assertSame(['61.20', true, 120.0], [$athlete->poids, $athlete->hors_match, $athlete->openers()['squat']]);
+
+        // Athletes without bodyweight block the migrations' rollback (SQLite).
+        Athlete::query()->delete();
+    }
 }

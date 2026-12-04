@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Alpine.js-3-8BC0D0?logo=alpinedotjs&logoColor=white" alt="Alpine.js 3">
   <img src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" alt="Vite 7">
   <img src="https://img.shields.io/badge/Docker-Mac_%7C_Windows-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/tests-349_%2B_13_navigateur-2EA44F" alt="349 tests et 13 tests navigateur">
+  <img src="https://img.shields.io/badge/tests-349_%2B_14_navigateur-2EA44F" alt="349 tests et 14 tests navigateur">
 </p>
 
 Application web qui gère en temps réel les compétitions du club Force
@@ -615,7 +615,7 @@ compétition qui n'est pas terminée et demande confirmation.
 
 ```bash
 php artisan test                    # 349 tests (SQLite en mémoire)
-./scripts/tests-navigateur.sh       # 13 tests dans un vrai Chrome (Laravel Dusk)
+./scripts/tests-navigateur.sh       # 14 tests dans un vrai Chrome (Laravel Dusk)
 ./scripts/couverture.sh             # couverture de code (PCOV), voir docs/couverture.md
 cd ../classement-en-ligne && npm test   # API du classement en ligne
 ```
