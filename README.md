@@ -306,6 +306,14 @@ adresses, avec son code public de 6 caractères : `/c/{code}/live`,
 compétition en cours ; la page **Connecter un appareil** donne les adresses
 exactes et leurs QR codes.
 
+**Plusieurs plateaux** : `/c/{code}/…` est le plateau 1 ; les écrans des
+autres plateaux sont à `/c/{code}/p/{n}/live`, `/p/{n}/chargeurs`,
+`/p/{n}/chauffe` et `/p/{n}/ecran/…` (OBS), n = numéro du plateau. Le
+classement reste commun à la compétition. Connecter un appareil et les
+lanceurs listent les écrans de chaque plateau ; la régie, la feuille de
+match, la régie passage, le jury et les arbitres travaillent sur le plateau de
+leur code d'accès (l'organisateur choisit par des onglets).
+
 | Écran | Adresse | Contenu |
 |---|---|---|
 | Écran salle | `/live` | Change seul : athlète en préparation → passage en cours (répétitions géantes) → pause (« Retour dans mm:ss ») |

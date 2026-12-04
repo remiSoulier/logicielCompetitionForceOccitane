@@ -30,19 +30,32 @@ class AppareilsController extends Controller
             ? parse_url($competition->publicRoute($name, $parameters), PHP_URL_PATH)
             : '/'.$name;
 
-        $pages = [
-            ['titre' => 'Régie', 'pour' => 'Tablettes de la table : se connecter avec un code d\'accès', 'chemin' => '/acces'],
-            ['titre' => 'Écran salle', 'pour' => 'TV face au public', 'chemin' => $screen('live')],
-            ['titre' => 'Chargeurs', 'pour' => 'Écran près du banc', 'chemin' => $screen('chargeurs')],
-            ['titre' => 'Salle de chauffe', 'pour' => 'Ordre de passage des prochains athlètes', 'chemin' => $screen('chauffe')],
+        // Several platforms: the screens of each one (/c/{code}/p/{n}/…); the ranking is shared.
+        $platforms = $competition ? $competition->plateaux()->get() : collect();
+        $several = $platforms->count() > 1;
+        $platformScreen = fn ($platform, string $name, array $parameters = []) => $platform
+            ? parse_url($platform->publicRoute($name, $parameters), PHP_URL_PATH)
+            : $screen($name, $parameters);
+        $suffix = fn ($platform) => $several ? ' · '.$platform->nom : '';
+
+        $pages = [['titre' => 'Régie', 'pour' => 'Tablettes de la table : se connecter avec un code d\'accès', 'chemin' => '/acces']];
+        $obs = [];
+        foreach ($platforms->isEmpty() ? [null] : $platforms as $platform) {
+            array_push($pages,
+                ['titre' => 'Écran salle'.($platform ? $suffix($platform) : ''), 'pour' => 'TV face au public', 'chemin' => $platformScreen($platform, 'live')],
+                ['titre' => 'Chargeurs'.($platform ? $suffix($platform) : ''), 'pour' => 'Écran près du banc', 'chemin' => $platformScreen($platform, 'chargeurs')],
+                ['titre' => 'Salle de chauffe'.($platform ? $suffix($platform) : ''), 'pour' => 'Ordre de passage des prochains athlètes', 'chemin' => $platformScreen($platform, 'chauffe')],
+            );
+            array_push($obs,
+                ['titre' => 'Préparation'.($platform ? $suffix($platform) : ''), 'chemin' => $platformScreen($platform, 'ecran', ['mode' => 'preparation'])],
+                ['titre' => 'Passage (bandeau)'.($platform ? $suffix($platform) : ''), 'chemin' => $platformScreen($platform, 'ecran', ['mode' => 'passage'])],
+                ['titre' => 'Pause'.($platform ? $suffix($platform) : ''), 'chemin' => $platformScreen($platform, 'ecran', ['mode' => 'pause'])],
+            );
+        }
+        array_push($pages,
             ['titre' => 'Classement', 'pour' => 'Écran classement, zone d\'échauffement', 'chemin' => $screen('classement')],
             ['titre' => 'Administration', 'pour' => 'Pesée, table de marque (connexion requise)', 'chemin' => '/admin'],
-        ];
-        $obs = [
-            ['titre' => 'Préparation', 'chemin' => $screen('ecran', ['mode' => 'preparation'])],
-            ['titre' => 'Passage (bandeau)', 'chemin' => $screen('ecran', ['mode' => 'passage'])],
-            ['titre' => 'Pause', 'chemin' => $screen('ecran', ['mode' => 'pause'])],
-        ];
+        );
 
         $withQr = fn (array $page) => $page + ['url' => $base.$page['chemin'], 'qr' => $base ? $this->qrCodeService->svg($base.$page['chemin']) : null];
 

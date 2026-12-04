@@ -105,7 +105,8 @@ if ($profiles) { Ok "Classement en ligne : $(EnvValue 'CLASSEMENT_EN_LIGNE_URL')
 $base = "http://${ip}:$WebPort"
 
 # Écrans : les adresses propres à la compétition en cours (/c/{code}/…).
-$screenInfo = (docker compose exec -T app php artisan fo:code-ecrans 2>$null | Select-Object -First 1)
+$screenAll = @(docker compose exec -T app php artisan fo:code-ecrans 2>$null)
+$screenInfo = $screenAll | Select-Object -First 1
 $screenCode = ''
 $screenTitle = "(aucune compétition : créer la compétition dans l'administration)"
 if ($screenInfo) {
@@ -127,6 +128,15 @@ Write-Host "  Chargeurs      $screensBase/chargeurs"
 Write-Host "  Salle chauffe  $screensBase/chauffe"
 Write-Host "  Classement     $screensBase/classement"
 Write-Host "  Scènes OBS     $screensBase/ecran/preparation · /ecran/passage · /ecran/pause"
+# Autres plateaux : leurs écrans sont à /c/{code}/p/{n}/…
+$platforms = $screenAll | Where-Object { "$_" -like "plateau`t*" }
+if ($platforms) {
+    Write-Host 'Autres plateaux (écrans salle, chargeurs, chauffe, OBS)'
+    foreach ($line in $platforms) {
+        $p = "$line".Trim() -split "`t", 3
+        Write-Host "  $($p[2]) : $screensBase/p/$($p[1])/live · /chargeurs · /chauffe · /ecran/passage"
+    }
+}
 Write-Host ''
 
 # Écrans plein écran sur les sorties vidéo : une fenêtre Edge en mode kiosque

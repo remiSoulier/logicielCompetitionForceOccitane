@@ -16,7 +16,8 @@
 {{-- Bandeau bas d'écran pour OBS : athlète, essai et charge, chrono puis lampes. --}}
 <div id="ipf-bandeau-root"
      data-competition-id="{{ $competition?->id }}"
-     data-state-url="{{ $competition->publicRoute('api.ipf') }}"
+     data-plateau-id="{{ $platform?->id }}"
+     data-state-url="{{ $platform->publicRoute('api.ipf') }}"
      class="h-screen w-screen flex flex-col">
 
     <div class="flex-1 flex items-stretch min-h-0">

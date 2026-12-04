@@ -46,6 +46,17 @@ class PlatformRegieTest extends DuskTestCase
                 ->screenshot('plateau-2-regie');
         });
 
+        // The room screen of Plateau 2 shows Bea on the platform; Plateau 1's shows Ana next.
+        $this->browse(function (Browser $browser) use ($competition) {
+            $browser->resize(1600, 900)
+                ->visit("/c/{$competition->code_public}/p/2/live")
+                ->waitUntil('document.querySelector("#ipf-salle-root").textContent.includes("Bea")')
+                ->screenshot('plateau-2-ecran')
+                ->visit("/c/{$competition->code_public}/live")
+                ->waitUntil('document.querySelector("#ipf-salle-root").textContent.includes("Ana")')
+                ->assertDontSeeIn('#ipf-salle-root', 'BEA');
+        });
+
         $this->assertSame(Athlete::where('nom', 'Bea')->value('id'), $second->fresh()->athlete_en_cours_id);
         $this->assertNull($first->fresh()->athlete_en_cours_id);
     }

@@ -94,7 +94,8 @@ ok "Base, site, temps réel et sauvegardes démarrés"
 BASE="http://$IP:$WEB_PORT"
 
 # Écrans : les adresses propres à la compétition en cours (/c/{code}/…).
-SCREEN_INFO="$(docker compose exec -T app php artisan fo:code-ecrans 2>/dev/null | tr -d '\r' | head -1)"
+SCREEN_ALL="$(docker compose exec -T app php artisan fo:code-ecrans 2>/dev/null | tr -d '\r')"
+SCREEN_INFO="$(printf '%s\n' "$SCREEN_ALL" | head -1)"
 SCREEN_CODE="${SCREEN_INFO%%$'\t'*}"
 SCREENS="$BASE"
 SCREEN_TITLE="(aucune compétition : créer la compétition dans l'administration)"
@@ -102,6 +103,13 @@ if [ -n "$SCREEN_CODE" ]; then
   SCREENS="$BASE/c/$SCREEN_CODE"
   SCREEN_TITLE="de « ${SCREEN_INFO#*$'\t'} »"
 fi
+# Autres plateaux : leurs écrans sont à /c/{code}/p/{n}/…
+PLATFORM_TEXT=""
+while IFS=$'\t' read -r kind number name; do
+  [ "$kind" = "plateau" ] || continue
+  PLATFORM_TEXT="$PLATFORM_TEXT
+  $name : $SCREENS/p/$number/live · /chargeurs · /chauffe · /ecran/passage"
+done <<< "$SCREEN_ALL"
 
 cat <<INFO
 
@@ -115,7 +123,8 @@ Adresses à ouvrir (tablettes, écrans et OBS sur le même réseau que ce poste)
   Chargeurs      $SCREENS/chargeurs
   Salle chauffe  $SCREENS/chauffe
   Classement     $SCREENS/classement
-  Scènes OBS     $SCREENS/ecran/preparation · /ecran/passage · /ecran/pause
+  Scènes OBS     $SCREENS/ecran/preparation · /ecran/passage · /ecran/pause${PLATFORM_TEXT:+
+Autres plateaux (écrans salle, chargeurs, chauffe, OBS)$PLATFORM_TEXT}
 
 Le site tourne en arrière-plan : fermer cette fenêtre ne l'arrête pas.
 Pour l'arrêter : « Arrêter la compétition.command ».

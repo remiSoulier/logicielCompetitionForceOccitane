@@ -8,7 +8,8 @@
 {{-- Chargeurs-pareurs IPF : la barre de l'essai (disques par côté), le rack du mouvement, les essais suivants. --}}
 <div id="ipf-chargeurs-root"
      data-competition-id="{{ $competition?->id }}"
-     data-state-url="{{ $competition->publicRoute('api.ipf') }}"
+     data-plateau-id="{{ $platform?->id }}"
+     data-state-url="{{ $platform->publicRoute('api.ipf') }}"
      class="h-screen flex flex-col">
 
     <header class="flex items-center justify-between gap-[3vw] px-[4vw] pt-[2.5vh]">

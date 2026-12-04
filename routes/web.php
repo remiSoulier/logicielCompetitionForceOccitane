@@ -50,6 +50,20 @@ Route::prefix('c/{competitionPublique}')->name('c.')->group(function () {
     });
 });
 
+// The screens of another platform: /c/{code}/p/{n}/… (n: its number, 2, 3…).
+Route::prefix('c/{competitionPublique}/p/{numero}')->whereNumber('numero')->name('c.p.')->group(function () {
+    Route::get('live', [LiveController::class, 'show'])->name('live');
+    Route::get('chargeurs', [LiveController::class, 'chargeurs'])->name('chargeurs');
+    Route::get('chauffe', [LiveController::class, 'chauffe'])->name('chauffe');
+    Route::get('ecran/{mode}', [LiveController::class, 'ecran'])->whereIn('mode', ['preparation', 'passage', 'pause'])->name('ecran');
+
+    Route::prefix('api')->name('api.')->group(function () {
+        Route::get('live', [CompetitionStateController::class, 'live'])->name('live');
+        Route::get('chauffe', [CompetitionStateController::class, 'warmUp'])->name('chauffe');
+        Route::get('ipf', [CompetitionStateController::class, 'ipf'])->name('ipf');
+    });
+});
+
 // Former screen addresses: they redirect to the competition in progress
 // (or the last one), so screens already set up keep working.
 Route::get('/live', [LiveController::class, 'show'])->name('live');

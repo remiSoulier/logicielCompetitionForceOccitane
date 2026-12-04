@@ -11,7 +11,8 @@
 <body class="fo-paper overflow-hidden">
 <div id="live-root"
      data-competition-id="{{ $competition?->id }}"
-     data-live-url="{{ $competition ? $competition->publicRoute('api.live') : route('api.competition.live') }}"
+     data-plateau-id="{{ $platform?->id }}"
+     data-live-url="{{ $platform ? $platform->publicRoute('api.live') : route('api.competition.live') }}"
      data-mode="{{ $mode }}"
      class="h-screen flex flex-col">
 

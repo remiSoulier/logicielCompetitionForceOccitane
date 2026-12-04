@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Competition;
+use App\Models\Platform;
 use App\Services\CurrentCompetitionService;
+use App\Services\CurrentPlatformService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -32,15 +34,15 @@ class LiveController extends Controller
 
         // IPF: attempts, lights and clock instead of repetitions.
         if ($competition?->isIpf()) {
-            return view($mode === 'passage' ? 'live.ipf-bandeau' : 'live.ipf', ['competition' => $competition, 'mode' => $mode]);
+            return view($mode === 'passage' ? 'live.ipf-bandeau' : 'live.ipf', ['competition' => $competition, 'mode' => $mode, 'platform' => $this->platform($competition)]);
         }
 
         // « passage » is a lower-third banner, made for an OBS overlay.
         if ($mode === 'passage') {
-            return view('live.bandeau', ['competition' => $competition]);
+            return view('live.bandeau', ['competition' => $competition, 'platform' => $this->platform($competition)]);
         }
 
-        return view('live.index', ['competition' => $competition, 'mode' => $mode]);
+        return view('live.index', ['competition' => $competition, 'mode' => $mode, 'platform' => $this->platform($competition)]);
     }
 
     /**
@@ -55,7 +57,7 @@ class LiveController extends Controller
 
         $competition = $this->currentCompetitionService->get();
 
-        return view($competition?->isIpf() ? 'live.ipf-chargeurs' : 'live.chargeurs', ['competition' => $competition]);
+        return view($competition?->isIpf() ? 'live.ipf-chargeurs' : 'live.chargeurs', ['competition' => $competition, 'platform' => $this->platform($competition)]);
     }
 
     /**
@@ -70,7 +72,13 @@ class LiveController extends Controller
 
         $competition = $this->currentCompetitionService->get();
 
-        return view($competition?->isIpf() ? 'live.ipf-chauffe' : 'live.chauffe', ['competition' => $competition]);
+        return view($competition?->isIpf() ? 'live.ipf-chauffe' : 'live.chauffe', ['competition' => $competition, 'platform' => $this->platform($competition)]);
+    }
+
+    /** The platform shown: its own address (/p/{n}), else the first one. */
+    private function platform(?Competition $competition): ?Platform
+    {
+        return $competition ? app(CurrentPlatformService::class)->get($competition) : null;
     }
 
     /**

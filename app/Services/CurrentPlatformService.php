@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 
 /**
  * The platform a request works on:
+ * - a screen of a platform: its address (/c/{code}/p/{n}/…);
  * - a device connected with an access code: the code's platform (fixed);
  * - otherwise the one asked (« ?plateau=… », kept in the session for the
  *   organiser's next pages), or the one chosen before;
@@ -21,6 +22,16 @@ class CurrentPlatformService
 
     public function get(Competition $competition): Platform
     {
+        // A platform's screen address: /c/{code}/p/{n}/…
+        if (($number = request()->route('numero')) !== null) {
+            return $competition->plateaux()->where('ordre', (int) $number)->first() ?? abort(404);
+        }
+        // /c/{code}/… without a number: always the first platform (a screen
+        // does not follow the platform chosen in the régie of the same browser).
+        if (request()->route('competitionPublique') !== null) {
+            return $competition->platform();
+        }
+
         $code = $this->accessCodeService->current();
         if ($code && $code->competition_id === $competition->id) {
             return ($code->plateau_id ? $competition->plateaux()->whereKey($code->plateau_id)->first() : null) ?? $competition->platform();

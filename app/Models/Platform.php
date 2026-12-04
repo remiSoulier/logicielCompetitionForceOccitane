@@ -31,6 +31,23 @@ class Platform extends Model
         ];
     }
 
+    /** The first platform (« Plateau 1 ») keeps the competition's screen addresses. */
+    public function isFirst(): bool
+    {
+        return $this->competition->platform()->id === $this->id;
+    }
+
+    /**
+     * Address of one of this platform's public screens or APIs:
+     * /c/{code}/live… for the first platform, /c/{code}/p/{n}/live… for the others.
+     */
+    public function publicRoute(string $name, array $parameters = []): string
+    {
+        return $this->isFirst()
+            ? $this->competition->publicRoute($name, $parameters)
+            : route("c.p.{$name}", ['competitionPublique' => $this->competition->code_public, 'numero' => $this->ordre] + $parameters);
+    }
+
     public function competition(): BelongsTo
     {
         return $this->belongsTo(Competition::class);

@@ -195,6 +195,8 @@ if (root) {
     if (window.Echo && competitionId) {
         window.Echo.channel(`competition.${competitionId}`)
             .listen('.repetition.updated', (data) => {
+                // Répétition d'un autre plateau : rien à faire ici.
+                if (data.plateau_id && root.dataset.plateauId && String(data.plateau_id) !== root.dataset.plateauId) return;
                 repetitionEvents++;
                 if (state?.currentPassage && data.passage_id === state.currentPassage.id) {
                     state.currentPassage.repetitions = data.repetitions;
