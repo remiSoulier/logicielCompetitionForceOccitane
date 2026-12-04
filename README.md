@@ -1,4 +1,21 @@
-# Force Occitane — Logiciel de compétition
+<p align="center">
+  <img src="public/images/logo-force-occitane.png" alt="Force Occitane" width="160">
+</p>
+
+<h1 align="center">Force Occitane — Logiciel de compétition</h1>
+
+<p align="center">
+  <a href="https://github.com/remiSoulier/logicielCompetitionForceOccitane/releases/tag/v1.0"><img src="https://img.shields.io/badge/version-1.0-D71920" alt="Version 1.0"></a>
+  <img src="https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white" alt="Laravel 12">
+  <img src="https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white" alt="PHP 8.4">
+  <img src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white" alt="MySQL 8">
+  <img src="https://img.shields.io/badge/Reverb-WebSocket-FF2D20?logo=laravel&logoColor=white" alt="Laravel Reverb">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 3">
+  <img src="https://img.shields.io/badge/Alpine.js-3-8BC0D0?logo=alpinedotjs&logoColor=white" alt="Alpine.js 3">
+  <img src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" alt="Vite 7">
+  <img src="https://img.shields.io/badge/Docker-Mac_%7C_Windows-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/tests-339_%2B_11_navigateur-2EA44F" alt="339 tests et 11 tests navigateur">
+</p>
 
 Application web qui gère en temps réel les compétitions du club Force
 Occitane, dans trois formats :
@@ -11,9 +28,13 @@ Occitane, dans trois formats :
 
 Elle couvre :
 
-- **préparation** : compétition, catégories, barres, athlètes, import des inscriptions, ordre de passage (groupes ou vagues) ;
-- **jour J** : pesée, régie (comptage ou essais IPF), arbitres sur tablette, pause entre les groupes ;
-- **écrans** : écran de la salle, scènes OBS pour la diffusion, écran des chargeurs-pareurs, ordre de passage de la salle de chauffe, classement en direct, classement public en ligne.
+- **préparation** : compétition, catégories (grilles IPF / FFForce et WRPF), barres, athlètes (classique ou équipé), import des inscriptions, ordre de passage (groupes ou vagues), **un ou plusieurs plateaux** en parallèle ;
+- **jour J** : pesée, régie (comptage ou essais IPF, éventuellement partagée entre feuille de match et régie passage), arbitres sur tablette, jury (corrections, essais à refaire), pause entre les groupes, codes d'accès à usage unique pour les tablettes ;
+- **écrans** : écran de la salle, scènes OBS pour la diffusion, écran des chargeurs-pareurs, ordre de passage de la salle de chauffe (par plateau), classement en direct, classement public en ligne ;
+- **après** : records (détectés en direct, validés par l'organisateur), feuille de résultats PDF / CSV, export OpenPowerlifting.
+
+Chaque organisateur a ses compétitions, son apparence (nom, couleur, logo du
+club) et ses tables de records.
 
 Elle tourne sur un poste serveur dans la salle, sous **Docker** (Mac ou PC
 Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
@@ -26,6 +47,7 @@ Windows). Tablettes, écrans et OBS s'y connectent par le réseau local.
 - [Records (IPF)](#records-ipf)
 - [Feuille de résultats](#feuille-de-résultats)
 - [Interfaces](#interfaces)
+- [Apparence de l'organisateur](#apparence-de-lorganisateur)
 - [Charte graphique](#charte-graphique)
 - [Temps réel et fiabilité](#temps-réel-et-fiabilité)
 - [Déploiement (Docker)](#déploiement-docker)
@@ -184,7 +206,7 @@ charge la plus légère d'abord, puis le plus petit n° de tirage.
   3e essai de soulevé de terre deux fois ; les autres essais sont figés.
 
 **Décision** : 1, 2 ou 3 arbitres votent sur tablette ou téléphone (page
-`/arbitre`, ouverte par le QR code « Arbitres », sans compte), lampe blanche
+`/arbitre`, ouverte avec un code d'accès d'arbitre, sans compte), lampe blanche
 ou rouge avec les cartons IPF (rouge, bleu, jaune, motifs par mouvement).
 Essai valide avec 2 blanches sur 3 (3 arbitres), au moins une blanche (2
 arbitres, un partage est valide) ou la blanche (1 arbitre). Les lampes apparaissent ensemble ; la
@@ -330,7 +352,7 @@ leur code d'accès (l'organisateur choisit par des onglets).
 | Salle de chauffe | `/chauffe` | **Ordre de passage** en direct : l'athlète sur le banc, puis les 12 prochains avec leur rang (1 = le prochain), leur barre et leur groupe ; suit aussitôt les passages, forfaits et changements d'ordre. `/chauffe?n=15` pour en afficher plus |
 | Classement | `/classement` | Par catégorie (barre × poids × âge) ou **général** (indice e1RM × GL), filtres |
 | Classement en ligne | page Vercel `/c/{code}` | Le même classement pour le public, sur téléphone, mis à jour par le serveur ; une page par compétition publiée (bouton « Publier en ligne » du tableau de bord) ([docs/classement-en-ligne.md](docs/classement-en-ligne.md)) |
-| Arbitre (IPF) | `/arbitre` | Tablette ou téléphone d'un arbitre, ouvert par le QR code « Arbitres » : poste, lampe blanche / rouge, cartons, lampes de la décision |
+| Arbitre (IPF) | `/arbitre` | Tablette ou téléphone d'un arbitre, ouvert avec le code d'accès de son poste : lampe blanche / rouge, cartons, lampes de la décision |
 
 En IPF, les mêmes adresses passent seules en version IPF : écran salle avec
 chrono, lampes et cartons, et feuille de la vague ; bandeau OBS avec chrono
@@ -520,11 +542,12 @@ tableau de bord de la compétition.
 
 **Régie et arbitres : codes d'accès.** Dans une compétition, Jour J →
 **Accès régie et arbitres** crée des codes à usage unique (`K7Q-4MZ`, avec QR
-code) : « Tablettes de régie » ou un code par poste d'arbitre (IPF). La
-tablette ou le téléphone saisit le code sur `…/acces` (bouton « J'ai un code »
-de la page de connexion) ou scanne son QR code puis valide : il est connecté à
-cette compétition seulement, avec ce rôle (régie, ou page arbitre sur son
-poste), jusqu'à la clôture ou jusqu'à « Déconnecter ». Un code ne sert qu'une
+code) : régie complète ; en IPF, feuille de match, régie passage, jury, et un
+code par poste d'arbitre. Avec plusieurs plateaux, chaque code est celui d'un
+plateau. La tablette ou le téléphone saisit le code sur `…/acces` (bouton
+« J'ai un code » de la page de connexion) ou scanne son QR code puis valide :
+il est connecté à cette compétition seulement, avec ce rôle et sur ce plateau,
+jusqu'à la clôture ou jusqu'à « Déconnecter ». Un code ne sert qu'une
 fois ; « Remplacer » en donne un nouveau (tablette en panne). Pas de compte à
 créer.
 
@@ -583,8 +606,8 @@ compétition qui n'est pas terminée et demande confirmation.
 ## Tests
 
 ```bash
-php artisan test                    # 278 tests (SQLite en mémoire)
-./scripts/tests-navigateur.sh       # 8 tests dans un vrai Chrome (Laravel Dusk)
+php artisan test                    # 339 tests (SQLite en mémoire)
+./scripts/tests-navigateur.sh       # 11 tests dans un vrai Chrome (Laravel Dusk)
 ./scripts/couverture.sh             # couverture de code (PCOV), voir docs/couverture.md
 cd ../classement-en-ligne && npm test   # API du classement en ligne
 ```
@@ -598,7 +621,14 @@ cd ../classement-en-ligne && npm test   # API du classement en ligne
     changement, délai d'une minute, arbitres (1 à 3, cartons), correction
     jury, totaux, classements et points GL, une compétition entière
     simulée de bout en bout ;
-  - rôles et accès publics.
+  - IPF, suite : abandon, essai à refaire, page du jury, feuille de match et
+    régie passage, divisions classique / équipé, records (détection, non
+    officiels, validation, import) ;
+  - plusieurs plateaux : moteur en parallèle, régie, arbitres, jury, écrans
+    et gestion par plateau ;
+  - grilles de catégories, feuille de résultats PDF / CSV, export
+    OpenPowerlifting, apparence de l'organisateur ;
+  - rôles, codes d'accès et accès publics.
 - **Sur MySQL** (verrous de ligne réels), avec une base de test dédiée :
   `DB_CONNECTION=mysql DB_DATABASE=force_occitane_test … php artisan test`.
 - **Tests navigateur** :
@@ -618,20 +648,27 @@ cd ../classement-en-ligne && npm test   # API du classement en ligne
 
 ```
 app/
-├── Console/Commands/      fo:compte, fo:publier-classement, fo:purger-donnees
+├── Console/Commands/      fo:compte, fo:publier-classement, fo:purger-donnees, fo:code-ecrans
 ├── Events/                PassageStarted, RepetitionUpdated, PassageFinished,
 │                          CompetitionUpdated, RankingUpdated (diffusés par Reverb)
 ├── Http/Controllers/
-│   ├── Admin/             Compétitions, catégories, barres, athlètes, import CSV,
-│   │                      ordre de passage, pesée
+│   ├── Admin/             Compétitions, catégories et grilles, barres, athlètes, import
+│   │                      CSV, ordre de passage et plateaux, pesée, codes d'accès,
+│   │                      records, feuille de résultats et exports
 │   ├── Api/               État en direct et classement (lecture publique)
-│   ├── Regie/             Régie et actions (démarrer, +1, −1, terminer) ; régie IPF
-│   ├── ArbitreController  Page arbitre (QR code), postes et votes
+│   ├── Regie/             Régie et actions (démarrer, +1, −1, terminer) ; régie IPF,
+│   │                      feuille de match, régie passage
+│   ├── Jury/              Page du jury : corrections, essais à refaire, historique
+│   ├── AccesController    Saisie d'un code d'accès
+│   ├── ArbitreController  Page arbitre, postes et votes
+│   ├── AppareilsController  QR codes des adresses (Connecter un appareil)
 │   ├── LiveController     Écran salle, scènes OBS, chargeurs, salle de chauffe
+│   ├── ThemeController    Apparence de l'organisateur, logo
 │   └── PauseController    Pilotage de la pause
-├── Models/                Competition, WeightCategory, AgeCategory, Bar, Athlete,
+├── Models/                Competition, Platform, WeightCategory, AgeCategory, Bar, Athlete,
 │                          PassageGroup, PassageGroupCategory, Passage, RepetitionEvent,
-│                          Attempt (essais IPF), RefereeDecision, User
+│                          Attempt (essais IPF), RefereeDecision, Reattempt,
+│                          JuryCorrection, Record, BrokenRecord, AccessCode, User
 └── Services/
     ├── PassageService           Démarrer / +1 / −1 / terminer (transactions verrouillées)
     ├── RankingService           Classement par barre × catégorie, ex æquo
@@ -648,11 +685,21 @@ app/
     ├── RefereeService           IPF : postes et votes des arbitres, cartons
     ├── IpfStateService          IPF : état envoyé à la régie et aux écrans
     ├── IpfRankingService        IPF : classements par catégorie et points GL
+    ├── GeneralRankingService    Max reps : classement général à l'indice
+    ├── RecordService            IPF : records menacés, battus, validés
+    ├── RecordImportService      Import CSV des records
+    ├── ResultSheetService       Feuille de résultats (PDF, CSV)
+    ├── OpenPowerliftingExportService  Export meet.csv / entries.csv
+    ├── CategoryGridService      Grilles de catégories des fédérations
+    ├── AccessCodeService        Codes d'accès à usage unique
+    ├── ThemeService             Apparence de l'organisateur
+    ├── QrCodeService            QR codes, adresse du serveur sur le réseau
+    ├── CurrentPlatformService   Plateau de la requête (code, onglet, adresse /p/{n})
     └── CurrentCompetitionService  Compétition active
 
 resources/js/              regie, live (écran salle et scènes), bandeau (OBS passage),
                            chargeurs, chauffe, classement, pause-gestion, pause-clock ;
-                           IPF : regie-ipf, arbitre, ecrans-ipf, classement-ipf
+                           IPF : regie-ipf, arbitre, jury, ecrans-ipf, classement-ipf
 docker/, Dockerfile, docker-compose.yml   Déploiement
 scripts/                   Lanceurs (.sh / .ps1), tests navigateur, couverture
 ../classement-en-ligne/    Page publique et API Vercel (dépôt séparé)
@@ -690,6 +737,12 @@ calculs) vit dans `app/Services`.
   changements, délai d'annonce, décision, qui a décidé, correction jury).
 - `decisions_arbitre` (IPF) : la lampe et les cartons de chaque arbitre pour
   chaque essai.
+- `essais_rejoues` et `corrections_jury` (IPF) : historique du jury (essais à
+  refaire avec leur motif, décisions corrigées, et qui a décidé).
+- `records` et `records_battus` (IPF) : tables de records de l'organisateur
+  (niveau, division, catégories, mouvement) et records battus à valider.
+- `codes_acces` : codes à usage unique (rôle, poste d'arbitre, plateau).
+- `users` : comptes organisateurs, avec leur apparence (nom, couleur, logo).
 
 ## Documentation
 
